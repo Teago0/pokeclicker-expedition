@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Copy, Download, Moon, Sun, Trash2, Upload, X } from 'lucide-react';
+import { Copy, Download, Moon, RotateCcw, Sun, Trash2, Upload, X } from 'lucide-react';
 import type { GameSettings, GameState } from '../types/game';
 import { exportSaveString, importSaveString } from '../utils/gameMath';
 
@@ -54,6 +54,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <h2 className="font-display modal-title">⚙️ Configurações</h2>
           <button className="nb-btn btn-icon-sm" onClick={onClose} aria-label="Fechar">
             <X className="icon-sm" />
+          </button>
+        </div>
+
+        {/* Temporary Quick Reset Button for Testing */}
+        <div className="settings-section" style={{ marginBottom: 10 }}>
+          <button
+            type="button"
+            className="nb-btn nb-btn-red"
+            style={{ width: '100%', justifyContent: 'center', gap: 6 }}
+            onClick={() => {
+              try {
+                localStorage.removeItem('pokeclicker_kanto_welcome_v2');
+              } catch {
+                // ignore storage errors
+              }
+              onResetSave();
+              window.location.reload();
+            }}
+          >
+            <RotateCcw className="icon-xs" />
+            <span>🧪 Reiniciar Save do Zero (Teste Rápido)</span>
           </button>
         </div>
 
