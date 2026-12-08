@@ -6,7 +6,13 @@ const S = (
   rewardMoney: number,
   rewardXp: number,
   levelLabel?: number
-): RouteSpawnEntry => ({ pokemonId, hp, rewardMoney, rewardXp, levelLabel });
+): RouteSpawnEntry => ({
+  pokemonId,
+  hp: Math.round(hp * 3),
+  rewardMoney,
+  rewardXp,
+  levelLabel,
+});
 
 export const KANTO_ROUTES: RouteData[] = [
   {

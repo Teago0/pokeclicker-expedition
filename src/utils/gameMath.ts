@@ -526,12 +526,12 @@ export function computeCombatStats(
   }));
 
   const baseClick =
-    3 +
-    (state.partnerTrainLevel - 1) * 3 +
-    Math.floor(Math.pow(state.partnerTrainLevel, 1.24)) +
-    Math.floor(state.starterLevel * 0.8);
+    2 +
+    (state.partnerTrainLevel - 1) * 2 +
+    Math.floor(Math.pow(Math.max(0, state.partnerTrainLevel - 1), 1.22)) +
+    Math.floor(Math.max(0, state.starterLevel - 1) * 0.6);
 
-  const squadManualAssist = !autoUnlocked ? Math.round(squadDps * 0.15) : 0;
+  const squadManualAssist = !autoUnlocked ? Math.round(squadDps * 0.08) : 0;
 
   const rawClick = Math.round(
     (baseClick + squadManualAssist) *
