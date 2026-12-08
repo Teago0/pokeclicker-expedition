@@ -321,6 +321,7 @@ export interface GameState {
   unlockedSquadSlots: number;
   money: number;
   questPoints: number;
+  rareCandies: number;
   masterBallCharges: number;
   currentRouteIndex: number;
   unlockedRouteIndex: number;

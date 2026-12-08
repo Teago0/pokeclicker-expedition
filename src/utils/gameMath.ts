@@ -34,6 +34,7 @@ export function createInitialState(): GameState {
     unlockedSquadSlots: 2,
     money: 0,
     questPoints: 0,
+    rareCandies: 0,
     masterBallCharges: 0,
     currentRouteIndex: 0,
     unlockedRouteIndex: 0,

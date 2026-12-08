@@ -138,8 +138,14 @@ export function App() {
     currentRoute.isGym ? currentRoute.timerSeconds || 30 : null
   );
 
-  // Combo & Capture Animation & Gym Intro / Pre-Battle & Evolution Celebration
+  // Combo & Catch Chain & Capture Animation & Gym Intro / Pre-Battle & Evolution Celebration
   const [comboMult, setComboMult] = useState<number>(1.0);
+  const [catchChain, setCatchChain] = useState<{ pokemonId: number; count: number }>({
+    pokemonId: 0,
+    count: 0,
+  });
+  const catchChainRef = useRef(catchChain);
+  catchChainRef.current = catchChain;
   const lastClickAtRef = useRef<number>(0);
   const [captureAnim, setCaptureAnim] = useState<CaptureAnimState | null>(null);
   const captureAnimTimeoutRef = useRef<number | null>(null);
@@ -244,14 +250,14 @@ export function App() {
     document.documentElement.setAttribute('data-theme', state.settings.theme);
   }, [state.settings.theme]);
 
-  // Combo decay if idle > 2.5s
+  // Combo decay: drops faster after 0.9s idle
   useEffect(() => {
     const id = window.setInterval(() => {
       const elapsed = Date.now() - lastClickAtRef.current;
-      if (elapsed > 2500) {
-        setComboMult((prev) => (prev > 1 ? Math.max(1, +(prev - 0.3).toFixed(1)) : 1));
+      if (elapsed > 900) {
+        setComboMult((prev) => (prev > 1 ? Math.max(1, +(prev - 0.35).toFixed(2)) : 1));
       }
-    }, 450);
+    }, 220);
     return () => window.clearInterval(id);
   }, []);
 
@@ -419,12 +425,16 @@ export function App() {
         }
       }
 
+      const curChain = catchChainRef.current;
+      const chainActive = curChain.pokemonId === defeated.pokemonId ? curChain.count : 0;
+      const chainMoneyBonus = 1 + Math.min(10, chainActive) * 0.1;
       const earnedMoney = Math.max(
         1,
         Math.round(
           defeated.rewardMoney *
             curCombat.moneyMultiplier *
             rFactor *
+            chainMoneyBonus *
             (didCatch ? ballBonus.moneyMult : 1)
         )
       );
@@ -446,6 +456,16 @@ export function App() {
       let evoCeleb: EvolutionCelebration | null = null;
       let autoAdvanceTo: number | null = null;
       const gymWonFinal = route.isGym && curGymStage >= route.spawns.length - 1;
+
+      const droppedCandy = gymWonFinal || (!route.isGym && Math.random() < 0.04);
+
+      if (didCatch) {
+        setCatchChain((prev) =>
+          prev.pokemonId === defeated.pokemonId
+            ? { pokemonId: defeated.pokemonId, count: Math.min(10, prev.count + 1) }
+            : { pokemonId: defeated.pokemonId, count: 1 }
+        );
+      }
 
       setState((prev) => {
         const xpRes = applyXpToPartner(prev.starterLevel, prev.starterXp, gainedXp);
@@ -599,6 +619,7 @@ export function App() {
         return {
           ...prev,
           money: prev.money + earnedMoney,
+          rareCandies: (prev.rareCandies || 0) + (droppedCandy ? 1 : 0),
           masterBallCharges: usedMasterBall
             ? Math.max(0, prev.masterBallCharges - 1)
             : prev.masterBallCharges,
@@ -947,7 +968,7 @@ export function App() {
       lastClickAtRef.current = now;
       const nextCombo = Math.min(
         5.0,
-        +(comboMult + 0.1 * curCombat.comboChargeMult).toFixed(1)
+        +(comboMult + 0.03 * curCombat.comboChargeMult).toFixed(2)
       );
       setComboMult(nextCombo);
 
@@ -1301,6 +1322,35 @@ export function App() {
     }));
   };
 
+  const handleUseRareCandy = () => {
+    if ((state.rareCandies || 0) < 1 || !state.starter) return;
+    const prevStage = state.starterLevel >= 36 ? 3 : state.starterLevel >= 16 ? 2 : 1;
+    const nextLvl = state.starterLevel + 1;
+    const nextStage = nextLvl >= 36 ? 3 : nextLvl >= 16 ? 2 : 1;
+    const evolvedNow = nextStage > prevStage;
+
+    setState((prev) => {
+      const nextPartner =
+        prev.starter && evolvedNow
+          ? getStarterEvolutionId(prev.starter, nextLvl)
+          : prev.activePartnerId;
+      return {
+        ...prev,
+        rareCandies: Math.max(0, (prev.rareCandies || 0) - 1),
+        starterLevel: nextLvl,
+        activePartnerId: nextPartner,
+      };
+    });
+
+    if (evolvedNow) {
+      playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+      showToast(`🍬 Rare Candy! Seu Parceiro evoluiu no Nv.${nextLvl}!`, true);
+    } else {
+      playEventSound(state.settings.soundEnabled, state.settings.volume);
+      showToast(`🍬 Rare Candy usado! Parceiro subiu para Nv.${nextLvl}!`, false);
+    }
+  };
+
   const handleUpgradeSquadMember = (pokemonId: number) => {
     const curLvl = state.squadLevels[pokemonId] || 1;
     const cost = getSquadUpgradeCost(curLvl, combat.shopDiscount);
@@ -1650,6 +1700,7 @@ export function App() {
             state={state}
             combat={combat}
             onOpenPokedex={() => setShowPokedex(true)}
+            onUseRareCandy={handleUseRareCandy}
             onUnlockSquadSlot={handleUnlockSquadSlot}
             onUpgradeSquadMember={handleUpgradeSquadMember}
             onRemoveFromSquad={handleToggleSquadMember}
@@ -1678,6 +1729,9 @@ export function App() {
             partnerTypes={partnerInfo.types}
             isSuperEffective={isSuperEffective}
             comboMult={comboMult}
+            catchChainCount={
+              catchChain.pokemonId === spawnEntry.pokemonId ? catchChain.count : 0
+            }
             captureAnim={captureAnim}
             evolutionCelebration={evolutionCelebration}
             pendingGymPreBattle={

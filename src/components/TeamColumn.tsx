@@ -50,6 +50,7 @@ interface TeamColumnProps {
   state: GameState;
   combat: ComputedCombatStats;
   onOpenPokedex: () => void;
+  onUseRareCandy: () => void;
   onUnlockSquadSlot: (nextSlotNumber: number) => void;
   onUpgradeSquadMember: (pokemonId: number) => void;
   onRemoveFromSquad: (pokemonId: number) => void;
@@ -67,6 +68,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
   state,
   combat,
   onOpenPokedex,
+  onUseRareCandy,
   onUnlockSquadSlot,
   onUpgradeSquadMember,
   onRemoveFromSquad,
@@ -200,6 +202,16 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
               <span className="mini-stat font-mono">
                 ⭐ {combat.evolutionMultiplier}x
               </span>
+              {(state.rareCandies || 0) > 0 && (
+                <button
+                  type="button"
+                  className="nb-btn btn-mini candy-use-btn"
+                  onClick={onUseRareCandy}
+                  title="Usar Rare Candy para subir +1 nível do Parceiro!"
+                >
+                  🍬 Doce ({state.rareCandies})
+                </button>
+              )}
             </div>
 
             {nextEvoLevel ? (

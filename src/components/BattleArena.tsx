@@ -55,6 +55,7 @@ interface BattleArenaProps {
   partnerTypes: PokemonType[];
   isSuperEffective: boolean;
   comboMult: number;
+  catchChainCount?: number;
   captureAnim: CaptureAnimState | null;
   evolutionCelebration: EvolutionCelebration | null;
   pendingGymPreBattle: RouteData | null;
@@ -101,6 +102,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   partnerTypes,
   isSuperEffective,
   comboMult,
+  catchChainCount = 0,
   captureAnim,
   evolutionCelebration,
   pendingGymPreBattle,
@@ -507,6 +509,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     {state.masterBallCharges > 0
                       ? 'Master: 100%'
                       : `${Math.round(effectiveCatchRate * 100)}%`}
+                  </span>
+                )}
+                {!currentRoute.isGym && catchChainCount >= 2 && (
+                  <span className="chain-chip font-mono" title="Sequência de captura da mesma espécie (+10% ₽/stack e +Shiny)">
+                    🎯 Chain x{catchChainCount}
                   </span>
                 )}
                 {liveBuffs.map((b) => {
