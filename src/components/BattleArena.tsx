@@ -510,6 +510,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 name={partnerInfo.name}
                 shiny={partnerShiny}
                 back={true}
+                animated={true}
                 size={94}
                 className="partner-arena-sprite"
               />
@@ -538,6 +539,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   pokemonId={enemyInfo.id}
                   name={enemyInfo.name}
                   shiny={isShiny}
+                  animated={true}
                   size={128}
                   className="enemy-sprite animate-poke-idle"
                 />

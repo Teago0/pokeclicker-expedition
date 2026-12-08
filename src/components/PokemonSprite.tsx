@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { getSpriteUrl } from '../data/kantoPokedex';
 
 interface PokemonSpriteProps {
@@ -6,6 +6,7 @@ interface PokemonSpriteProps {
   name: string;
   shiny?: boolean;
   back?: boolean;
+  animated?: boolean;
   className?: string;
   size?: number;
 }
@@ -15,12 +16,18 @@ export const PokemonSprite: React.FC<PokemonSpriteProps> = ({
   name,
   shiny = false,
   back = false,
+  animated = false,
   className = '',
   size = 96,
 }) => {
-  const [fallbackLevel, setFallbackLevel] = useState<0 | 1 | 2>(0);
+  const [fallbackLevel, setFallbackLevel] = useState<0 | 1 | 2 | 3>(0);
 
-  if (fallbackLevel === 2) {
+  // Reset fallback when Pokémon or shiny/back changes
+  useEffect(() => {
+    setFallbackLevel(0);
+  }, [pokemonId, shiny, back, animated]);
+
+  if (fallbackLevel === 3) {
     return (
       <svg
         width={size}
@@ -42,12 +49,27 @@ export const PokemonSprite: React.FC<PokemonSpriteProps> = ({
     );
   }
 
-  const src =
-    back && fallbackLevel === 0
-      ? shiny
-        ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/shiny/${pokemonId}.png`
-        : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/${pokemonId}.png`
-      : getSpriteUrl(pokemonId, shiny);
+  const baseAnim =
+    'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated';
+  const baseStatic = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
+
+  let src = getSpriteUrl(pokemonId, shiny);
+
+  if (animated && fallbackLevel === 0) {
+    if (back) {
+      src = shiny
+        ? `${baseAnim}/back/shiny/${pokemonId}.gif`
+        : `${baseAnim}/back/${pokemonId}.gif`;
+    } else {
+      src = shiny ? `${baseAnim}/shiny/${pokemonId}.gif` : `${baseAnim}/${pokemonId}.gif`;
+    }
+  } else if (back && fallbackLevel <= 1) {
+    src = shiny
+      ? `${baseStatic}/back/shiny/${pokemonId}.png`
+      : `${baseStatic}/back/${pokemonId}.png`;
+  } else if (fallbackLevel <= 2) {
+    src = getSpriteUrl(pokemonId, shiny);
+  }
 
   return (
     <img
@@ -57,8 +79,7 @@ export const PokemonSprite: React.FC<PokemonSpriteProps> = ({
       height={size}
       draggable={false}
       onError={() => {
-        if (back && fallbackLevel === 0) setFallbackLevel(1);
-        else setFallbackLevel(2);
+        setFallbackLevel((lvl) => (lvl < 3 ? ((lvl + 1) as 0 | 1 | 2 | 3) : 3));
       }}
       className={`pixelated select-none object-contain ${className}`}
     />

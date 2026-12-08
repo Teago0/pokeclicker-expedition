@@ -3712,9 +3712,9 @@ header .nb-card-sm {
 /* Poké-Roleta da Sorte */
 .wheel-stage {
   position: relative;
-  width: 190px;
-  height: 190px;
-  margin: 0 auto 14px;
+  width: 236px;
+  height: 236px;
+  margin: 0 auto 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3722,37 +3722,46 @@ header .nb-card-sm {
 
 .wheel-pointer {
   position: absolute;
-  top: -12px;
+  top: -10px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
-  font-size: 1.35rem;
+  font-size: 1.4rem;
   color: #facc15;
-  text-shadow: 0 2px 0 #0f172a;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.85));
 }
 
 .wheel-disc {
-  width: 180px;
-  height: 180px;
+  position: relative;
+  width: 226px;
+  height: 226px;
   border-radius: 50%;
-  border: 4px solid #0f172a;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
   transition: transform 2.1s cubic-bezier(0.15, 0.85, 0.2, 1);
 }
 
+.wheel-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .wheel-center-cap {
-  width: 44px;
-  height: 44px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: #161b22;
-  border: 3px solid #facc15;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
 }
 
 .wheel-result-banner {
@@ -3861,4 +3870,268 @@ header .nb-card-sm {
   margin-left: 8px;
   flex-shrink: 0;
   animation: arrow-bounce 0.9s ease-in-out infinite;
+}
+
+
+/* =========================================================
+   V10: POKEMON PARTY STRIPS, WHEEL LEGEND & HUD PANEL ACCENTS
+   ========================================================= */
+
+/* Compact 2x3 Prize Legend in Poké-Roleta */
+.wheel-legend-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px 8px;
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.wheel-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 0.72rem;
+  color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wheel-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.wheel-legend-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Authentic Pokémon Party Strips (replaces cramped 2x3 dark grid) */
+.party-strip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+
+.party-strip-empty {
+  padding: 16px 10px;
+  text-align: center;
+  border-radius: 8px;
+  border: 1.5px dashed rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.45);
+  color: #94a3b8;
+  font-size: 0.78rem;
+}
+
+.party-strip-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-left-width: 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 0.12s ease, border-color 0.15s ease;
+  min-height: 48px;
+}
+
+.party-strip-card:hover {
+  transform: translateX(2px);
+  border-color: rgba(250, 204, 21, 0.45);
+}
+
+.party-strip-sprite {
+  width: 38px;
+  height: 38px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.party-strip-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.party-strip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.party-strip-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+}
+
+.party-strip-badges {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.party-strip-lv {
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #facc15;
+  background: rgba(15, 23, 42, 0.75);
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  flex-shrink: 0;
+}
+
+.party-evo-pill {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #38bdf8;
+  background: rgba(14, 116, 144, 0.25);
+  padding: 1px 4px;
+  border-radius: 4px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.party-strip-mid {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.party-strip-dps {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #7dd3fc;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.party-xp-track {
+  flex: 1;
+  min-width: 24px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.party-xp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #22d3ee);
+  transition: width 0.25s ease;
+}
+
+.party-strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.party-item-btn {
+  height: 21px;
+  min-width: 24px;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(15, 23, 42, 0.78);
+  color: #cbd5e1;
+  font-size: 0.62rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.party-item-btn:hover {
+  border-color: #facc15;
+  color: #facc15;
+}
+
+.party-up-btn {
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  background: linear-gradient(180deg, #eab308, #ca8a04);
+  color: #0f172a;
+  font-size: 0.62rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.party-up-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  background: #334155;
+  color: #94a3b8;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+.party-remove-btn {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(127, 29, 29, 0.35);
+  color: #fca5a5;
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.party-remove-btn:hover {
+  background: rgba(220, 38, 38, 0.7);
+  color: #ffffff;
+}
+
+/* Pokémon HUD Panel Accents across the 3 Desktop Columns */
+@media (min-width: 1024px) {
+  .main-grid > .panel-column:first-child .panel-card {
+    border-top: 3px solid #ef4444;
+  }
+
+  .main-grid > .panel-column:nth-child(2) .panel-card {
+    border-top: 3px solid #facc15;
+  }
+
+  .main-grid > .panel-column:last-child .panel-card {
+    border-top: 3px solid #38bdf8;
+  }
 }

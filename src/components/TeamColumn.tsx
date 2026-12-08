@@ -154,6 +154,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
               pokemonId={partnerInfo.id}
               name={partnerInfo.name}
               shiny={partnerShiny}
+              animated={true}
               size={76}
               className="animate-poke-idle"
             />
@@ -328,8 +329,8 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
               </div>
             )}
 
-            {/* 6 or 7 Slot Active Squad */}
-            <div className="squad-grid-6">
+            {/* Authentic Pokémon Party Strips (6/7 Slots) */}
+            <div className="party-strip-list">
               {Array.from({ length: combat.maxSquadSlots }).map((_, idx) => {
                 const pid = state.squad[idx];
                 if (!pid) {
@@ -337,16 +338,17 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
                     <button
                       key={`empty-${idx}`}
                       type="button"
-                      className="nb-card-sm squad-slot-empty"
+                      className="party-strip-empty"
                       onClick={onOpenPokedex}
                       title="Abrir Pokédex para equipar um Pokémon capturado"
                     >
-                      <Plus className="icon-sm" />
-                      <span>Equipar</span>
+                      <Plus className="icon-xs" />
+                      <span>Slot {idx + 1} Vazio — Equipar da Pokédex</span>
                     </button>
                   );
                 }
                 const info = getPokemonById(pid);
+                const primaryColor = TYPE_COLORS[info.types[0]];
                 const sLvl = state.squadLevels[pid] || 1;
                 const sXp = state.squadXp?.[pid] || 0;
                 const sXpNeed = getSquadXpForNextLevel(sLvl);
@@ -363,71 +365,95 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
                 const nextEvo = SQUAD_EVOLUTIONS[pid];
 
                 return (
-                  <div key={pid} className="nb-card-sm squad-slot-filled">
-                    <button
-                      type="button"
-                      className="squad-remove-btn"
-                      onClick={() => onRemoveFromSquad(pid)}
-                      title="Remover do time"
-                    >
-                      <X className="icon-xs" />
-                    </button>
-
-                    {/* Held Item Socket */}
-                    <button
-                      type="button"
-                      className="held-item-socket"
-                      onClick={() =>
-                        setPickingItemFor(pickingItemFor === pid ? null : pid)
-                      }
-                      title={
-                        heldId
-                          ? `Item: ${HELD_ITEMS.find((h) => h.id === heldId)?.name} (clique para trocar)`
-                          : 'Equipar Item Segurável (compre na Torre)'
-                      }
-                    >
-                      {heldId ? (
-                        <ItemSprite
-                          itemSlug={heldId}
-                          fallbackEmoji="🎒"
-                          alt={heldId}
-                          size={18}
-                        />
-                      ) : (
-                        <span style={{ fontSize: 10 }}>+Item</span>
-                      )}
-                    </button>
-
-                    <PokemonSprite
-                      pokemonId={pid}
-                      name={info.name}
-                      shiny={shiny}
-                      size={40}
-                    />
-                    <span className="cell-name">{info.name}</span>
-                    <span className="font-pixel squad-lv-tag">
-                      Lv.{sLvl} • {formatNumber(pwr)}
-                    </span>
-                    {nextEvo && (
-                      <span className="squad-evo-tag font-mono">
-                        Evolui Lv.{nextEvo.level}
-                      </span>
-                    )}
-                    <div className="progress-track" style={{ height: 4, marginTop: 2 }}>
-                      <div
-                        className="progress-fill"
-                        style={{ width: `${sXpPct}%`, backgroundColor: '#38BDF8' }}
+                  <div
+                    key={pid}
+                    className="party-strip-card"
+                    style={{
+                      borderLeftColor: primaryColor,
+                      background: `linear-gradient(90deg, ${primaryColor}18 0%, rgba(13,17,23,0.92) 48%)`,
+                    }}
+                  >
+                    <div className="party-strip-sprite">
+                      <PokemonSprite
+                        pokemonId={pid}
+                        name={info.name}
+                        shiny={shiny}
+                        animated={true}
+                        size={42}
                       />
                     </div>
-                    <button
-                      type="button"
-                      className="nb-btn btn-mini squad-up-btn"
-                      disabled={state.money < cost}
-                      onClick={() => onUpgradeSquadMember(pid)}
-                    >
-                      <ArrowUpCircle className="icon-xs" />
-                      <span className="font-mono">+Upar ₽{formatNumber(cost)}</span>
-                    </button>
+
+                    <div className="party-strip-main">
+                      <div className="party-strip-top">
+                        <strong className="font-display party-strip-name">
+                          {info.name}
+                        </strong>
+                        <div className="party-strip-badges">
+                          <span className="font-pixel party-strip-lv">Lv.{sLvl}</span>
+                          {nextEvo && (
+                            <span className="party-evo-pill font-mono" title={`Evolui no Lv.${nextEvo.level}`}>
+                              →{nextEvo.level}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            className="party-remove-btn"
+                            onClick={() => onRemoveFromSquad(pid)}
+                            title="Remover do time"
+                          >
+                            <X className="icon-xs" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="party-strip-mid">
+                        <span className="font-mono party-strip-dps">
+                          ⚡ {formatNumber(pwr)}
+                        </span>
+                        <div className="party-xp-track" title={`XP: ${formatNumber(sXp)}/${formatNumber(sXpNeed)}`}>
+                          <div
+                            className="party-xp-fill"
+                            style={{ width: `${sXpPct}%`, backgroundColor: primaryColor }}
+                          />
+                        </div>
+                        <div className="party-strip-actions">
+                          <button
+                            type="button"
+                            className="party-item-btn"
+                            onClick={() =>
+                              setPickingItemFor(pickingItemFor === pid ? null : pid)
+                            }
+                            title={
+                              heldId
+                                ? `Item: ${HELD_ITEMS.find((h) => h.id === heldId)?.name}`
+                                : 'Equipar Held Item'
+                            }
+                          >
+                            {heldId ? (
+                              <ItemSprite
+                                itemSlug={heldId}
+                                fallbackEmoji="🎒"
+                                alt={heldId}
+                                size={16}
+                              />
+                            ) : (
+                              <span>+Item</span>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            className="nb-btn btn-mini party-up-btn"
+                            disabled={state.money < cost}
+                            onClick={() => onUpgradeSquadMember(pid)}
+                            title={`Upar ${info.name} por ₽${formatNumber(cost)}`}
+                          >
+                            <ArrowUpCircle className="icon-xs" />
+                            <span className="font-mono">₽{formatNumber(cost)}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 );
               })}

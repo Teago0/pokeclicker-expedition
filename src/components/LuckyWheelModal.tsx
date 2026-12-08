@@ -80,23 +80,106 @@ export const LuckyWheelModal: React.FC<LuckyWheelModalProps> = ({
 
         {/* Visual Wheel */}
         <div className="wheel-stage">
-          <div className="wheel-pointer">▼</div>
+          <div className="wheel-pointer" aria-hidden="true">▼</div>
           <div
             className="wheel-disc"
             style={{
               transform: `rotate(${rotation}deg)`,
-              background: `conic-gradient(
-                #EF4444 0deg 60deg,
-                #FACC15 60deg 120deg,
-                #3B82F6 120deg 180deg,
-                #22C55E 180deg 240deg,
-                #A855F7 240deg 300deg,
-                #F97316 300deg 360deg
-              )`,
             }}
           >
-            <div className="wheel-center-cap">✨</div>
+            <svg viewBox="0 0 240 240" className="wheel-svg" aria-label="Poké-Roleta da Sorte">
+              <defs>
+                <radialGradient id="wheelRimGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="82%" stopColor="#1E293B" />
+                  <stop offset="94%" stopColor="#475569" />
+                  <stop offset="100%" stopColor="#0F172A" />
+                </radialGradient>
+              </defs>
+
+              {/* Outer metallic rim */}
+              <circle cx="120" cy="120" r="118" fill="url(#wheelRimGrad)" stroke="#FACC15" strokeWidth="2.5" />
+
+              {/* 6 SVG Prize Wedges (each 60deg, starting from top -90deg) */}
+              {WHEEL_SLICES.map((slice, idx) => {
+                const shortLabels = ['🔥 3x', '💰 ₽', '📜 +20QP', '🥚 Ovo', '✨ Shiny', '💎 Mega₽'];
+                const startDeg = idx * 60 - 90;
+                const endDeg = startDeg + 60;
+                const midDeg = startDeg + 30;
+                const r = 104;
+                const x1 = 120 + r * Math.cos((startDeg * Math.PI) / 180);
+                const y1 = 120 + r * Math.sin((startDeg * Math.PI) / 180);
+                const x2 = 120 + r * Math.cos((endDeg * Math.PI) / 180);
+                const y2 = 120 + r * Math.sin((endDeg * Math.PI) / 180);
+                const labelRadius = 68;
+                const lx = 120 + labelRadius * Math.cos((midDeg * Math.PI) / 180);
+                const ly = 120 + labelRadius * Math.sin((midDeg * Math.PI) / 180);
+                const textRotate = midDeg + 90;
+
+                return (
+                  <g key={slice.id}>
+                    <path
+                      d={`M 120 120 L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`}
+                      fill={slice.color}
+                      stroke="#0F172A"
+                      strokeWidth="2"
+                    />
+                    <text
+                      x={lx.toFixed(2)}
+                      y={ly.toFixed(2)}
+                      fill="#FFFFFF"
+                      fontSize="12"
+                      fontWeight="800"
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      transform={`rotate(${textRotate}, ${lx.toFixed(2)}, ${ly.toFixed(2)})`}
+                      style={{ textShadow: '0 1px 3px rgba(0,0,0,0.85)', paintOrder: 'stroke', stroke: '#0F172A', strokeWidth: '2.5px' }}
+                    >
+                      {shortLabels[idx] ?? slice.label}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* 12 Golden Arcade Pegs */}
+              {Array.from({ length: 12 }).map((_, i) => {
+                const angle = (i * 30 - 90) * (Math.PI / 180);
+                const px = 120 + 108 * Math.cos(angle);
+                const py = 120 + 108 * Math.sin(angle);
+                return (
+                  <circle
+                    key={i}
+                    cx={px.toFixed(2)}
+                    cy={py.toFixed(2)}
+                    r="3.2"
+                    fill="#FDE047"
+                    stroke="#92400E"
+                    strokeWidth="1"
+                  />
+                );
+              })}
+            </svg>
+
+            {/* Center Pokéball Hub */}
+            <div className="wheel-center-cap" aria-hidden="true">
+              <svg viewBox="0 0 36 36" width="36" height="36">
+                <circle cx="18" cy="18" r="16" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.5" />
+                <path d="M 2 18 A 16 16 0 0 1 34 18 Z" fill="#EF4444" stroke="#0F172A" strokeWidth="2" />
+                <rect x="2" y="16" width="32" height="4" fill="#0F172A" />
+                <circle cx="18" cy="18" r="6" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.5" />
+                <circle cx="18" cy="18" r="2.5" fill="#FACC15" />
+              </svg>
+            </div>
           </div>
+        </div>
+
+        {/* Compact 2x3 Prize Legend */}
+        <div className="wheel-legend-grid">
+          {WHEEL_SLICES.map((slice) => (
+            <div key={slice.id} className="wheel-legend-item">
+              <span className="wheel-legend-dot" style={{ backgroundColor: slice.color }} />
+              <span className="wheel-legend-text">{slice.label}</span>
+            </div>
+          ))}
         </div>
 
         {resultText && (
