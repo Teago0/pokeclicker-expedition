@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ArrowUpCircle,
   BarChart2,
   BookOpen,
   Egg,
@@ -11,11 +10,9 @@ import {
   ScrollText,
   ShieldCheck,
   Swords,
-  X,
 } from 'lucide-react';
 import { KANTO_ROUTES } from '../data/kantoCampaign';
 import {
-  SQUAD_EVOLUTIONS,
   STONE_EVOLUTIONS,
   TYPE_COLORS,
   getPokemonById,
@@ -36,7 +33,6 @@ import {
   formatNumber,
   getSquadMemberPower,
   getSquadSlotUnlockCost,
-  getSquadUpgradeCost,
   getSquadXpForNextLevel,
 } from '../utils/gameMath';
 import { ItemSprite } from './ItemSprite';
@@ -50,10 +46,9 @@ interface TeamColumnProps {
   state: GameState;
   combat: ComputedCombatStats;
   onOpenPokedex: () => void;
+  onOpenSummary: (pokemonId: number) => void;
   onUseRareCandy: () => void;
   onUnlockSquadSlot: (nextSlotNumber: number) => void;
-  onUpgradeSquadMember: (pokemonId: number) => void;
-  onRemoveFromSquad: (pokemonId: number) => void;
   onEquipHeldItem: (pokemonId: number, itemId: HeldItemId | null) => void;
   onBuyEgg: (rarity: EggRarity) => void;
   onHatchEgg: (uid: string) => void;
@@ -68,10 +63,9 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
   state,
   combat,
   onOpenPokedex,
+  onOpenSummary,
   onUseRareCandy,
   onUnlockSquadSlot,
-  onUpgradeSquadMember,
-  onRemoveFromSquad,
   onEquipHeldItem,
   onBuyEgg,
   onHatchEgg,
@@ -129,8 +123,13 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
 
   return (
     <section className="panel-column">
-      {/* Partner Card */}
-      <div className="nb-card panel-card">
+      {/* Partner Card with Type Gradient & Metallic Badge Case */}
+      <div
+        className="nb-card panel-card partner-leader-card"
+        style={{
+          background: `linear-gradient(135deg, ${TYPE_COLORS[partnerInfo.types[0]]}26 0%, var(--card-bg, #162B4D) 62%)`,
+        }}
+      >
         <div className="panel-header">
           <div className="panel-title-row">
             <Swords className="icon-sm" />
@@ -224,12 +223,12 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
           </div>
         </div>
 
-        <div className="badges-bar">
+        <div className="badges-bar badge-case-box">
           <span className="badges-label">
-            <ShieldCheck className="icon-xs" /> Insígnias (
-            {state.badges.filter((b) => !b.includes('champion')).length}/8):
+            <ShieldCheck className="icon-xs" /> Caixa de Insígnias (
+            {state.badges.filter((b) => !b.includes('champion')).length}/8)
           </span>
-          <div className="badges-grid-8">
+          <div className="badges-grid-8 badge-case-slots">
             {gymRoutes.map((gym) => {
               const earned = state.badges.includes(gym.id);
               return (
@@ -353,8 +352,8 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
               </div>
             )}
 
-            {/* Authentic Pokémon Party Strips (6/7 Slots) */}
-            <div className="party-strip-list">
+            {/* Switch / Legends: Z-A 3x2 Vertical Party Cards */}
+            <div className="za-party-grid-3x2">
               {Array.from({ length: combat.maxSquadSlots }).map((_, idx) => {
                 const pid = state.squad[idx];
                 if (!pid) {
@@ -362,12 +361,13 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
                     <button
                       key={`empty-${idx}`}
                       type="button"
-                      className="party-strip-empty"
+                      className="za-party-card empty"
                       onClick={onOpenPokedex}
                       title="Abrir Pokédex para equipar um Pokémon capturado"
                     >
-                      <Plus className="icon-xs" />
-                      <span>Slot {idx + 1} Vazio — Equipar da Pokédex</span>
+                      <Plus className="icon-sm" />
+                      <span>Slot {idx + 1}</span>
+                      <small>Equipar</small>
                     </button>
                   );
                 }
@@ -377,7 +377,6 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
                 const sXp = state.squadXp?.[pid] || 0;
                 const sXpNeed = getSquadXpForNextLevel(sLvl);
                 const sXpPct = Math.min(100, Math.round((sXp / sXpNeed) * 100));
-                const cost = getSquadUpgradeCost(sLvl, combat.shopDiscount);
                 const shiny = (state.shinySpecies[pid] || 0) > 0;
                 const pwr = getSquadMemberPower(
                   pid,
@@ -387,104 +386,54 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
                   shiny
                 );
                 const heldId = state.equippedHeldItems?.[pid] || null;
-                const nextEvo = SQUAD_EVOLUTIONS[pid];
+                const isPartner = state.activePartnerId === pid;
 
                 return (
-                  <div
+                  <button
                     key={pid}
-                    className="party-strip-card"
+                    type="button"
+                    onClick={() => onOpenSummary(pid)}
+                    className={`za-party-card filled ${isPartner ? 'selected' : ''}`}
                     style={{
-                      borderLeftColor: primaryColor,
-                      background: `linear-gradient(90deg, ${primaryColor}18 0%, rgba(13,17,23,0.92) 48%)`,
+                      borderTopColor: primaryColor,
                     }}
+                    title={`${info.name} Lv.${sLvl} — ⚡ ${formatNumber(pwr)} DPS (Clique para Resumo)`}
                   >
-                    <div className="party-strip-sprite">
-                      <div className="party-pokeball-socket" aria-hidden="true" />
+                    <div className="za-card-top">
+                      <span className="za-card-lv font-pixel">Lv.{sLvl}</span>
+                      <span className="za-card-dps font-mono">⚡{formatNumber(pwr)}</span>
+                    </div>
+
+                    <div className="za-card-sprite">
                       <PokemonSprite
                         pokemonId={pid}
                         name={info.name}
                         shiny={shiny}
                         animated={true}
-                        size={30}
+                        size={42}
                       />
                     </div>
 
-                    <div className="party-strip-main">
-                      <div className="party-strip-top">
-                        <strong className="font-display party-strip-name">
-                          {info.name}
-                        </strong>
-                        <div className="party-strip-badges">
-                          <span className="font-pixel party-strip-lv">Lv.{sLvl}</span>
-                          {nextEvo && (
-                            <span className="party-evo-pill font-mono" title={`Evolui no Lv.${nextEvo.level}`}>
-                              →{nextEvo.level}
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            className="party-remove-btn"
-                            onClick={() => onRemoveFromSquad(pid)}
-                            title="Remover do time"
-                          >
-                            <X className="icon-xs" />
-                          </button>
-                        </div>
-                      </div>
+                    <span className="za-card-name font-display">{info.name}</span>
 
-                      <div className="party-strip-mid">
-                        <span className="font-mono party-strip-dps">
-                          ⚡ {formatNumber(pwr)}
+                    <div className="za-card-bottom">
+                      <div className="za-card-hp-track">
+                        <div
+                          className="za-card-hp-fill"
+                          style={{ width: `${Math.max(18, sXpPct)}%` }}
+                        />
+                      </div>
+                      {heldId && (
+                        <span className="za-held-corner" title={HELD_ITEMS.find((h) => h.id === heldId)?.name}>
+                          <ItemSprite itemSlug={heldId} fallbackEmoji="🎒" alt={heldId} size={13} />
                         </span>
-                        <div className="party-xp-track" title={`XP: ${formatNumber(sXp)}/${formatNumber(sXpNeed)}`}>
-                          <div
-                            className="party-xp-fill"
-                            style={{ width: `${sXpPct}%`, backgroundColor: primaryColor }}
-                          />
-                        </div>
-                        <div className="party-strip-actions">
-                          <button
-                            type="button"
-                            className="party-item-btn"
-                            onClick={() =>
-                              setPickingItemFor(pickingItemFor === pid ? null : pid)
-                            }
-                            title={
-                              heldId
-                                ? `Item: ${HELD_ITEMS.find((h) => h.id === heldId)?.name}`
-                                : 'Equipar Held Item'
-                            }
-                          >
-                            {heldId ? (
-                              <ItemSprite
-                                itemSlug={heldId}
-                                fallbackEmoji="🎒"
-                                alt={heldId}
-                                size={16}
-                              />
-                            ) : (
-                              <span>+Item</span>
-                            )}
-                          </button>
-
-                          <button
-                            type="button"
-                            className="nb-btn btn-mini party-up-btn"
-                            disabled={state.money < cost}
-                            onClick={() => onUpgradeSquadMember(pid)}
-                            title={`Upar ${info.name} por ₽${formatNumber(cost)}`}
-                          >
-                            <ArrowUpCircle className="icon-xs" />
-                            <span className="font-mono">₽{formatNumber(cost)}</span>
-                          </button>
-                        </div>
-                      </div>
+                      )}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
 
-              {/* Locked Squad Slots (Unlockable with Pokédollars: 3rd=100K, 4th=1M, 5th=50M, 6th=1B) */}
+              {/* Locked Squad Slots inside 3x2 grid (Unlockable with Pokédollars: 3rd=100K, 4th=1M, 5th=50M, 6th=1B) */}
               {Array.from({ length: Math.max(0, 6 - (state.unlockedSquadSlots || 2)) }).map((_, i) => {
                 const slotNum = (state.unlockedSquadSlots || 2) + i + 1;
                 const slotCost = getSquadSlotUnlockCost(slotNum);
@@ -495,20 +444,17 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
                     key={`locked-slot-${slotNum}`}
                     type="button"
                     disabled={!isNext || state.money < slotCost}
-                    className={`party-strip-locked ${isNext && state.money >= slotCost ? 'can-afford' : ''}`}
+                    className={`za-party-card locked ${isNext && state.money >= slotCost ? 'can-afford' : ''}`}
                     onClick={() => isNext && onUnlockSquadSlot(slotNum)}
                     title={
                       isNext
-                        ? `Desbloquear ${slotNum}º Slot do Time por ₽${formatNumber(slotCost)}`
-                        : `Desbloqueie o Slot ${slotNum - 1} primeiro`
+                        ? `Desbloquear ${slotNum}º Slot por ₽${formatNumber(slotCost)}`
+                        : `Slot ${slotNum} bloqueado`
                     }
                   >
                     <Lock className="icon-xs" />
-                    <span>
-                      {isNext
-                        ? `Desbloquear ${slotNum}º Slot — ₽ ${formatNumber(slotCost)}`
-                        : `Slot ${slotNum} Bloqueado (₽ ${formatNumber(slotCost)})`}
-                    </span>
+                    <span>Slot {slotNum}</span>
+                    <small className="font-mono">₽{formatNumber(slotCost)}</small>
                   </button>
                 );
               })}

@@ -10,8 +10,9 @@ import {
   getPokemonPowerMultiplier,
   getPokemonRarity,
 } from '../data/kantoPokedex';
-import { formatNumber, getSquadMemberPower } from '../utils/gameMath';
 import type { GameState } from '../types/game';
+import { formatNumber, getSquadMemberPower } from '../utils/gameMath';
+import { PokeballIcon } from './PokeballIcon';
 import { PokemonSprite } from './PokemonSprite';
 
 interface PokedexModalProps {
@@ -35,14 +36,22 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
   const [filter, setFilter] = useState<FilterMode>('all');
   const [sortBy, setSortBy] = useState<SortMode>('id');
   const [search, setSearch] = useState('');
+  const [previewShiny, setPreviewShiny] = useState(false);
   const [selectedId, setSelectedId] = useState<number>(
     state.activePartnerId || 1
   );
 
+  // Exact unique counts directly from the 1-151 Kanto grid (fixes any counter mismatch)
   const totalCaughtUnique = useMemo(
-    () =>
-      KANTO_POKEDEX.filter((p) => (state.capturedSpecies[p.id] || 0) > 0).length,
+    () => KANTO_POKEDEX.filter((p) => (state.capturedSpecies[p.id] || 0) > 0).length,
     [state.capturedSpecies]
+  );
+  const totalSeenUnique = useMemo(
+    () =>
+      KANTO_POKEDEX.filter(
+        (p) => (state.seenSpecies[p.id] || 0) > 0 || (state.capturedSpecies[p.id] || 0) > 0
+      ).length,
+    [state.seenSpecies, state.capturedSpecies]
   );
 
   const filteredList = useMemo(() => {
@@ -101,280 +110,303 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
 
   const selectedPoke =
     KANTO_POKEDEX.find((p) => p.id === selectedId) || KANTO_POKEDEX[0];
-  const selectedSeen = (state.seenSpecies[selectedPoke.id] || 0) > 0 || (state.capturedSpecies[selectedPoke.id] || 0) > 0;
   const selectedCaught = (state.capturedSpecies[selectedPoke.id] || 0) > 0;
+  const selectedSeen =
+    selectedCaught || (state.seenSpecies[selectedPoke.id] || 0) > 0;
   const selectedShiny = (state.shinySpecies[selectedPoke.id] || 0) > 0;
   const locations = getPokemonLocations(selectedPoke.id);
+
+  const selRarity = getPokemonRarity(selectedPoke.id);
+  const selRMeta = RARITY_META[selRarity];
+  const selMult = getPokemonPowerMultiplier(selectedPoke.id);
+  const selLevel = state.squadLevels[selectedPoke.id] || 1;
+  const selPower = getSquadMemberPower(
+    selectedPoke.id,
+    selLevel,
+    state.evolvedSquadIds || [],
+    state.equippedHeldItems,
+    selectedShiny
+  );
+
+  const maxSlots =
+    Math.min(7, (state.unlockedSquadSlots || 2) + ((state.skillTree['e-3'] || 0) > 0 ? 1 : 0));
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="nb-card modal-box modal-xl"
+        className="nb-card modal-box modal-xl za-pokedex-modal"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="modal-top-bar">
-          <div>
-            <h2 className="font-display modal-title">
-              Pokédex de Kanto ({totalCaughtUnique}/151)
-            </h2>
-            <p className="modal-subtitle-sm">
-              Clique em um Pokémon capturado para defini-lo como seu Parceiro ativo!
-            </p>
+        {/* Top Bar with Official Pokéball Counters */}
+        <div className="za-dex-header">
+          <div className="za-dex-title-wrap">
+            <PokeballIcon variant="poke" size={24} />
+            <div>
+              <h2 className="font-display modal-title">POKÉDEX DE KANTO</h2>
+              <p className="modal-subtitle-sm">
+                Arquivo Holográfico • Espécies 001–151
+              </p>
+            </div>
           </div>
-          <button className="nb-btn btn-icon-sm" onClick={onClose} aria-label="Fechar">
-            <X className="icon-sm" />
-          </button>
-        </div>
 
-        {/* Filters */}
-        <div className="pokedex-toolbar">
-          <div className="pokedex-search-wrap">
-            <Search className="icon-xs" />
-            <input
-              type="text"
-              placeholder="Buscar nome ou nº..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pokedex-search-input"
-            />
-          </div>
-          <div className="pokedex-filter-pills">
-            <button
-              type="button"
-              className="nb-btn nb-btn-primary filter-btn"
-              onClick={onEquipBestSquad}
-              title="Preenche automaticamente os slots ativos com seus Pokémon mais fortes"
-            >
-              <Users className="icon-xs" />
-              <span>Equipar Melhor Time</span>
+          <div className="za-dex-counters font-mono">
+            <span className="za-counter-pill caught">
+              <PokeballIcon variant="poke" size={14} />
+              <strong>{totalCaughtUnique}</strong> Capturados
+            </span>
+            <span className="za-counter-pill seen">
+              <span className="za-seen-ball" aria-hidden="true" />
+              <strong>{totalSeenUnique}</strong> Vistos
+            </span>
+            <button className="nb-btn btn-icon-sm" onClick={onClose} aria-label="Fechar">
+              <X className="icon-sm" />
             </button>
-            {(['all', 'caught', 'shiny', 'missing'] as FilterMode[]).map((f) => (
-              <button
-                key={f}
-                className={`nb-btn filter-btn ${filter === f ? 'nb-btn-primary' : ''}`}
-                onClick={() => setFilter(f)}
-              >
-                {f === 'all'
-                  ? 'Todos (151)'
-                  : f === 'caught'
-                  ? `Capturados (${totalCaughtUnique})`
-                  : f === 'shiny'
-                  ? 'Shinies ✨'
-                  : 'Faltam'}
-              </button>
-            ))}
-            <div className="dex-sort-group" title="Ordenar Pokédex">
-              {(['id', 'power', 'rarity'] as SortMode[]).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={`nb-btn filter-btn ${sortBy === s ? 'nb-btn-accent' : ''}`}
-                  onClick={() => setSortBy(s)}
-                >
-                  {s === 'id' ? '# Nº' : s === 'power' ? '🔥 Mais Fortes' : '✨ Raridade'}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
 
-        <div className="pokedex-modal-body">
-          {/* 151 Grid */}
-          <div className="pokedex-151-grid">
-            {filteredList.map((p) => {
-              const caught = (state.capturedSpecies[p.id] || 0) > 0;
-              const seen = caught || (state.seenSpecies[p.id] || 0) > 0;
-              const shiny = (state.shinySpecies[p.id] || 0) > 0;
-              const isSelected = selectedId === p.id;
-              const rarity = getPokemonRarity(p.id);
-              const rMeta = RARITY_META[rarity];
-              const mult = getPokemonPowerMultiplier(p.id);
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setSelectedId(p.id)}
-                  className={`nb-card-sm dex-tile ${caught ? 'caught' : ''} ${
-                    shiny ? 'shiny' : ''
-                  } ${isSelected ? 'selected' : ''}`}
-                >
-                  <span className="dex-num font-mono">
-                    #{String(p.id).padStart(3, '0')}
-                  </span>
-                  {shiny && <span className="dex-shiny-star">✨</span>}
-                  <div className={!seen ? 'dex-silhouette' : !caught ? 'dex-unowned' : ''}>
-                    <PokemonSprite
-                      pokemonId={p.id}
-                      name={seen ? p.name : 'Desconhecido'}
-                      shiny={shiny}
-                      size={44}
-                    />
-                  </div>
-                  <span className="dex-name">{seen ? p.name : '???'}</span>
-                  <span
-                    className="dex-rarity-mini font-mono"
-                    style={{ color: rMeta.color, backgroundColor: rMeta.bg }}
-                  >
-                    {rMeta.label} • {mult.toFixed(1)}x
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        {/* Split Z-A Layout: Left Holographic Stage | Right 151 Grid */}
+        <div className="za-dex-split">
+          {/* LEFT: Holographic Stage */}
+          <div className="za-holo-stage">
+            <div className="za-holo-beams" aria-hidden="true" />
 
-          {/* Detail Inspector */}
-          <div className="nb-card-sm dex-inspector">
-            <div className="dex-inspector-dual-sprites">
-              <div className={!selectedSeen ? 'dex-silhouette' : ''}>
-                <PokemonSprite
-                  pokemonId={selectedPoke.id}
-                  name={selectedPoke.name}
-                  shiny={false}
-                  size={74}
-                />
-                <span className="font-mono" style={{ fontSize: '0.62rem' }}>Normal</span>
-              </div>
-              <div className={!selectedShiny ? 'dex-unowned' : ''}>
-                <PokemonSprite
-                  pokemonId={selectedPoke.id}
-                  name={`${selectedPoke.name} Shiny`}
-                  shiny={true}
-                  size={74}
-                />
-                <span className="font-mono" style={{ fontSize: '0.62rem' }}>Shiny ✨</span>
-              </div>
-            </div>
-            <h3 className="font-display dex-inspector-title">
-              #{String(selectedPoke.id).padStart(3, '0')}{' '}
-              {selectedSeen ? selectedPoke.name : '???'}
-            </h3>
-            <div className="enemy-types-row" style={{ justifyContent: 'center' }}>
-              {selectedPoke.types.map((t) => (
-                <span
-                  key={t}
-                  className="enemy-type-chip"
-                  style={{ backgroundColor: TYPE_COLORS[t], color: '#fff' }}
-                >
-                  {t}
-                </span>
-              ))}
-            </div>
-
-            {(() => {
-              const selRarity = getPokemonRarity(selectedPoke.id);
-              const selRMeta = RARITY_META[selRarity];
-              const selMult = getPokemonPowerMultiplier(selectedPoke.id);
-              const selLevel = state.squadLevels[selectedPoke.id] || 1;
-              const selPower = getSquadMemberPower(
-                selectedPoke.id,
-                selLevel,
-                state.evolvedSquadIds || [],
-                state.equippedHeldItems,
-                selectedShiny
-              );
-              return (
-                <div className="dex-power-box">
-                  <div className="dex-power-row">
-                    <span>Raridade:</span>
-                    <span
-                      className="dex-rarity-pill font-mono"
-                      style={{
-                        color: selRMeta.color,
-                        backgroundColor: selRMeta.bg,
-                        borderColor: selRMeta.color,
-                      }}
-                    >
-                      {selRMeta.label}
-                    </span>
-                  </div>
-                  <div className="dex-power-row font-mono">
-                    <span>Força da Espécie:</span>
-                    <strong style={{ color: selRMeta.color }}>{selMult.toFixed(2)}x</strong>
-                  </div>
-                  <div className="dex-power-row font-mono">
-                    <span>Poder no Time (Lv.{selLevel}):</span>
-                    <strong style={{ color: '#7DD3FC' }}>⚡ {formatNumber(selPower)} DPS</strong>
-                  </div>
-                  {selectedShiny && (
-                    <div className="dex-power-row font-mono" style={{ color: '#FACC15' }}>
-                      <span>Bônus Shiny:</span>
-                      <strong>+25% Poder</strong>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-
-            {(() => {
-              const chain: string[] = [selectedPoke.name];
-              let cur = selectedPoke.id;
-              while (SQUAD_EVOLUTIONS[cur]) {
-                cur = SQUAD_EVOLUTIONS[cur].toId;
-                chain.push(getPokemonById(cur).name);
-              }
-              return chain.length > 1 ? (
-                <div className="dex-evo-line font-mono">
-                  Evolução: {chain.join(' → ')}
-                </div>
-              ) : null;
-            })()}
-
-            <div className="dex-stats-lines font-mono">
-              <span>Capturados: {state.capturedSpecies[selectedPoke.id] || 0}</span>
-              <span>Derrotados: {state.defeatedSpecies?.[selectedPoke.id] || 0}</span>
-              <span>
-                Shinies: {state.shinySpecies[selectedPoke.id] || 0}{' '}
-                {selectedShiny && <Sparkles className="icon-xs inline" />}
+            <div className="za-holo-top-row">
+              <span className="za-num-pill font-mono">
+                No. {String(selectedPoke.id).padStart(3, '0')}
               </span>
+              <button
+                type="button"
+                className={`nb-btn btn-mini za-shiny-toggle ${previewShiny ? 'active' : ''}`}
+                onClick={() => setPreviewShiny((v) => !v)}
+                disabled={!selectedSeen}
+              >
+                <Sparkles className="icon-xs" />
+                <span>{previewShiny ? 'Shiny ✨' : 'Normal'}</span>
+              </button>
             </div>
 
-            <div className="dex-locations">
-              <strong>Onde encontrar:</strong>
-              {locations.length > 0 ? (
-                <ul>
-                  {locations.map((loc) => (
-                    <li key={loc}>{loc}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p>Evolução de Parceiro / Encontro especial</p>
+            <div className="za-holo-pedestal-wrap">
+              <div className="za-holo-rings" aria-hidden="true" />
+              <div className={!selectedSeen ? 'dex-silhouette' : !selectedCaught ? 'dex-unowned' : ''}>
+                <PokemonSprite
+                  pokemonId={selectedPoke.id}
+                  name={selectedSeen ? selectedPoke.name : 'Desconhecido'}
+                  shiny={previewShiny && selectedSeen}
+                  animated={selectedSeen}
+                  size={128}
+                />
+              </div>
+            </div>
+
+            <div className="za-holo-info-card">
+              <div className="za-holo-name-row">
+                <h3 className="font-display dex-inspector-title" style={{ margin: 0 }}>
+                  {selectedSeen ? selectedPoke.name : '???'}
+                </h3>
+                <span
+                  className="dex-rarity-pill font-mono"
+                  style={{
+                    color: selRMeta.color,
+                    backgroundColor: selRMeta.bg,
+                    borderColor: selRMeta.color,
+                  }}
+                >
+                  {selRMeta.label} • {selMult.toFixed(2)}x
+                </span>
+              </div>
+
+              <div className="enemy-types-row" style={{ justifyContent: 'center', margin: '6px 0' }}>
+                {selectedPoke.types.map((t) => (
+                  <span
+                    key={t}
+                    className="enemy-type-chip"
+                    style={{ backgroundColor: TYPE_COLORS[t], color: '#fff' }}
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+
+              {(() => {
+                const chain: string[] = [selectedPoke.name];
+                let cur = selectedPoke.id;
+                while (SQUAD_EVOLUTIONS[cur]) {
+                  cur = SQUAD_EVOLUTIONS[cur].toId;
+                  chain.push(getPokemonById(cur).name);
+                }
+                return chain.length > 1 ? (
+                  <div className="dex-evo-line font-mono">
+                    Evolução: {chain.join(' → ')}
+                  </div>
+                ) : null;
+              })()}
+
+              <div className="dex-power-box">
+                <div className="dex-power-row font-mono">
+                  <span>Poder no Time (Lv.{selLevel}):</span>
+                  <strong style={{ color: '#7DD3FC' }}>⚡ {formatNumber(selPower)} DPS</strong>
+                </div>
+                <div className="dex-power-row font-mono">
+                  <span>Capturas / Derrotados:</span>
+                  <strong>
+                    {state.capturedSpecies[selectedPoke.id] || 0} /{' '}
+                    {state.defeatedSpecies?.[selectedPoke.id] || 0}
+                  </strong>
+                </div>
+                <div className="dex-power-row font-mono">
+                  <span>Shinies:</span>
+                  <strong style={{ color: selectedShiny ? '#FACC15' : '#94A3B8' }}>
+                    {state.shinySpecies[selectedPoke.id] || 0} {selectedShiny ? '✨' : ''}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="dex-locations" style={{ marginTop: 6 }}>
+                <strong>Onde encontrar:</strong>
+                {locations.length > 0 ? (
+                  <ul>
+                    {locations.slice(0, 3).map((loc) => (
+                      <li key={loc}>{loc}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>Evolução de Parceiro / Encontro especial</p>
+                )}
+              </div>
+
+              {selectedCaught && (
+                <div className="za-holo-actions">
+                  <button
+                    className="nb-btn nb-btn-primary dex-equip-btn"
+                    disabled={state.activePartnerId === selectedPoke.id}
+                    onClick={() => onSelectPartner(selectedPoke.id)}
+                  >
+                    <Swords className="icon-xs" />
+                    <span>
+                      {state.activePartnerId === selectedPoke.id
+                        ? 'Parceiro Ativo ✓'
+                        : 'Definir Parceiro'}
+                    </span>
+                  </button>
+                  <button
+                    className={`nb-btn dex-equip-btn ${
+                      state.squad.includes(selectedPoke.id) ? 'nb-btn-accent' : ''
+                    }`}
+                    disabled={
+                      !state.squad.includes(selectedPoke.id) && state.squad.length >= maxSlots
+                    }
+                    onClick={() => onToggleSquadMember(selectedPoke.id)}
+                  >
+                    <span>
+                      {state.squad.includes(selectedPoke.id)
+                        ? 'No Time ✓ (Remover)'
+                        : state.squad.length >= maxSlots
+                        ? `Time Cheio (${state.squad.length}/${maxSlots})`
+                        : `Equipar no Time (${state.squad.length}/${maxSlots})`}
+                    </span>
+                  </button>
+                </div>
               )}
             </div>
+          </div>
 
-            {selectedCaught && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <button
-                  className="nb-btn nb-btn-primary dex-equip-btn"
-                  disabled={state.activePartnerId === selectedPoke.id}
-                  onClick={() => onSelectPartner(selectedPoke.id)}
-                >
-                  <Swords className="icon-xs" />
-                  <span>
-                    {state.activePartnerId === selectedPoke.id
-                      ? 'Parceiro Ativo ✓'
-                      : 'Usar como Parceiro'}
-                  </span>
-                </button>
-                <button
-                  className={`nb-btn dex-equip-btn ${
-                    state.squad.includes(selectedPoke.id) ? 'nb-btn-accent' : ''
-                  }`}
-                  disabled={
-                    !state.squad.includes(selectedPoke.id) &&
-                    state.squad.length >= ((state.skillTree['e-3'] || 0) > 0 ? 7 : 6)
-                  }
-                  onClick={() => onToggleSquadMember(selectedPoke.id)}
-                >
-                  <span>
-                    {state.squad.includes(selectedPoke.id)
-                      ? 'No Time Ativo ✓ (Remover)'
-                      : state.squad.length >= ((state.skillTree['e-3'] || 0) > 0 ? 7 : 6)
-                      ? `Time Cheio (${(state.skillTree['e-3'] || 0) > 0 ? 7 : 6}/${(state.skillTree['e-3'] || 0) > 0 ? 7 : 6})`
-                      : `Equipar no Time (${state.squad.length}/${(state.skillTree['e-3'] || 0) > 0 ? 7 : 6})`}
-                  </span>
-                </button>
+          {/* RIGHT: Official 151 Grid */}
+          <div className="za-dex-grid-pane">
+            <div className="za-dex-toolbar">
+              <div className="pokedex-search-wrap">
+                <Search className="icon-xs" />
+                <input
+                  type="text"
+                  placeholder="Buscar nome ou nº..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pokedex-search-input"
+                />
               </div>
-            )}
+
+              <button
+                type="button"
+                className="nb-btn nb-btn-primary filter-btn"
+                onClick={onEquipBestSquad}
+                title="Preenche automaticamente os slots ativos com seus Pokémon mais fortes"
+              >
+                <Users className="icon-xs" />
+                <span>Equipar Melhor Time</span>
+              </button>
+            </div>
+
+            <div className="za-dex-filters-row">
+              <div className="za-filter-tabs">
+                {(['all', 'caught', 'shiny', 'missing'] as FilterMode[]).map((f) => (
+                  <button
+                    key={f}
+                    className={`nb-btn filter-btn ${filter === f ? 'switch-selected' : ''}`}
+                    onClick={() => setFilter(f)}
+                  >
+                    {f === 'all'
+                      ? 'Todos'
+                      : f === 'caught'
+                      ? `Capturados (${totalCaughtUnique})`
+                      : f === 'shiny'
+                      ? 'Shinies ✨'
+                      : 'Faltam'}
+                  </button>
+                ))}
+              </div>
+              <div className="dex-sort-group" title="Ordenar Pokédex">
+                {(['id', 'power', 'rarity'] as SortMode[]).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className={`nb-btn filter-btn ${sortBy === s ? 'switch-selected' : ''}`}
+                    onClick={() => setSortBy(s)}
+                  >
+                    {s === 'id' ? '# Nº' : s === 'power' ? '🔥 Força' : '✨ Raridade'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="za-grid-scroll">
+              {filteredList.map((p) => {
+                const caught = (state.capturedSpecies[p.id] || 0) > 0;
+                const seen = caught || (state.seenSpecies[p.id] || 0) > 0;
+                const shiny = (state.shinySpecies[p.id] || 0) > 0;
+                const isSelected = selectedId === p.id;
+                const rarity = getPokemonRarity(p.id);
+                const rMeta = RARITY_META[rarity];
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(p.id);
+                      setPreviewShiny(false);
+                    }}
+                    className={`za-dex-tile ${caught ? 'caught' : ''} ${
+                      isSelected ? 'selected' : ''
+                    }`}
+                  >
+                    {shiny && <span className="dex-shiny-star">✨</span>}
+                    <div className={`za-tile-sprite ${!seen ? 'dex-silhouette' : !caught ? 'dex-unowned' : ''}`}>
+                      {seen ? (
+                        <PokemonSprite pokemonId={p.id} name={p.name} shiny={shiny} size={46} />
+                      ) : (
+                        <span className="za-unknown-q font-display">?</span>
+                      )}
+                    </div>
+                    <span className="za-tile-name">{seen ? p.name : '???'}</span>
+                    <div className="za-tile-footer font-mono">
+                      <span className="za-tile-num">
+                        {caught && <PokeballIcon variant="poke" size={11} />}
+                        {String(p.id).padStart(3, '0')}
+                      </span>
+                      <span className="za-tile-dot" style={{ backgroundColor: rMeta.color }} title={rMeta.label} />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

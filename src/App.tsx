@@ -78,6 +78,7 @@ import { LuckyWheelModal, type WheelReward } from './components/LuckyWheelModal'
 import { MapModal } from './components/MapModal';
 import { SettingsModal } from './components/SettingsModal';
 import { AchievementsModal } from './components/AchievementsModal';
+import { PokemonSummaryModal } from './components/PokemonSummaryModal';
 import { WelcomeModal } from './components/WelcomeModal';
 import { TourOverlay } from './components/TourOverlay';
 import type { PokeballVariant } from './components/PokeballIcon';
@@ -194,6 +195,7 @@ export function App() {
   const [showSkillTree, setShowSkillTree] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [summaryPokemonId, setSummaryPokemonId] = useState<number | null>(null);
   const [showWelcome, setShowWelcome] = useState<boolean>(() => {
     try {
       return !localStorage.getItem('pokeclicker_kanto_welcome_v2');
@@ -1097,6 +1099,7 @@ export function App() {
         showAchievements ||
         showSettings ||
         showWelcome ||
+        summaryPokemonId !== null ||
         pendingGymIndex !== null
       ) {
         return;
@@ -1117,6 +1120,10 @@ export function App() {
         handleSelectRoute(stateRef.current.currentRouteIndex - 1);
       } else if (e.key === 'ArrowRight') {
         handleSelectRoute(stateRef.current.currentRouteIndex + 1);
+      } else if (e.key === 'p' || e.key === 'P') {
+        setShowPokedex(true);
+      } else if (e.key === 'm' || e.key === 'M') {
+        setShowMap(true);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -1700,10 +1707,9 @@ export function App() {
             state={state}
             combat={combat}
             onOpenPokedex={() => setShowPokedex(true)}
+            onOpenSummary={(pid) => setSummaryPokemonId(pid)}
             onUseRareCandy={handleUseRareCandy}
             onUnlockSquadSlot={handleUnlockSquadSlot}
-            onUpgradeSquadMember={handleUpgradeSquadMember}
-            onRemoveFromSquad={handleToggleSquadMember}
             onEquipHeldItem={handleEquipHeldItem}
             onBuyEgg={handleBuyEgg}
             onHatchEgg={handleHatchEgg}
@@ -1886,6 +1892,41 @@ export function App() {
         <AchievementsModal
           state={state}
           onClose={() => setShowAchievements(false)}
+        />
+      )}
+
+      {/* Console Switch Button Prompts Footer */}
+      <footer className="switch-footer-bar font-mono">
+        <span className="switch-prompt">
+          <kbd>ESPAÇO</kbd> Atacar
+        </span>
+        <span className="switch-prompt">
+          <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Skills
+        </span>
+        <span className="switch-prompt">
+          <kbd>←</kbd><kbd>→</kbd> Rotas
+        </span>
+        <button type="button" className="switch-prompt switch-prompt-btn" onClick={() => setShowPokedex(true)}>
+          <kbd>P</kbd> Pokédex
+        </button>
+        <button type="button" className="switch-prompt switch-prompt-btn" onClick={() => setShowMap(true)}>
+          <kbd>M</kbd> Mapa
+        </button>
+      </footer>
+
+      {summaryPokemonId !== null && (
+        <PokemonSummaryModal
+          state={state}
+          combat={combat}
+          initialPokemonId={summaryPokemonId}
+          onClose={() => setSummaryPokemonId(null)}
+          onUpgradeMember={handleUpgradeSquadMember}
+          onEquipHeldItem={handleEquipHeldItem}
+          onRemoveFromSquad={handleToggleSquadMember}
+          onSetPartner={(id) => {
+            setState((prev) => ({ ...prev, activePartnerId: id }));
+            showToast(`${getPokemonById(id).name} definido como Parceiro ativo!`, false);
+          }}
         />
       )}
 

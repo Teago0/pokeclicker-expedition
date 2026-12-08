@@ -4856,3 +4856,862 @@ header .nb-card-sm {
   font-size: 0.64rem;
   font-weight: 700;
 }
+
+
+/* =========================================================
+   V19: POKÉMON SWITCH / LEGENDS: Z-A + DS HD UI OVERHAUL
+   ========================================================= */
+
+/* 1. Official Console Navy Palette + Subtle Tactical Grid & Giant Pokéball Watermark */
+[data-theme='rotom-dark'] body,
+[data-theme='rotom-dark'] .app-shell {
+  background:
+    linear-gradient(rgba(43, 76, 126, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(43, 76, 126, 0.08) 1px, transparent 1px),
+    linear-gradient(155deg, #0e1f3d 0%, #152c52 55%, #0c1a34 100%) !important;
+  background-size: 28px 28px, 28px 28px, 100% 100% !important;
+  position: relative;
+}
+
+[data-theme='rotom-dark'] .app-shell::before {
+  content: '';
+  position: fixed;
+  right: -120px;
+  bottom: -140px;
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  border: 26px solid rgba(56, 189, 248, 0.045);
+  background: linear-gradient(
+    180deg,
+    rgba(239, 68, 68, 0.035) 0%,
+    rgba(239, 68, 68, 0.035) 47%,
+    rgba(14, 31, 61, 0.14) 47%,
+    rgba(14, 31, 61, 0.14) 53%,
+    rgba(255, 255, 255, 0.03) 53%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  transform: rotate(-18deg);
+  pointer-events: none;
+  z-index: 0;
+}
+
+[data-theme='rotom-dark'] .nb-card,
+[data-theme='rotom-dark'] .panel-card {
+  background: rgba(22, 43, 77, 0.92) !important;
+  border-color: #2b4c7e !important;
+  box-shadow: 0 8px 24px rgba(4, 12, 28, 0.45) !important;
+}
+
+[data-theme='rotom-dark'] .nb-card-sm {
+  background: rgba(27, 53, 94, 0.82) !important;
+  border-color: #2b4c7e !important;
+}
+
+/* Official Pokémon Selection Cursor (Pure White + Lime Indicator) */
+.switch-selected,
+[data-theme='rotom-dark'] .left-tab-btn.active,
+[data-theme='rotom-dark'] .shop-tab.active {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #84cc16 !important;
+  box-shadow: inset 4px 0 0 #84cc16, 0 2px 10px rgba(255, 255, 255, 0.18) !important;
+}
+
+[data-theme='rotom-dark'] .left-tab-btn.active svg,
+[data-theme='rotom-dark'] .shop-tab.active svg {
+  color: #0f172a !important;
+}
+
+/* Switch Console Button Prompts Footer */
+.switch-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 4px 12px;
+  margin-top: 2px;
+  border-radius: 6px;
+  background: rgba(14, 31, 61, 0.85);
+  border: 1px solid #2b4c7e;
+  font-size: 0.66rem;
+  color: #cbd5e1;
+  flex-shrink: 0;
+  z-index: 2;
+}
+
+.switch-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.switch-prompt-btn {
+  background: transparent;
+  border: none;
+  color: #e2e8f0;
+  cursor: pointer;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.switch-prompt-btn:hover {
+  color: #84cc16;
+}
+
+.switch-prompt kbd {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 800;
+  font-size: 0.6rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  box-shadow: 0 1px 0 #94a3b8;
+}
+
+/* 2. Arena DS HD: Player Status Plate + 4 Classic Tactile Command Buttons */
+.ds-gender-icon {
+  font-size: 0.78rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.ds-player-plate {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 176px;
+  padding: 6px 9px;
+  background: linear-gradient(135deg, rgba(22, 43, 77, 0.94), rgba(14, 31, 61, 0.96));
+  border: 2px solid #94a3b8;
+  border-right: 4px solid #38bdf8;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  z-index: 9;
+  pointer-events: none;
+}
+
+.ds-plate-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.ds-plate-name {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.ds-plate-lv {
+  font-size: 0.62rem;
+  color: #facc15;
+}
+
+.ds-plate-hp-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ds-hp-tag {
+  font-size: 0.56rem;
+  font-weight: 900;
+  color: #f97316;
+  background: #0f172a;
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+.ds-plate-bar-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: #0f172a;
+  border: 1px solid #475569;
+  overflow: hidden;
+}
+
+.ds-plate-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #22c55e, #84cc16);
+}
+
+.ds-plate-xp-track {
+  margin-top: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background: #0f172a;
+  overflow: hidden;
+}
+
+.ds-plate-xp-fill {
+  height: 100%;
+  background: #22d3ee;
+}
+
+.ds-command-deck {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.ds-cmd-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 6px;
+  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    0 3px 0 rgba(15, 23, 42, 0.85);
+  transition: transform 0.1s ease, filter 0.12s ease;
+  text-align: left;
+}
+
+.ds-cmd-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.ds-cmd-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ds-cmd-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ds-cmd-fight {
+  background: linear-gradient(180deg, #f43f5e, #be123c);
+}
+
+.ds-cmd-bag {
+  background: linear-gradient(180deg, #f59e0b, #b45309);
+}
+
+.ds-cmd-team {
+  background: linear-gradient(180deg, #22c55e, #15803d);
+}
+
+.ds-cmd-run {
+  background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+}
+
+.ds-cmd-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.1;
+}
+
+.ds-cmd-text strong {
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+.ds-cmd-text span {
+  font-size: 0.56rem;
+  opacity: 0.92;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 3. Left Column: Metallic Badge Case & Z-A 3x2 Party Grid */
+.badge-case-box {
+  background: linear-gradient(180deg, rgba(14, 31, 61, 0.8), rgba(22, 43, 77, 0.95));
+  border: 1.5px solid #2b4c7e;
+  border-radius: 8px;
+  padding: 6px 8px;
+  margin-top: 6px;
+}
+
+.badge-case-slots {
+  gap: 5px;
+}
+
+.za-party-grid-3x2 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.za-party-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 5px 6px;
+  min-height: 88px;
+  border-radius: 7px;
+  border: 1.5px solid #2b4c7e;
+  border-top-width: 3px;
+  background: linear-gradient(180deg, rgba(27, 53, 94, 0.9), rgba(14, 31, 61, 0.95));
+  color: #f8fafc;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.za-party-card.filled:hover {
+  transform: translateY(-2px);
+  border-color: #ffffff;
+}
+
+.za-party-card.selected {
+  border-color: #ffffff !important;
+  box-shadow: 0 0 0 2px #84cc16, 0 4px 12px rgba(132, 204, 22, 0.25);
+}
+
+.za-party-card.empty {
+  border-style: dashed;
+  background: rgba(14, 31, 61, 0.55);
+  color: #94a3b8;
+  justify-content: center;
+  gap: 3px;
+  font-size: 0.68rem;
+}
+
+.za-party-card.empty:hover {
+  border-color: #38bdf8;
+  color: #e2e8f0;
+}
+
+.za-party-card.locked {
+  border-style: dashed;
+  background: rgba(10, 22, 46, 0.65);
+  color: #64748b;
+  justify-content: center;
+  gap: 3px;
+  font-size: 0.66rem;
+  cursor: not-allowed;
+}
+
+.za-party-card.locked.can-afford {
+  border-style: solid;
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.15);
+  color: #fde047;
+  cursor: pointer;
+}
+
+.za-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.56rem;
+}
+
+.za-card-lv {
+  color: #facc15;
+}
+
+.za-card-dps {
+  color: #7dd3fc;
+}
+
+.za-card-sprite {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.za-card-sprite img {
+  max-width: 40px;
+  max-height: 40px;
+  object-fit: contain;
+}
+
+.za-card-name {
+  font-size: 0.64rem;
+  font-weight: 700;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.za-card-bottom {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.za-card-hp-track {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: #0f172a;
+  overflow: hidden;
+}
+
+.za-card-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #22c55e, #84cc16);
+}
+
+.za-held-corner {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  background: #0f172a;
+  border: 1px solid #facc15;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* 4. Holographic Pokédex (Legends: Z-A Style) */
+.za-pokedex-modal {
+  padding: 14px 16px !important;
+  max-width: 960px !important;
+  width: 94vw !important;
+}
+
+.za-dex-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1.5px solid #2b4c7e;
+  flex-wrap: wrap;
+}
+
+.za-dex-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.za-dex-counters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.za-counter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(14, 31, 61, 0.88);
+  border: 1px solid #2b4c7e;
+  font-size: 0.72rem;
+  color: #e2e8f0;
+}
+
+.za-seen-ball {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  background: linear-gradient(180deg, #94a3b8 48%, #1e293b 52%);
+  display: inline-block;
+}
+
+.za-dex-split {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 14px;
+  max-height: 70vh;
+}
+
+@media (max-width: 820px) {
+  .za-dex-split {
+    grid-template-columns: 1fr;
+    max-height: 75vh;
+    overflow-y: auto;
+  }
+}
+
+.za-holo-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1.5px solid #38bdf8;
+  background: linear-gradient(180deg, #0b294d 0%, #103a68 48%, #0c2142 100%);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.za-holo-beams {
+  position: absolute;
+  inset: -20%;
+  background: repeating-linear-gradient(
+    125deg,
+    rgba(56, 189, 248, 0.08) 0px,
+    rgba(56, 189, 248, 0.08) 16px,
+    transparent 16px,
+    transparent 38px
+  );
+  pointer-events: none;
+}
+
+.za-holo-top-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.za-num-pill {
+  background: rgba(10, 20, 42, 0.85);
+  border: 1px solid #38bdf8;
+  color: #bae6fd;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.za-shiny-toggle.active {
+  background: #facc15 !important;
+  color: #0f172a !important;
+}
+
+.za-holo-pedestal-wrap {
+  position: relative;
+  height: 138px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.za-holo-rings {
+  position: absolute;
+  bottom: 8px;
+  width: 140px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid rgba(56, 189, 248, 0.65);
+  box-shadow:
+    0 0 18px rgba(56, 189, 248, 0.45),
+    inset 0 0 12px rgba(56, 189, 248, 0.35);
+}
+
+.za-holo-info-card {
+  position: relative;
+  z-index: 2;
+  background: rgba(14, 31, 61, 0.86);
+  border: 1px solid #2b4c7e;
+  border-radius: 8px;
+  padding: 9px 10px;
+}
+
+.za-holo-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.za-holo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.za-dex-grid-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.za-dex-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.za-dex-filters-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.za-filter-tabs {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.za-grid-scroll {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+  overflow-y: auto;
+  max-height: 54vh;
+  padding-right: 4px;
+}
+
+.za-dex-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 4px 5px;
+  border-radius: 7px;
+  border: 1.5px solid #2b4c7e;
+  background: rgba(14, 31, 61, 0.78);
+  color: #e2e8f0;
+  cursor: pointer;
+}
+
+.za-dex-tile.selected {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #84cc16 !important;
+  box-shadow: 0 0 0 2px #84cc16;
+}
+
+.za-tile-sprite {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.za-unknown-q {
+  font-size: 1.25rem;
+  color: #64748b;
+}
+
+.za-tile-name {
+  font-size: 0.65rem;
+  font-weight: 700;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.za-tile-footer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.58rem;
+  margin-top: 2px;
+  opacity: 0.9;
+}
+
+.za-tile-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.za-tile-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+/* 5. Pokémon Status Summary Modal (Switch Style) */
+.summary-modal-box {
+  max-width: 720px !important;
+  width: 94vw !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.summary-top-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: linear-gradient(90deg, #ea580c, #f59e0b);
+  color: #ffffff;
+  border-bottom: 2px solid #0f172a;
+}
+
+.summary-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.summary-body-grid {
+  display: grid;
+  grid-template-columns: 58px 250px 1fr;
+  min-height: 360px;
+}
+
+@media (max-width: 720px) {
+  .summary-body-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.summary-party-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 6px;
+  background: rgba(10, 20, 42, 0.92);
+  border-right: 1px solid #2b4c7e;
+}
+
+.summary-rail-tab {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  border: 1.5px solid #2b4c7e;
+  background: rgba(22, 43, 77, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.summary-rail-tab.active {
+  background: #ffffff;
+  border-color: #84cc16;
+  box-shadow: 0 0 0 2px #84cc16;
+}
+
+.summary-visual-stage {
+  position: relative;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-right: 1px solid #2b4c7e;
+  overflow: hidden;
+}
+
+.summary-pokeball-watermark {
+  position: absolute;
+  inset: 34px;
+  border-radius: 50%;
+  border: 14px solid rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+
+.summary-stage-top,
+.summary-stage-bottom {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.summary-num-pill {
+  background: rgba(14, 31, 61, 0.85);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  color: #bae6fd;
+}
+
+.summary-sprite-center {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+}
+
+.summary-poke-name {
+  font-size: 1.05rem;
+  color: #ffffff;
+}
+
+.summary-lv-pill {
+  font-size: 0.78rem;
+  color: #facc15;
+}
+
+.summary-stats-pane {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.summary-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+}
+
+.summary-xp-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-evo-note {
+  margin: 2px 0 0;
+  font-size: 0.68rem;
+  color: #38bdf8;
+}
+
+.summary-held-box {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(14, 31, 61, 0.72);
+  border: 1px solid #2b4c7e;
+}
+
+.summary-held-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.summary-actions-col {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.summary-upgrade-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px !important;
+}
+
+.summary-secondary-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}

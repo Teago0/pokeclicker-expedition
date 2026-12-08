@@ -442,6 +442,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                     <span className="font-display gba-enemy-name">
                       {enemyInfo.name}
                     </span>
+                    <span
+                      className="ds-gender-icon"
+                      style={{ color: enemyInfo.id % 2 === 0 ? '#60A5FA' : '#F472B6' }}
+                      aria-hidden="true"
+                    >
+                      {enemyInfo.id % 2 === 0 ? '♂' : '♀'}
+                    </span>
                     {isShiny && (
                       <span className="shiny-tag font-display">
                         <Sparkles className="icon-xs" /> ✨
@@ -569,6 +576,28 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               />
             </div>
 
+            {/* DS Player Status Nameplate (bottom-right of BattleCanvas) */}
+            <div className="ds-player-plate" aria-hidden="true">
+              <div className="ds-plate-top">
+                <span className="font-display ds-plate-name">{partnerInfo.name}</span>
+                <span className="font-pixel ds-plate-lv">Lv.{state.starterLevel}</span>
+              </div>
+              <div className="ds-plate-hp-row">
+                <span className="ds-hp-tag font-mono">HP</span>
+                <div className="ds-plate-bar-track">
+                  <div className="ds-plate-bar-fill" style={{ width: '100%' }} />
+                </div>
+              </div>
+              <div className="ds-plate-xp-track">
+                <div
+                  className="ds-plate-xp-fill"
+                  style={{
+                    width: `${Math.min(100, Math.round((state.starterXp / Math.max(1, 70 * Math.pow(1.26, Math.max(0, state.starterLevel - 1)))) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+
             {/* Enemy Sprite on GBA Enemy Platform (center-right - smaller background) */}
             {captureAnim ? (
               <div className="capture-anim-stage gba-enemy-slot">
@@ -634,57 +663,92 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           </div>
         </div>
 
-        {/* Fixed-Height Footer (Zero Layout Shift!) */}
+        {/* Fixed-Height Footer: Classic 4-Button Nintendo DS Battle Command Deck */}
         <div className="arena-footer">
-          <div className="tactical-skills-row">
+          <div className="ds-command-deck">
             <button
               type="button"
-              className={`nb-btn tactical-skill-btn ${xAttackActive ? 'skill-active' : ''}`}
+              className={`ds-cmd-btn ds-cmd-fight ${xAttackActive ? 'skill-active' : ''}`}
               disabled={xAttackCd > 0}
               onClick={onTriggerXAttack}
             >
-              <ItemSprite itemSlug="x-attack" fallbackEmoji="⚔️" alt="X-Attack" size={18} />
-              <span>
-                {xAttackActive
-                  ? 'X-Attack ON!'
-                  : xAttackCd > 0
-                  ? `X-Attack (${xAttackCd}s)`
-                  : 'X-Attack 2x'}
-              </span>
+              <ItemSprite itemSlug="x-attack" fallbackEmoji="⚔️" alt="Atacar" size={18} />
+              <div className="ds-cmd-text">
+                <strong>ATACAR</strong>
+                <span>
+                  {xAttackActive
+                    ? 'X-Attack 2x ON!'
+                    : xAttackCd > 0
+                    ? `Recarga ${xAttackCd}s`
+                    : 'X-Attack 2x'}
+                </span>
+              </div>
             </button>
 
             <button
               type="button"
-              className={`nb-btn tactical-skill-btn ${
+              className={`ds-cmd-btn ds-cmd-bag ${
                 activeSkills.tacticalBallArmed ? 'skill-active' : ''
               }`}
               disabled={tacticalBallCd > 0 || activeSkills.tacticalBallArmed}
               onClick={onTriggerTacticalBall}
             >
-              <PokeballIcon variant="ultra" size={16} />
-              <span>
-                {activeSkills.tacticalBallArmed
-                  ? 'Bola Armada!'
-                  : tacticalBallCd > 0
-                  ? `Bola (${tacticalBallCd}s)`
-                  : 'Ultra Tática'}
-              </span>
+              <PokeballIcon variant="ultra" size={17} />
+              <div className="ds-cmd-text">
+                <strong>BOLSA</strong>
+                <span>
+                  {activeSkills.tacticalBallArmed
+                    ? 'Ultra Armada!'
+                    : tacticalBallCd > 0
+                    ? `Recarga ${tacticalBallCd}s`
+                    : 'Ultra Tática'}
+                </span>
+              </div>
             </button>
 
             <button
               type="button"
-              className={`nb-btn tactical-skill-btn ${payDayActive ? 'skill-active' : ''}`}
+              className={`ds-cmd-btn ds-cmd-team ${payDayActive ? 'skill-active' : ''}`}
               disabled={payDayCd > 0}
               onClick={onTriggerPayDay}
             >
               <ItemSprite itemSlug="amulet-coin" fallbackEmoji="🪙" alt="Pay Day" size={18} />
-              <span>
-                {payDayActive
-                  ? 'Pay Day 3x!'
-                  : payDayCd > 0
-                  ? `Pay Day (${payDayCd}s)`
-                  : 'Pay Day 3x'}
-              </span>
+              <div className="ds-cmd-text">
+                <strong>TIME</strong>
+                <span>
+                  {payDayActive
+                    ? 'Pay Day 3x ON!'
+                    : payDayCd > 0
+                    ? `Recarga ${payDayCd}s`
+                    : 'Pay Day 3x'}
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className="ds-cmd-btn ds-cmd-run"
+              onClick={() => {
+                if (nextRouteUnlocked && nextRoute) {
+                  onSelectRoute(state.currentRouteIndex + 1);
+                } else {
+                  onToggleAutoAdvance();
+                }
+              }}
+            >
+              <Map className="icon-sm" />
+              <div className="ds-cmd-text">
+                <strong>{nextRouteUnlocked ? 'AVANÇAR' : 'ROTA'}</strong>
+                <span>
+                  {nextRouteUnlocked && nextRoute
+                    ? nextRoute.isGym
+                      ? `Ginásio ${nextRoute.gymLeader}`
+                      : nextRoute.shortLabel
+                    : state.settings.autoAdvanceRoute
+                    ? 'Auto: Ligado'
+                    : 'Modo Farm'}
+                </span>
+              </div>
             </button>
           </div>
 
