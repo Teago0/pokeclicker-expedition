@@ -671,16 +671,16 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </div>
           </div>
 
-          {/* Permanent Fixed-Height Status Bar + Optional Mystery Gift Button */}
+          {/* Permanent Fixed-Height GBA Battle Dialogue Box */}
           <div
-            className={`fixed-status-bar font-display ${
+            className={`fixed-status-bar gba-dialogue-box font-display ${
               captureBanner?.isShiny ? 'shiny' : ''
             }`}
           >
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {statusText}
             </span>
-            {mysteryGiftReady && (
+            {mysteryGiftReady ? (
               <button
                 type="button"
                 className="nb-btn nb-btn-primary btn-mini challenge-pulse"
@@ -689,6 +689,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               >
                 🎁 Abrir Presente!
               </button>
+            ) : (
+              <span className="gba-dialogue-arrow" aria-hidden="true">
+                ▼
+              </span>
             )}
           </div>
         </div>

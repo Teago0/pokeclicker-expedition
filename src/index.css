@@ -3778,3 +3778,87 @@ header .nb-card-sm {
   padding: 9px;
   font-size: 0.82rem;
 }
+
+/* =========================================================
+   V9.1: POKEBALL Z-INDEX FIX & POKEDEX HARDWARE / GBA DIALOGUE UI
+   ========================================================= */
+
+.capture-ball-wobble {
+  position: relative;
+  z-index: 3;
+  margin-bottom: 10px;
+}
+
+/* Pokédex Camera Lens + 3 LEDs */
+.pokedex-lens-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pokedex-blue-lens {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 32%, #bae6fd, #0284c7 65%, #075985 100%);
+  border: 2.5px solid #e2e8f0;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+  flex-shrink: 0;
+}
+
+.pokedex-leds {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.led-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid #0f172a;
+}
+
+.led-red {
+  background: #ef4444;
+  box-shadow: 0 0 4px #ef4444;
+}
+
+.led-yellow {
+  background: #facc15;
+  box-shadow: 0 0 4px #facc15;
+}
+
+.led-green {
+  background: #22c55e;
+  box-shadow: 0 0 4px #22c55e;
+}
+
+[data-theme='rotom-dark'] .header-inner {
+  border-top: 3px solid #ef4444;
+}
+
+/* GBA/DS Battle Dialogue Box */
+.gba-dialogue-box {
+  justify-content: space-between;
+  border: 2px solid #334155;
+  box-shadow: inset 0 0 0 1px #1e293b;
+}
+
+@keyframes arrow-bounce {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(2px);
+  }
+}
+
+.gba-dialogue-arrow {
+  color: #ef4444;
+  font-size: 0.7rem;
+  margin-left: 8px;
+  flex-shrink: 0;
+  animation: arrow-bounce 0.9s ease-in-out infinite;
+}

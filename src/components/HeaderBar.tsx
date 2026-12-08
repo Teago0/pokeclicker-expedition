@@ -52,9 +52,17 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   return (
     <header className="app-header">
       <div className="nb-card header-inner">
-        {/* Clean Logo + Official Vector Pokeball */}
+        {/* Pokédex Hardware Motif: Blue Camera Lens + 3 LEDs + Pokeball */}
         <div className="header-brand">
-          <PokeballIcon variant="poke" size={34} />
+          <div className="pokedex-lens-group">
+            <div className="pokedex-blue-lens" />
+            <div className="pokedex-leds">
+              <span className="led-dot led-red" />
+              <span className="led-dot led-yellow" />
+              <span className="led-dot led-green" />
+            </div>
+          </div>
+          <PokeballIcon variant="poke" size={32} />
           <div className="header-title-block">
             <div className="header-title-row">
               <h1 className="font-display header-title">PokéClicker</h1>

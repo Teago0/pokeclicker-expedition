@@ -166,6 +166,8 @@ export function App() {
   const [combatLogs, setCombatLogs] = useState<CombatLogEntry[]>([]);
   const [feverPct, setFeverPct] = useState<number>(0);
   const [feverActiveUntil, setFeverActiveUntil] = useState<number>(0);
+  const feverActiveUntilRef = useRef<number>(0);
+  feverActiveUntilRef.current = feverActiveUntil;
   const [mysteryGiftReady, setMysteryGiftReady] = useState<boolean>(false);
   const [spawnKey, setSpawnKey] = useState(1);
   const [dpsPulseTick, setDpsPulseTick] = useState(0);
@@ -587,15 +589,16 @@ export function App() {
 
       pushCombatLog(`+₽ ${formatNumber(earnedMoney)}`, 'money');
 
-      // Charge Fever & chance for Mystery Gift
-      if (Date.now() > feverActiveUntil) {
+      // Charge Fever & chance for Mystery Gift (deduplicated + ref-guarded)
+      if (Date.now() > feverActiveUntilRef.current) {
         setFeverPct((prev) => {
           const next = prev + 4;
-          if (next >= 100) {
+          if (next >= 100 && Date.now() > feverActiveUntilRef.current) {
             const now = Date.now();
+            feverActiveUntilRef.current = now + 15000;
             setFeverActiveUntil(now + 15000);
             setActiveBuffs((b) => [
-              ...b,
+              ...b.filter((x) => !x.id.startsWith('fever-')),
               {
                 id: `fever-${now}`,
                 label: '🔥 FEVER 3x',
@@ -963,13 +966,14 @@ export function App() {
         stats: { ...prev.stats, totalClicks: prev.stats.totalClicks + 1 },
       }));
 
-      if (now > feverActiveUntil) {
+      if (now > feverActiveUntilRef.current) {
         setFeverPct((prev) => {
           const next = prev + 2.5;
-          if (next >= 100) {
+          if (next >= 100 && Date.now() > feverActiveUntilRef.current) {
+            feverActiveUntilRef.current = now + 15000;
             setFeverActiveUntil(now + 15000);
             setActiveBuffs((b) => [
-              ...b,
+              ...b.filter((x) => !x.id.startsWith('fever-')),
               {
                 id: `fever-${now}`,
                 label: '🔥 FEVER 3x',
