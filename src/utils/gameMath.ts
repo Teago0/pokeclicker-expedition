@@ -1,0 +1,739 @@
+import { KANTO_ROUTES } from '../data/kantoCampaign';
+import { getPokemonById } from '../data/kantoPokedex';
+import {
+  HELD_ITEMS,
+  POKEBALL_TIERS,
+  RESEARCH_PROJECTS,
+  SKILL_TREE_NODES,
+  SPECIAL_UPGRADES,
+  TEAM_HELPERS,
+  generateQuest,
+  getHelperMilestoneMultiplier,
+} from '../data/shopAndSkills';
+import type {
+  ActiveBuff,
+  ActiveSkillCooldowns,
+  GameState,
+  PokemonType,
+  TeamHelper,
+} from '../types/game';
+
+export const SAVE_KEY = 'pokeclicker_kanto_save_v4';
+
+export function createInitialState(): GameState {
+  return {
+    starter: null,
+    activePartnerId: null,
+    starterLevel: 5,
+    starterXp: 0,
+    partnerTrainLevel: 1,
+    money: 0,
+    questPoints: 0,
+    masterBallCharges: 0,
+    currentRouteIndex: 0,
+    unlockedRouteIndex: 0,
+    routeKills: {},
+    badges: [],
+    helpers: {},
+    ownedPokeballs: ['pokeball'],
+    equippedPokeball: 'pokeball',
+    purchasedUpgrades: [],
+    seenSpecies: {},
+    capturedSpecies: {},
+    shinySpecies: {},
+    squad: [],
+    squadLevels: {},
+    squadXp: {},
+    evolvedSquadIds: [],
+    ownedHeldItems: {},
+    equippedHeldItems: {},
+    battlePoints: 0,
+    towerFloor: 1,
+    vitamins: { protein: 0, carbos: 0 },
+    activeResearch: null,
+    completedResearch: [],
+    eggSlots: 1,
+    incubatingEggs: [],
+    activeQuests: [generateQuest(0), generateQuest(0), generateQuest(0)],
+    hatchedAttackBonus: 0,
+    masterPoints: 0,
+    totalRebirths: 0,
+    skillTree: { 'center-root': 1 },
+    achievements: [],
+    stats: {
+      totalClicks: 0,
+      totalKills: 0,
+      totalMoneyEarned: 0,
+      runMoneyEarned: 0,
+      totalShiniesCaught: 0,
+      totalCaptured: 0,
+      totalEggsHatched: 0,
+      totalQuestsCompleted: 0,
+    },
+    settings: {
+      theme: 'rotom-dark',
+      autoAdvanceRoute: false,
+      showCaptureToasts: true,
+      showFloatingDamage: true,
+      soundEnabled: true,
+      volume: 0.7,
+    },
+    lastSavedAt: Date.now(),
+  };
+}
+
+export function getPartnerTrainCost(trainLevel: number, discount = 0): number {
+  const raw = 15 * Math.pow(1.25, trainLevel - 1);
+  return Math.max(1, Math.floor(raw * (1 - discount)));
+}
+
+export function getHelperCost(
+  helper: TeamHelper,
+  currentLevel: number,
+  discount = 0
+): number {
+  const raw = helper.baseCost * Math.pow(1.15, currentLevel);
+  return Math.max(1, Math.floor(raw * (1 - discount)));
+}
+
+export type BuyAmountMode = 1 | 10 | 25 | 'MAX';
+
+export function getBulkHelperPurchase(
+  helper: TeamHelper,
+  currentLevel: number,
+  money: number,
+  mode: BuyAmountMode,
+  discount = 0
+): { count: number; totalCost: number; baseDpsGain: number } {
+  const rate = 1.15;
+  if (mode === 'MAX') {
+    let count = 0;
+    let totalCost = 0;
+    let lvl = currentLevel;
+    while (count < 250) {
+      const nextCost = getHelperCost(helper, lvl, discount);
+      if (totalCost + nextCost > money) break;
+      totalCost += nextCost;
+      lvl += 1;
+      count += 1;
+    }
+    if (count === 0) {
+      return {
+        count: 1,
+        totalCost: getHelperCost(helper, currentLevel, discount),
+        baseDpsGain: helper.baseDps * getHelperMilestoneMultiplier(currentLevel + 1),
+      };
+    }
+    const oldDps = helper.baseDps * currentLevel * getHelperMilestoneMultiplier(currentLevel);
+    const newDps = helper.baseDps * (currentLevel + count) * getHelperMilestoneMultiplier(currentLevel + count);
+    return { count, totalCost, baseDpsGain: Math.max(helper.baseDps, newDps - oldDps) };
+  }
+
+  let totalCost = 0;
+  for (let i = 0; i < mode; i++) {
+    totalCost += getHelperCost(helper, currentLevel + i, discount);
+  }
+  // Exact geometric fallback check
+  const oldDps = helper.baseDps * currentLevel * getHelperMilestoneMultiplier(currentLevel);
+  const newDps = helper.baseDps * (currentLevel + mode) * getHelperMilestoneMultiplier(currentLevel + mode);
+  void rate;
+  return {
+    count: mode,
+    totalCost,
+    baseDpsGain: Math.max(helper.baseDps * mode, newDps - oldDps),
+  };
+}
+
+export interface TrainerRankInfo {
+  name: string;
+  multiplier: number;
+  nextThreshold: number | null;
+  color: string;
+}
+
+export function getTrainerRank(achievementCount: number): TrainerRankInfo {
+  if (achievementCount >= 14) return { name: 'Mestre Pokémon', multiplier: 2.5, nextThreshold: null, color: '#FACC15' };
+  if (achievementCount >= 11) return { name: 'Elite Kanto', multiplier: 1.85, nextThreshold: 14, color: '#A855F7' };
+  if (achievementCount >= 8) return { name: 'Líder de Rota', multiplier: 1.5, nextThreshold: 11, color: '#EF4444' };
+  if (achievementCount >= 5) return { name: 'Ace Trainer', multiplier: 1.25, nextThreshold: 8, color: '#3B82F6' };
+  if (achievementCount >= 2) return { name: 'Explorador', multiplier: 1.1, nextThreshold: 5, color: '#22C55E' };
+  return { name: 'Novato', multiplier: 1.0, nextThreshold: 2, color: '#94A3B8' };
+}
+
+export interface ComputedCombatStats {
+  maxSquadSlots: number;
+  passiveMoneyPerSec: number;
+  comboChargeMult: number;
+  squadBreakdown: Array<{ id: number; name: string; dps: number }>;
+  clickDamage: number;
+  totalDps: number;
+  critChance: number;
+  critMultiplier: number;
+  superEffectiveMult: number;
+  shinyChance: number;
+  moneyMultiplier: number;
+  xpMultiplier: number;
+  qpMultiplier: number;
+  shopDiscount: number;
+  eggSpeedMult: number;
+  badgeMultiplier: number;
+  shinyMultiplier: number;
+  achievementMultiplier: number;
+  evolutionMultiplier: number;
+  catchBonus: number;
+  autoClicksPerSec: number;
+  capturedPassiveDps: number;
+}
+
+export interface SquadSynergyBonus {
+  activeLabels: string[];
+  critBonus: number;
+  moneyMult: number;
+  dpsMult: number;
+  xpMult: number;
+  clickMult: number;
+}
+
+export function computeSquadSynergies(squad: number[]): SquadSynergyBonus {
+  const counts: Partial<Record<PokemonType, number>> = {};
+  for (const id of squad) {
+    const info = getPokemonById(id);
+    for (const t of info.types) {
+      counts[t] = (counts[t] || 0) + 1;
+    }
+  }
+
+  const activeLabels: string[] = [];
+  let critBonus = 0;
+  let moneyMult = 1;
+  let dpsMult = 1;
+  let xpMult = 1;
+  let clickMult = 1;
+
+  if ((counts['Fogo'] || 0) >= 2) {
+    critBonus += 0.15;
+    activeLabels.push('🔥 2+ Fogo (+15% Crítico)');
+  }
+  if ((counts['Água'] || 0) >= 2) {
+    moneyMult *= 1.15;
+    activeLabels.push('💧 2+ Água (+15% ₽)');
+  }
+  if ((counts['Elétrico'] || 0) >= 2) {
+    dpsMult *= 1.2;
+    activeLabels.push('⚡ 2+ Elétrico (+20% DPS)');
+  }
+  if ((counts['Planta'] || 0) >= 2) {
+    xpMult *= 1.2;
+    activeLabels.push('🌿 2+ Planta (+20% XP)');
+  }
+  if ((counts['Psíquico'] || 0) >= 2) {
+    clickMult *= 1.2;
+    activeLabels.push('🔮 2+ Psíquico (+20% Clique)');
+  }
+  if ((counts['Pedra'] || 0) >= 2 || (counts['Terra'] || 0) >= 2) {
+    dpsMult *= 1.15;
+    activeLabels.push('🪨 2+ Pedra/Terra (+15% DPS)');
+  }
+  if ((counts['Normal'] || 0) >= 2 || (counts['Voador'] || 0) >= 2) {
+    dpsMult *= 1.12;
+    activeLabels.push('🪶 2+ Normal/Voador (+12% DPS)');
+  }
+
+  return { activeLabels, critBonus, moneyMult, dpsMult, xpMult, clickMult };
+}
+
+export function getSquadMemberPower(
+  pokemonId: number,
+  level: number,
+  evolvedIds: number[] = [],
+  equippedHeld?: Record<number, string | null>
+): number {
+  const speciesTier = 1 + Math.floor(pokemonId / 50) * 0.25;
+  const evoMult = evolvedIds.includes(pokemonId) ? 2.5 : 1;
+  let heldMult = 1;
+  const itemId = equippedHeld?.[pokemonId];
+  if (itemId) {
+    const itemDef = HELD_ITEMS.find((h) => h.id === itemId);
+    const pInfo = getPokemonById(pokemonId);
+    if (itemId === 'choice-band') heldMult = 1.5;
+    else if (itemDef?.targetType && pInfo.types.includes(itemDef.targetType)) {
+      heldMult = 1.35;
+    }
+  }
+  const base = 8 * speciesTier * evoMult * heldMult * Math.pow(1.22, Math.max(0, level - 1));
+  return Math.round(base);
+}
+
+export function getSquadXpForNextLevel(level: number): number {
+  return Math.floor(20 * Math.pow(1.18, Math.max(0, level - 1)));
+}
+
+export function getMaxSquadSlots(state: GameState): number {
+  return (state.skillTree['e-3'] || 0) > 0 ? 7 : 6;
+}
+
+export function getSquadUpgradeCost(level: number, discount = 0): number {
+  const raw = 40 * Math.pow(1.3, Math.max(0, level - 1));
+  return Math.max(1, Math.floor(raw * (1 - discount)));
+}
+
+export function computeCombatStats(
+  state: GameState,
+  activeBuffs: ActiveBuff[] = [],
+  activeSkills?: ActiveSkillCooldowns
+): ComputedCombatStats {
+  const syn = computeSquadSynergies(state.squad);
+  let evolutionMultiplier = 1;
+  if (state.starterLevel >= 36) evolutionMultiplier = 4;
+  else if (state.starterLevel >= 16) evolutionMultiplier = 2;
+
+  const badgeMultiplier = Math.pow(1.4, state.badges.length);
+  const trainerRank = getTrainerRank(state.achievements.length);
+  const achievementMultiplier = (1 + state.achievements.length * 0.02) * trainerRank.multiplier;
+  const eggAttackMult = 1 + state.hatchedAttackBonus;
+
+  // Skill tree aggregation
+  let skillClickMult = 1;
+  let skillDpsMult = 1;
+  let skillCritChance = 0;
+  let skillCritMult = 0;
+  let skillSuperEffBonus = 0;
+  let skillMoneyMult = 1;
+  let skillXpMult = 1;
+  let skillQpMult = 1;
+  let skillDiscount = 0;
+  let skillEggSpeed = 1;
+  let skillCatchBonus = 0;
+  let skillShinyMult = 1;
+  let autoClicksPerSec = 0;
+  let attackSpeedMult = 1;
+  let hasGolpeDevastador = false;
+  let hasMestreEstrategista = false;
+  let hasImperioSilph = false;
+  let hasBencaoArceus = false;
+
+  for (const node of SKILL_TREE_NODES) {
+    const rank = state.skillTree[node.id] || 0;
+    if (rank <= 0) continue;
+    const val = rank * node.valuePerRank;
+    if (node.effectType === 'skill_click_mult') skillClickMult += val;
+    if (node.effectType === 'skill_dps_mult') skillDpsMult += val;
+    if (node.effectType === 'skill_crit_chance') skillCritChance += val;
+    if (node.effectType === 'skill_crit_mult') {
+      skillCritMult += val;
+      autoClicksPerSec += rank * 2;
+    }
+    if (node.effectType === 'skill_super_eff') skillSuperEffBonus += val;
+    if (node.effectType === 'skill_money_mult') skillMoneyMult += val;
+    if (node.effectType === 'skill_qp_mult') skillQpMult += val;
+    if (node.effectType === 'skill_shop_discount') skillDiscount += val;
+    if (node.effectType === 'skill_egg_speed') skillEggSpeed += val;
+    if (node.effectType === 'skill_evo_speed') skillXpMult += val;
+    if (node.effectType === 'skill_catch_rate') skillCatchBonus += val;
+    if (node.effectType === 'skill_shiny_chance') skillShinyMult += val;
+    if (node.effectType === 'skill_attack_speed') attackSpeedMult += val;
+    if (node.effectType === 'keystone_golpe_devastador') hasGolpeDevastador = true;
+    if (node.effectType === 'keystone_mestre_estrategista') hasMestreEstrategista = true;
+    if (node.effectType === 'keystone_imperio_silph') hasImperioSilph = true;
+    if (node.effectType === 'keystone_bencao_arceus') hasBencaoArceus = true;
+  }
+
+  // Apply Research Lab bonuses
+  for (const resId of state.completedResearch) {
+    const res = RESEARCH_PROJECTS.find((r) => r.id === resId);
+    if (!res) continue;
+    if (res.bonusType === 'super_eff') skillSuperEffBonus += res.bonusValue;
+    if (res.bonusType === 'egg_speed') skillEggSpeed += res.bonusValue;
+    if (res.bonusType === 'catch_rate') skillCatchBonus += res.bonusValue;
+    if (res.bonusType === 'global_dps') skillDpsMult += res.bonusValue;
+  }
+
+  // Apply Keystones & Squad Synergy doubling
+  const synMult = hasMestreEstrategista ? 2 : 1;
+  if (hasImperioSilph) skillDiscount += 0.2;
+  if (hasBencaoArceus) {
+    skillShinyMult *= 3;
+    skillEggSpeed += 0.4;
+  }
+
+  // Vitamins from Battle Tower
+  const proteinMult = 1 + (state.vitamins?.protein || 0) * 0.1;
+  const carbosMult = 1 + (state.vitamins?.carbos || 0) * 0.1;
+
+  // Held Item Amulet Coin (+25% money each equipped in squad)
+  let heldAmuletMult = 1;
+  for (const pid of state.squad) {
+    if (state.equippedHeldItems?.[pid] === 'amulet-coin') {
+      heldAmuletMult += 0.25;
+    }
+  }
+
+  // Shiny Diminishing Returns: +10% for first Shiny of a species, +1% per duplicate
+  let shinyBonusTotal = 0;
+  for (const count of Object.values(state.shinySpecies)) {
+    if (count > 0) {
+      shinyBonusTotal += 0.1 + (count - 1) * 0.01;
+    }
+  }
+  const shinyMultiplier = 1 + shinyBonusTotal;
+
+  // Shop upgrades
+  let critChance = 0.05 + skillCritChance + syn.critBonus * synMult;
+  let critMultiplier = hasGolpeDevastador ? 5.0 : 2.2 + skillCritMult;
+  let shinyChance = (1 / 512) * skillShinyMult; // Realistic 1/512 base
+  let moneyMultiplier =
+    1 * skillMoneyMult * heldAmuletMult * (1 + (syn.moneyMult - 1) * synMult);
+  let xpMultiplier = 1 * skillXpMult * (1 + (syn.xpMult - 1) * synMult);
+  let clickUpgradeMult = 1 * proteinMult * (1 + (syn.clickMult - 1) * synMult);
+  let clickDpsRatio = 0;
+  let dpsUpgradeMult = 1 * carbosMult * (1 + (syn.dpsMult - 1) * synMult);
+
+  for (const upgId of state.purchasedUpgrades) {
+    const upg = SPECIAL_UPGRADES.find((u) => u.id === upgId);
+    if (!upg) continue;
+    if (upg.effectType === 'crit_chance') critChance += upg.value;
+    if (upg.effectType === 'crit_mult') {
+      critMultiplier += upg.value;
+      critChance += 0.08;
+    }
+    if (upg.effectType === 'double_money') moneyMultiplier *= upg.value;
+    if (upg.effectType === 'shiny_charm') shinyChance *= upg.value;
+    if (upg.effectType === 'click_boost') clickUpgradeMult *= upg.value;
+    if (upg.effectType === 'click_dps_ratio') clickDpsRatio += upg.value;
+    if (upg.effectType === 'dps_boost') {
+      dpsUpgradeMult *= upg.value;
+      if (upg.id === 'sacred-ash') clickDpsRatio += 0.06;
+    }
+    if (upg.effectType === 'xp_boost') xpMultiplier *= upg.value;
+    if (upg.effectType === 'synergy_pokedex_dps') {
+      const uniqueCaught = Object.keys(state.capturedSpecies).filter(
+        (id) => state.capturedSpecies[Number(id)] > 0
+      ).length;
+      dpsUpgradeMult *= 1 + uniqueCaught * upg.value;
+    }
+    if (upg.effectType === 'synergy_trainer_instinct') {
+      const totalHelperLevels = Object.values(state.helpers).reduce((a, b) => a + b, 0);
+      clickDpsRatio += Math.floor(totalHelperLevels / 10) * upg.value;
+    }
+  }
+
+  // Buffs & Cooldown Skills
+  let buffDamageMult = 1;
+  let buffClickMult = 1;
+  let buffMoneyMult = 1;
+  let buffCritForce = false;
+
+  const now = Date.now();
+  for (const buff of activeBuffs) {
+    if (buff.expiresAt <= now) continue;
+    if (buff.type === 'frenzy') buffDamageMult *= buff.multiplier;
+    if (buff.type === 'click_frenzy') buffClickMult *= buff.multiplier;
+    if (buff.type === 'money') buffMoneyMult *= buff.multiplier;
+    if (buff.type === 'crit') buffCritForce = true;
+  }
+
+  if (activeSkills) {
+    if (activeSkills.xAttackUntil > now) buffDamageMult *= 2;
+    if (activeSkills.payDayUntil > now) buffMoneyMult *= 3;
+  }
+
+  if (buffCritForce) critChance = 1;
+
+  // Helper DPS + Cross-Synergies + Active 6-Slot Squad DPS
+  const butterfreeLvl = state.helpers['butterfree-gust'] || 0;
+  const geodudeLvl = state.helpers['geodude-roll'] || 0;
+  const hasWingsSynergy = state.purchasedUpgrades.includes('synergy-wings');
+  const hasStaticSynergy = state.purchasedUpgrades.includes('synergy-static');
+
+  let helperDps = 0;
+  for (const helper of TEAM_HELPERS) {
+    const lvl = state.helpers[helper.id] || 0;
+    if (lvl > 0) {
+      let synBonus = 1;
+      if (helper.id === 'pidgey-scout' && hasWingsSynergy) {
+        synBonus += butterfreeLvl * 0.01;
+      }
+      if (helper.id === 'pikachu-spark' && hasStaticSynergy) {
+        synBonus += geodudeLvl * 0.015;
+      }
+      helperDps += helper.baseDps * lvl * getHelperMilestoneMultiplier(lvl) * synBonus;
+    }
+  }
+
+  let squadDps = 0;
+  const squadBreakdownRaw: Array<{ id: number; name: string; rawDps: number }> = [];
+  for (const pid of state.squad) {
+    const sLvl = state.squadLevels[pid] || 1;
+    const pwr = getSquadMemberPower(
+      pid,
+      sLvl,
+      state.evolvedSquadIds || [],
+      state.equippedHeldItems
+    );
+    squadDps += pwr;
+    squadBreakdownRaw.push({ id: pid, name: getPokemonById(pid).name, rawDps: pwr });
+  }
+
+  let capturedPassiveDps = 0;
+  for (const count of Object.values(state.capturedSpecies)) {
+    if (count > 0) {
+      capturedPassiveDps += 2 + Math.min(count - 1, 20) * 0.4;
+    }
+  }
+
+  const globalDpsFactor =
+    badgeMultiplier *
+    shinyMultiplier *
+    achievementMultiplier *
+    eggAttackMult *
+    dpsUpgradeMult *
+    skillDpsMult *
+    attackSpeedMult *
+    buffDamageMult;
+
+  const totalDps = Math.round((helperDps + squadDps + capturedPassiveDps) * globalDpsFactor);
+  const squadBreakdown = squadBreakdownRaw.map((item) => ({
+    id: item.id,
+    name: item.name,
+    dps: Math.round(item.rawDps * globalDpsFactor),
+  }));
+
+  const baseClick =
+    4 +
+    (state.partnerTrainLevel - 1) * 5 +
+    Math.floor(Math.pow(state.partnerTrainLevel, 1.32)) +
+    Math.floor(state.starterLevel * 1.1);
+
+  const rawClick = Math.round(
+    baseClick *
+      evolutionMultiplier *
+      badgeMultiplier *
+      shinyMultiplier *
+      achievementMultiplier *
+      eggAttackMult *
+      clickUpgradeMult *
+      skillClickMult *
+      buffDamageMult *
+      buffClickMult
+  );
+
+  // Balanced Click + % of DPS
+  const clickDamage = Math.max(1, Math.round(rawClick + totalDps * clickDpsRatio));
+
+  const equippedBall = POKEBALL_TIERS.find((b) => b.id === state.equippedPokeball);
+  const catchBonus = (equippedBall ? equippedBall.bonusCatchRate : 0) + skillCatchBonus;
+
+  const passiveMoneyPerSec = hasImperioSilph
+    ? Math.max(5, Math.round((KANTO_ROUTES[state.currentRouteIndex]?.order || 1) * 25 * moneyMultiplier))
+    : 0;
+
+  return {
+    maxSquadSlots: hasMestreEstrategista ? 7 : 6,
+    passiveMoneyPerSec,
+    comboChargeMult: hasGolpeDevastador ? 2 : 1,
+    squadBreakdown,
+    clickDamage,
+    totalDps,
+    critChance: Math.min(1, critChance),
+    critMultiplier,
+    superEffectiveMult: 1.5 + skillSuperEffBonus,
+    shinyChance,
+    moneyMultiplier: moneyMultiplier * buffMoneyMult,
+    xpMultiplier,
+    qpMultiplier: skillQpMult,
+    shopDiscount: Math.min(0.4, skillDiscount),
+    eggSpeedMult: skillEggSpeed,
+    badgeMultiplier,
+    shinyMultiplier,
+    achievementMultiplier,
+    evolutionMultiplier,
+    catchBonus,
+    autoClicksPerSec,
+    capturedPassiveDps,
+  };
+}
+
+export function canRebirth(state: GameState): boolean {
+  return state.badges.includes('cinnabar-gym') || state.unlockedRouteIndex >= 18;
+}
+
+export function calculateRebirthPoints(state: GameState): number {
+  if (!canRebirth(state)) return 0;
+  const badgePts = state.badges.length * 2;
+  const routePts = Math.floor(state.unlockedRouteIndex / 2);
+  const moneyPts = Math.floor(Math.log10(Math.max(10, state.stats.runMoneyEarned)));
+  const pokedexPts = Math.floor(Object.keys(state.capturedSpecies).length / 15);
+  return Math.max(3, badgePts + routePts + Math.max(0, moneyPts - 6) + pokedexPts);
+}
+
+export function evaluateAchievements(state: GameState): string[] {
+  const uniqueCaught = Object.keys(state.capturedSpecies).filter(
+    (id) => state.capturedSpecies[Number(id)] > 0
+  ).length;
+
+  const checks: Array<[string, boolean]> = [
+    ['clicks-100', state.stats.totalClicks >= 100],
+    ['clicks-1000', state.stats.totalClicks >= 1000],
+    ['clicks-10000', state.stats.totalClicks >= 10000],
+    ['kills-100', state.stats.totalKills >= 100],
+    ['kills-1000', state.stats.totalKills >= 1000],
+    ['catch-10', uniqueCaught >= 10],
+    ['catch-50', uniqueCaught >= 50],
+    ['catch-100', uniqueCaught >= 100],
+    ['catch-151', uniqueCaught >= 151],
+    ['shiny-1', state.stats.totalShiniesCaught >= 1],
+    ['shiny-5', state.stats.totalShiniesCaught >= 5],
+    ['eggs-5', state.stats.totalEggsHatched >= 5],
+    ['badge-brock', state.badges.includes('pewter-gym')],
+    [
+      'badge-8',
+      [
+        'pewter-gym',
+        'cerulean-gym',
+        'vermilion-gym',
+        'celadon-gym',
+        'fuchsia-gym',
+        'saffron-gym',
+        'cinnabar-gym',
+        'viridian-gym',
+      ].every((b) => state.badges.includes(b)),
+    ],
+    ['champion', state.badges.includes('champion-blue')],
+    ['rebirth-1', state.totalRebirths >= 1],
+  ];
+
+  const newlyUnlocked: string[] = [];
+  for (const [id, ok] of checks) {
+    if (ok && !state.achievements.includes(id)) newlyUnlocked.push(id);
+  }
+  return newlyUnlocked;
+}
+
+export function loadGameState(): GameState {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    const loaded = raw ? mergeLoadedState(JSON.parse(raw) as Partial<GameState>) : createInitialState();
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', loaded.settings.theme);
+    }
+    return loaded;
+  } catch {
+    const fallback = createInitialState();
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', fallback.settings.theme);
+    }
+    return fallback;
+  }
+}
+
+function mergeLoadedState(parsed: Partial<GameState>): GameState {
+  const initial = createInitialState();
+  return {
+    ...initial,
+    ...parsed,
+    stats: { ...initial.stats, ...(parsed.stats || {}) },
+    settings: { ...initial.settings, ...(parsed.settings || {}) },
+    routeKills: parsed.routeKills || {},
+    helpers: parsed.helpers || {},
+    seenSpecies: parsed.seenSpecies || {},
+    capturedSpecies: parsed.capturedSpecies || {},
+    shinySpecies: parsed.shinySpecies || {},
+    squad: parsed.squad || [],
+    squadLevels: parsed.squadLevels || {},
+    squadXp: parsed.squadXp || {},
+    evolvedSquadIds: parsed.evolvedSquadIds || [],
+    ownedHeldItems: parsed.ownedHeldItems || {},
+    equippedHeldItems: parsed.equippedHeldItems || {},
+    vitamins: parsed.vitamins || { protein: 0, carbos: 0 },
+    completedResearch: parsed.completedResearch || [],
+    badges: parsed.badges || [],
+    ownedPokeballs: parsed.ownedPokeballs || ['pokeball'],
+    purchasedUpgrades: parsed.purchasedUpgrades || [],
+    incubatingEggs: parsed.incubatingEggs || [],
+    activeQuests:
+      parsed.activeQuests && parsed.activeQuests.length === 3
+        ? parsed.activeQuests
+        : initial.activeQuests,
+    skillTree: { 'center-root': 1, ...(parsed.skillTree || {}) },
+    achievements: parsed.achievements || [],
+  };
+}
+
+export function saveGameState(state: GameState) {
+  try {
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ ...state, lastSavedAt: Date.now() })
+    );
+  } catch {
+    // Ignore
+  }
+}
+
+export function exportSaveString(state: GameState): string {
+  const json = JSON.stringify({ ...state, lastSavedAt: Date.now() });
+  return btoa(unescape(encodeURIComponent(json)));
+}
+
+export function importSaveString(str: string): GameState | null {
+  try {
+    const json = decodeURIComponent(escape(atob(str.trim())));
+    const parsed = JSON.parse(json) as Partial<GameState>;
+    if (!parsed || typeof parsed !== 'object' || !('stats' in parsed)) return null;
+    return mergeLoadedState(parsed);
+  } catch {
+    return null;
+  }
+}
+
+export interface OfflineReport {
+  secondsAway: number;
+  kills: number;
+  moneyEarned: number;
+  xpEarned: number;
+}
+
+export function calculateOfflineProgress(
+  state: GameState,
+  nowMs = Date.now()
+): OfflineReport | null {
+  if (!state.starter || !state.lastSavedAt) return null;
+  const elapsedSeconds = Math.floor((nowMs - state.lastSavedAt) / 1000);
+  if (elapsedSeconds < 15) return null;
+
+  const stats = computeCombatStats(state);
+  if (stats.totalDps <= 0) return null;
+
+  const effectiveSeconds = Math.min(elapsedSeconds, 8 * 3600);
+  let route = KANTO_ROUTES[state.currentRouteIndex] || KANTO_ROUTES[0];
+  if (route.isGym && state.currentRouteIndex > 0) {
+    route = KANTO_ROUTES[state.currentRouteIndex - 1];
+  }
+
+  const avgHp =
+    route.spawns.reduce((acc, s) => acc + s.hp, 0) / Math.max(1, route.spawns.length);
+  const avgMoney =
+    route.spawns.reduce((acc, s) => acc + s.rewardMoney, 0) /
+    Math.max(1, route.spawns.length);
+  const avgXp =
+    route.spawns.reduce((acc, s) => acc + s.rewardXp, 0) /
+    Math.max(1, route.spawns.length);
+
+  const totalDamage = stats.totalDps * effectiveSeconds * 0.75;
+  const kills = Math.max(1, Math.floor(totalDamage / avgHp));
+  const moneyEarned = Math.max(1, Math.round(kills * avgMoney * stats.moneyMultiplier));
+  const xpEarned = Math.max(1, Math.round(kills * avgXp * stats.xpMultiplier));
+
+  return { secondsAway: elapsedSeconds, kills, moneyEarned, xpEarned };
+}
+
+export function formatNumber(n: number): string {
+  if (!Number.isFinite(n)) return '0';
+  if (n >= 1e18) return `${(n / 1e18).toFixed(2)}Qi`;
+  if (n >= 1e15) return `${(n / 1e15).toFixed(2)}Qa`;
+  if (n >= 1e12) return `${(n / 1e12).toFixed(2)}T`;
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
+  if (n >= 10_000) return `${(n / 1e3).toFixed(2)}K`;
+  return Math.floor(n).toLocaleString('pt-BR');
+}

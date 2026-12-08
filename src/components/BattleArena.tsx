@@ -1,0 +1,572 @@
+import React from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Coins,
+  Flame,
+  Sparkles,
+  Swords,
+  Target,
+  Timer,
+  Trophy,
+  Zap,
+} from 'lucide-react';
+import { KANTO_ROUTES } from '../data/kantoCampaign';
+import { TYPE_COLORS, getPokemonById } from '../data/kantoPokedex';
+import type {
+  ActiveBuff,
+  ActiveSkillCooldowns,
+  AttackProjectile,
+  CombatLogEntry,
+  FloatingDamage,
+  GameState,
+  HitParticle,
+  PokemonType,
+  RouteData,
+  RouteSpawnEntry,
+  SkyEvent,
+} from '../types/game';
+import { type ComputedCombatStats, formatNumber } from '../utils/gameMath';
+import { BattleCanvas } from './BattleCanvas';
+import { KantoMinimap } from './KantoMinimap';
+import { PokeballIcon, type PokeballVariant } from './PokeballIcon';
+import { PokemonSprite } from './PokemonSprite';
+
+export interface CaptureAnimState {
+  variant: PokeballVariant;
+  caught: boolean;
+  isShiny: boolean;
+  name: string;
+}
+
+interface BattleArenaProps {
+  state: GameState;
+  combat: ComputedCombatStats;
+  currentRoute: RouteData;
+  spawnEntry: RouteSpawnEntry;
+  enemyHp: number;
+  isShiny: boolean;
+  isHit: boolean;
+  screenShake: boolean;
+  partnerType: PokemonType;
+  isSuperEffective: boolean;
+  comboMult: number;
+  captureAnim: CaptureAnimState | null;
+  gymIntroBanner: string | null;
+  gymTimer: number | null;
+  gymStageIndex: number;
+  floatingDamages: FloatingDamage[];
+  particles: HitParticle[];
+  projectiles: AttackProjectile[];
+  skyEvent: SkyEvent | null;
+  activeBuffs: ActiveBuff[];
+  activeSkills: ActiveSkillCooldowns;
+  captureBanner: { text: string; isShiny: boolean } | null;
+  combatLogs: CombatLogEntry[];
+  spawnKey: number;
+  dpsPulseTick: number;
+  onAttackClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  onSelectRoute: (index: number) => void;
+  onToggleAutoAdvance: () => void;
+  onClickSkyEvent: () => void;
+  onTriggerXAttack: () => void;
+  onTriggerTacticalBall: () => void;
+  onTriggerPayDay: () => void;
+}
+
+export const BattleArena: React.FC<BattleArenaProps> = ({
+  state,
+  combat,
+  currentRoute,
+  spawnEntry,
+  enemyHp,
+  isShiny,
+  isHit,
+  screenShake,
+  partnerType,
+  isSuperEffective,
+  comboMult,
+  captureAnim,
+  gymIntroBanner,
+  gymTimer,
+  gymStageIndex,
+  floatingDamages,
+  particles,
+  projectiles,
+  skyEvent,
+  activeBuffs,
+  activeSkills,
+  captureBanner,
+  combatLogs,
+  spawnKey,
+  dpsPulseTick,
+  onAttackClick,
+  onSelectRoute,
+  onToggleAutoAdvance,
+  onClickSkyEvent,
+  onTriggerXAttack,
+  onTriggerTacticalBall,
+  onTriggerPayDay,
+}) => {
+  const enemyInfo = getPokemonById(spawnEntry.pokemonId);
+  const alreadyCaught = (state.capturedSpecies[spawnEntry.pokemonId] || 0) > 0;
+  const hpPercent = Math.max(0, Math.min(100, (enemyHp / Math.max(1, spawnEntry.hp)) * 100));
+  const killsHere = state.routeKills[currentRoute.id] || 0;
+  const reqKills = currentRoute.requiredKillsToUnlockNext;
+
+  const now = Date.now();
+  const xAttackActive = activeSkills.xAttackUntil > now;
+  const xAttackCd = Math.max(0, Math.ceil((activeSkills.xAttackCdUntil - now) / 1000));
+  const tacticalBallCd = Math.max(
+    0,
+    Math.ceil((activeSkills.tacticalBallCdUntil - now) / 1000)
+  );
+  const payDayActive = activeSkills.payDayUntil > now;
+  const payDayCd = Math.max(0, Math.ceil((activeSkills.payDayCdUntil - now) / 1000));
+
+  const effectiveCatchRate = Math.min(
+    0.98,
+    enemyInfo.baseCatchRate +
+      combat.catchBonus +
+      (activeSkills.tacticalBallArmed ? 0.4 : 0)
+  );
+  const liveBuffs = activeBuffs.filter((b) => b.expiresAt > now);
+
+  const nextRoute = KANTO_ROUTES[state.currentRouteIndex + 1];
+  const nextRouteUnlocked = state.unlockedRouteIndex > state.currentRouteIndex;
+
+  // 10-dot progress visualization
+  const dotsTotal = 10;
+  const filledDots = Math.min(
+    dotsTotal,
+    Math.floor((Math.min(killsHere, reqKills) / Math.max(1, reqKills)) * dotsTotal)
+  );
+
+  return (
+    <section
+      className="panel-column arena-column"
+      style={{ '--route-accent': currentRoute.accentColor } as React.CSSProperties}
+    >
+      {/* Route Navigation Card */}
+      <div className="nb-card panel-card route-nav-card">
+        <div className="route-nav-top">
+          <button
+            className="nb-btn btn-icon-sm"
+            disabled={state.currentRouteIndex <= 0}
+            onClick={() => onSelectRoute(state.currentRouteIndex - 1)}
+            title="Área Anterior"
+          >
+            <ChevronLeft className="icon-sm" />
+          </button>
+
+          <div className="route-title-wrap">
+            <div className="route-title-line">
+              <span
+                className="route-dot"
+                style={{ backgroundColor: currentRoute.accentColor }}
+              />
+              <h2 className="font-display route-name">{currentRoute.name}</h2>
+              {currentRoute.isGym && (
+                <span className="gym-tag">
+                  {currentRoute.isEliteFour ? 'LIGA' : 'GINÁSIO'}
+                </span>
+              )}
+            </div>
+            <p className="route-subtitle">{currentRoute.subtitle}</p>
+          </div>
+
+          <button
+            className="nb-btn btn-icon-sm"
+            disabled={
+              state.currentRouteIndex >= KANTO_ROUTES.length - 1 ||
+              state.currentRouteIndex >= state.unlockedRouteIndex
+            }
+            onClick={() => onSelectRoute(state.currentRouteIndex + 1)}
+            title="Próxima Área"
+          >
+            <ChevronRight className="icon-sm" />
+          </button>
+        </div>
+
+        {/* Illustrated Kanto Minimap */}
+        <KantoMinimap
+          currentRouteIndex={state.currentRouteIndex}
+          unlockedRouteIndex={state.unlockedRouteIndex}
+          badges={state.badges}
+          capturedSpecies={state.capturedSpecies}
+          onSelectRoute={onSelectRoute}
+        />
+
+        {/* 10-Dot Route Progression + Farm Mode Toggle + Gym Challenge CTA */}
+        {!currentRoute.isGym && state.currentRouteIndex < KANTO_ROUTES.length - 1 && (
+          <div className="route-dots-row">
+            <div className="route-dots-track" title={`${killsHere}/${reqKills} derrotas`}>
+              {Array.from({ length: dotsTotal }).map((_, i) => (
+                <span
+                  key={i}
+                  className={`route-progress-dot ${i < filledDots ? 'filled' : ''}`}
+                />
+              ))}
+              <span className="font-mono route-dots-count">
+                {Math.min(killsHere, reqKills)}/{reqKills}
+              </span>
+            </div>
+
+            <div className="route-mode-actions">
+              <button
+                type="button"
+                className={`nb-btn btn-mini ${
+                  state.settings.autoAdvanceRoute ? 'nb-btn-primary' : ''
+                }`}
+                onClick={onToggleAutoAdvance}
+                title="Alternar entre ficar farmando na rota ou avançar automaticamente"
+              >
+                {state.settings.autoAdvanceRoute ? '▶ Avançar Auto' : '🌾 Modo Farm'}
+              </button>
+
+              {nextRouteUnlocked && nextRoute?.isGym && (
+                <button
+                  type="button"
+                  className="nb-btn nb-btn-red btn-mini challenge-pulse"
+                  onClick={() => onSelectRoute(state.currentRouteIndex + 1)}
+                >
+                  ⚔️ Desafiar {nextRoute.gymLeader}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Main Battle Stage */}
+      <div className={`nb-card battle-stage-card ${screenShake ? 'screen-shake' : ''}`}>
+        {currentRoute.isGym && gymTimer !== null && (
+          <div className="gym-banner">
+            <div className="gym-banner-info">
+              <Trophy className="icon-sm" />
+              <span className="font-display">
+                {currentRoute.gymLeader} • Pokémon {gymStageIndex + 1}/
+                {currentRoute.spawns.length}
+              </span>
+            </div>
+            <div className={`gym-timer font-mono ${gymTimer <= 8 ? 'urgent' : ''}`}>
+              <Timer className="icon-xs" />
+              <span>{gymTimer.toFixed(1)}s</span>
+            </div>
+          </div>
+        )}
+
+        {liveBuffs.length > 0 && (
+          <div className="active-buffs-strip">
+            {liveBuffs.map((b) => {
+              const secLeft = Math.max(1, Math.ceil((b.expiresAt - now) / 1000));
+              return (
+                <span key={b.id} className="buff-pill font-mono">
+                  <Zap className="icon-xs" /> {b.label} ({secLeft}s)
+                </span>
+              );
+            })}
+          </div>
+        )}
+
+        {/* 280x160 Pixel Art Canvas + GBA Status Box + Capture Wobble */}
+        <div className="arena-viewport">
+          <BattleCanvas theme={currentRoute.theme} gymType={currentRoute.gymType} />
+
+          {skyEvent && (
+            <button
+              type="button"
+              onClick={onClickSkyEvent}
+              className="golden-wild-btn"
+              style={{ top: `${skyEvent.yPct}%` }}
+              title="Pokémon Raro Fugitivo! Clique antes que fuja!"
+            >
+              <PokemonSprite
+                pokemonId={skyEvent.kind === 'rocket' ? 52 : 63}
+                name={skyEvent.kind === 'rocket' ? 'Meowth Brilhante' : 'Abra Fugitivo'}
+                shiny={true}
+                size={46}
+              />
+              <span className="sky-event-label font-pixel">
+                {skyEvent.kind === 'rocket' ? 'Meowth!' : 'Abra!'}
+              </span>
+            </button>
+          )}
+
+          {gymIntroBanner && (
+            <div className="gym-intro-overlay font-pixel">
+              {gymIntroBanner}
+            </div>
+          )}
+
+          <div className="arena-overlay">
+            {/* Top Row: GBA FireRed Angled Status Plate + Combo Meter */}
+            <div className="enemy-header">
+              <div className="gba-status-box">
+                <div className="gba-status-top">
+                  <div className="gba-name-group">
+                    {alreadyCaught && (
+                      <PokeballIcon variant="poke" size={14} />
+                    )}
+                    <span className="font-display gba-enemy-name">
+                      {enemyInfo.name}
+                    </span>
+                    {isShiny && (
+                      <span className="shiny-tag font-display">
+                        <Sparkles className="icon-xs" /> ✨
+                      </span>
+                    )}
+                  </div>
+                  <span className="font-pixel gba-lv">
+                    Lv.{spawnEntry.levelLabel || currentRoute.order * 3 + 2}
+                  </span>
+                </div>
+
+                <div className="gba-hp-row">
+                  <span className="gba-hp-label font-mono">HP</span>
+                  <div className="gba-hp-track">
+                    <div
+                      className="gba-hp-fill"
+                      style={{
+                        width: `${hpPercent}%`,
+                        backgroundColor:
+                          hpPercent > 50
+                            ? '#22C55E'
+                            : hpPercent > 20
+                            ? '#FACC15'
+                            : '#EF4444',
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="gba-status-bottom">
+                  <div className="enemy-types-row">
+                    {enemyInfo.types.map((t) => (
+                      <span
+                        key={t}
+                        className="enemy-type-chip"
+                        style={{ backgroundColor: TYPE_COLORS[t], color: '#fff' }}
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="font-pixel gba-hp-nums">
+                    {formatNumber(Math.max(0, Math.ceil(enemyHp)))}/
+                    {formatNumber(spawnEntry.hp)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Right Chips: Combo Meter + Super Effective + Catch Rate */}
+              <div className="enemy-right-chips">
+                <div
+                  className={`combo-badge font-mono ${
+                    comboMult >= 3 ? 'blazing' : comboMult > 1 ? 'active' : ''
+                  }`}
+                  title="Clique rápido para aumentar o Combo até 5.0x!"
+                >
+                  <Flame className="icon-xs" />
+                  <span>{comboMult.toFixed(1)}x</span>
+                </div>
+
+                {isSuperEffective && (
+                  <span
+                    className="super-eff-chip font-display"
+                    title={`Parceiro (${partnerType}) tem vantagem!`}
+                  >
+                    ⚡ Super Efetivo
+                  </span>
+                )}
+
+                {!currentRoute.isGym && (
+                  <span className="catch-rate-chip font-mono">
+                    {state.masterBallCharges > 0
+                      ? 'Master: 100%'
+                      : `${Math.round(effectiveCatchRate * 100)}%`}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {projectiles.map((proj) => (
+              <div
+                key={proj.id}
+                className="team-projectile"
+                style={{
+                  left: `${proj.startX}%`,
+                  top: `${proj.startY}%`,
+                  backgroundColor: TYPE_COLORS[proj.type],
+                }}
+              />
+            ))}
+
+            {/* Enemy Sprite OR Capture Wobble Animation */}
+            {captureAnim ? (
+              <div className="capture-anim-stage">
+                <div
+                  className={`capture-ball-wobble ${
+                    captureAnim.caught ? 'caught' : 'escaped'
+                  }`}
+                >
+                  <PokeballIcon variant={captureAnim.variant} size={56} />
+                </div>
+                {captureAnim.caught && (
+                  <span className="capture-stars font-display">
+                    ✨ Capturado! +1 {captureAnim.name}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={onAttackClick}
+                className={`enemy-click-target ${isHit ? 'animate-enemy-hit' : ''} ${
+                  isShiny ? 'shiny-aura' : ''
+                }`}
+                aria-label={`Atacar ${enemyInfo.name}`}
+              >
+                <span key={spawnKey} className="spawn-puff" />
+                <PokemonSprite
+                  pokemonId={enemyInfo.id}
+                  name={enemyInfo.name}
+                  shiny={isShiny}
+                  size={138}
+                  className="enemy-sprite animate-poke-idle"
+                />
+              </button>
+            )}
+
+            {state.settings.showFloatingDamage &&
+              floatingDamages.map((fd) => (
+                <div
+                  key={fd.id}
+                  className={`floating-dmg font-pixel animate-float-damage ${
+                    fd.isCrit ? 'crit' : ''
+                  } ${fd.isSuperEffective ? 'super-eff' : ''}`}
+                  style={{ left: `${fd.x}%`, top: `${fd.y}%` }}
+                >
+                  {fd.isCrit
+                    ? `CRÍTICO! -${formatNumber(fd.amount)}`
+                    : fd.isSuperEffective
+                    ? `SUPER! -${formatNumber(fd.amount)}`
+                    : `-${formatNumber(fd.amount)}`}
+                </div>
+              ))}
+
+            {particles.map((pt) => (
+              <span
+                key={pt.id}
+                className="hit-particle animate-particle"
+                style={
+                  {
+                    left: `${pt.x}%`,
+                    top: `${pt.y}%`,
+                    backgroundColor: pt.color,
+                    '--tx': `${pt.tx}px`,
+                    '--ty': `${pt.ty}px`,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Tactical Cooldown Skills + Meta + Clean Notification Bar */}
+        <div className="arena-footer">
+          <div className="tactical-skills-row">
+            <button
+              type="button"
+              className={`nb-btn tactical-skill-btn ${xAttackActive ? 'skill-active' : ''}`}
+              disabled={xAttackCd > 0}
+              onClick={onTriggerXAttack}
+            >
+              <Swords className="icon-xs" />
+              <span>
+                {xAttackActive
+                  ? 'X-Attack ON!'
+                  : xAttackCd > 0
+                  ? `X-Attack (${xAttackCd}s)`
+                  : 'X-Attack 2x'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`nb-btn tactical-skill-btn ${
+                activeSkills.tacticalBallArmed ? 'skill-active' : ''
+              }`}
+              disabled={tacticalBallCd > 0 || activeSkills.tacticalBallArmed}
+              onClick={onTriggerTacticalBall}
+            >
+              <Target className="icon-xs" />
+              <span>
+                {activeSkills.tacticalBallArmed
+                  ? 'Bola Armada!'
+                  : tacticalBallCd > 0
+                  ? `Bola (${tacticalBallCd}s)`
+                  : 'Ultra Tática'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`nb-btn tactical-skill-btn ${payDayActive ? 'skill-active' : ''}`}
+              disabled={payDayCd > 0}
+              onClick={onTriggerPayDay}
+            >
+              <Coins className="icon-xs" />
+              <span>
+                {payDayActive
+                  ? 'Pay Day 3x!'
+                  : payDayCd > 0
+                  ? `Pay Day (${payDayCd}s)`
+                  : 'Pay Day 3x'}
+              </span>
+            </button>
+          </div>
+
+          <div className="arena-meta-row">
+            <span className="reward-preview font-mono">
+              Drop: ₽{formatNumber(Math.round(spawnEntry.rewardMoney * combat.moneyMultiplier))}{' '}
+              • +{formatNumber(Math.round(spawnEntry.rewardXp * combat.xpMultiplier))} XP
+            </span>
+            <div className="dps-rhythm-wrap" title="Ritmo de ataque automático (1s)">
+              <span className="font-mono dps-rhythm-label">DPS</span>
+              <div className="dps-rhythm-bar">
+                <div
+                  key={dpsPulseTick}
+                  className="dps-rhythm-fill"
+                  style={{
+                    animation:
+                      combat.totalDps > 0 ? 'dps-tick 1s linear infinite' : 'none',
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {captureBanner && state.settings.showCaptureToasts && (
+            <div
+              className={`capture-toast-bar ${captureBanner.isShiny ? 'shiny' : ''}`}
+            >
+              {captureBanner.isShiny ? '✨ SHINY! ' : '● '}
+              {captureBanner.text}
+            </div>
+          )}
+
+          {combatLogs.length > 0 && (
+            <div className="combat-log-strip">
+              {combatLogs.slice(0, 2).map((log) => (
+                <span key={log.id} className={`combat-log-pill tone-${log.tone} font-mono`}>
+                  {log.text}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+};

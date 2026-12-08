@@ -1,0 +1,1367 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ShoppingBag, Swords, Users } from 'lucide-react';
+import { KANTO_ROUTES } from './data/kantoCampaign';
+import {
+  SQUAD_EVOLUTIONS,
+  STARTERS,
+  TYPE_COLORS,
+  getPokemonById,
+  getStarterEvolutionId,
+  getXpForNextLevel,
+  hasTypeAdvantage,
+} from './data/kantoPokedex';
+import {
+  ACHIEVEMENTS,
+  EGG_TEMPLATES,
+  RESEARCH_PROJECTS,
+  SKILL_TREE_NODES,
+  SPECIAL_UPGRADES,
+  TEAM_HELPERS,
+  createEgg,
+  generateQuest,
+} from './data/shopAndSkills';
+import type {
+  ActiveBuff,
+  ActiveSkillCooldowns,
+  AttackProjectile,
+  CombatLogEntry,
+  EggRarity,
+  FloatingDamage,
+  GameSettings,
+  GameState,
+  HeldItemId,
+  HitParticle,
+  PokeballTier,
+  RouteSpawnEntry,
+  SkyEvent,
+  StarterId,
+} from './types/game';
+import {
+  type OfflineReport,
+  calculateOfflineProgress,
+  calculateRebirthPoints,
+  computeCombatStats,
+  createInitialState,
+  evaluateAchievements,
+  formatNumber,
+  getSquadUpgradeCost,
+  getSquadXpForNextLevel,
+  loadGameState,
+  saveGameState,
+} from './utils/gameMath';
+import {
+  playBadgeFanfare,
+  playCatchSound,
+  playCoinSound,
+  playEventSound,
+  playEvolveSound,
+  playHitSound,
+} from './utils/sound';
+import { HeaderBar } from './components/HeaderBar';
+import { TeamColumn } from './components/TeamColumn';
+import { BattleArena, type CaptureAnimState } from './components/BattleArena';
+import { PokeMartColumn } from './components/PokeMartColumn';
+import { OfflineModal, StarterModal } from './components/Modals';
+import { PokedexModal } from './components/PokedexModal';
+import { SkillTreeModal } from './components/SkillTreeModal';
+import { BattleTowerModal } from './components/BattleTowerModal';
+import { SettingsModal } from './components/SettingsModal';
+import { AchievementsModal } from './components/AchievementsModal';
+import type { PokeballVariant } from './components/PokeballIcon';
+
+type MobileTab = 'team' | 'arena' | 'mart';
+
+function applyXpToPartner(
+  level: number,
+  xp: number,
+  gainedXp: number
+): { level: number; xp: number; evolved: boolean } {
+  let curLevel = level;
+  let curXp = xp + gainedXp;
+  const prevStage = curLevel >= 36 ? 3 : curLevel >= 16 ? 2 : 1;
+
+  while (curXp >= getXpForNextLevel(curLevel)) {
+    curXp -= getXpForNextLevel(curLevel);
+    curLevel += 1;
+  }
+
+  const nextStage = curLevel >= 36 ? 3 : curLevel >= 16 ? 2 : 1;
+  return { level: curLevel, xp: curXp, evolved: nextStage > prevStage };
+}
+
+export function App() {
+  const [state, setState] = useState<GameState>(() => loadGameState());
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  const [activeBuffs, setActiveBuffs] = useState<ActiveBuff[]>([]);
+  const [activeSkills, setActiveSkills] = useState<ActiveSkillCooldowns>({
+    xAttackUntil: 0,
+    xAttackCdUntil: 0,
+    tacticalBallArmed: false,
+    tacticalBallCdUntil: 0,
+    payDayUntil: 0,
+    payDayCdUntil: 0,
+  });
+  const activeSkillsRef = useRef(activeSkills);
+  activeSkillsRef.current = activeSkills;
+
+  const combat = useMemo(
+    () => computeCombatStats(state, activeBuffs, activeSkills),
+    [state, activeBuffs, activeSkills]
+  );
+  const combatRef = useRef(combat);
+  combatRef.current = combat;
+
+  const currentRoute = KANTO_ROUTES[state.currentRouteIndex] || KANTO_ROUTES[0];
+
+  const [spawnEntry, setSpawnEntry] = useState<RouteSpawnEntry>(
+    () => currentRoute.spawns[0]
+  );
+  const [enemyHp, setEnemyHp] = useState<number>(() => currentRoute.spawns[0].hp);
+  const [isShiny, setIsShiny] = useState<boolean>(false);
+  const [gymStageIndex, setGymStageIndex] = useState<number>(0);
+  const [gymTimer, setGymTimer] = useState<number | null>(
+    currentRoute.isGym ? currentRoute.timerSeconds || 30 : null
+  );
+
+  // Combo & Capture Animation & Gym Intro Banner
+  const [comboMult, setComboMult] = useState<number>(1.0);
+  const lastClickAtRef = useRef<number>(0);
+  const [captureAnim, setCaptureAnim] = useState<CaptureAnimState | null>(null);
+  const captureAnimTimeoutRef = useRef<number | null>(null);
+  const [gymIntroBanner, setGymIntroBanner] = useState<string | null>(null);
+  const gymIntroTimeoutRef = useRef<number | null>(null);
+
+  // VFX & Events
+  const [isHit, setIsHit] = useState(false);
+  const [screenShake, setScreenShake] = useState(false);
+  const [floatingDamages, setFloatingDamages] = useState<FloatingDamage[]>([]);
+  const [particles, setParticles] = useState<HitParticle[]>([]);
+  const [projectiles, setProjectiles] = useState<AttackProjectile[]>([]);
+  const [skyEvent, setSkyEvent] = useState<SkyEvent | null>(null);
+  const [captureBanner, setCaptureBanner] = useState<{
+    text: string;
+    isShiny: boolean;
+  } | null>(null);
+  const [combatLogs, setCombatLogs] = useState<CombatLogEntry[]>([]);
+  const [spawnKey, setSpawnKey] = useState(1);
+  const [dpsPulseTick, setDpsPulseTick] = useState(0);
+
+  // Modals
+  const [offlineReport, setOfflineReport] = useState<OfflineReport | null>(null);
+  const [showPokedex, setShowPokedex] = useState(false);
+  const [showTower, setShowTower] = useState(false);
+  const [showSkillTree, setShowSkillTree] = useState(false);
+  const [showAchievements, setShowAchievements] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [mobileTab, setMobileTab] = useState<MobileTab>('arena');
+
+  const fxIdRef = useRef(1);
+  const hitTimeoutRef = useRef<number | null>(null);
+  const shakeTimeoutRef = useRef<number | null>(null);
+  const bannerTimeoutRef = useRef<number | null>(null);
+
+  const partnerId =
+    state.activePartnerId ||
+    (state.starter ? getStarterEvolutionId(state.starter, state.starterLevel) : 4);
+  const partnerInfo = getPokemonById(partnerId);
+  const partnerColor = TYPE_COLORS[partnerInfo.types[0]] || '#EF4444';
+  const enemyInfo = getPokemonById(spawnEntry.pokemonId);
+  const isSuperEffective = hasTypeAdvantage(partnerInfo.types, enemyInfo.types);
+
+  const pushCombatLog = useCallback(
+    (text: string, tone: CombatLogEntry['tone'] = 'info') => {
+      const id = fxIdRef.current++;
+      setCombatLogs((prev) => [{ id, text, tone }, ...prev.slice(0, 1)]);
+    },
+    []
+  );
+
+  const showToast = useCallback((text: string, shinyToast = false) => {
+    setCaptureBanner({ text, isShiny: shinyToast });
+    if (bannerTimeoutRef.current) window.clearTimeout(bannerTimeoutRef.current);
+    bannerTimeoutRef.current = window.setTimeout(() => {
+      setCaptureBanner(null);
+    }, 2800);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', state.settings.theme);
+  }, [state.settings.theme]);
+
+  // Combo decay if idle > 2.5s
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const elapsed = Date.now() - lastClickAtRef.current;
+      if (elapsed > 2500) {
+        setComboMult((prev) => (prev > 1 ? Math.max(1, +(prev - 0.3).toFixed(1)) : 1));
+      }
+    }, 450);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (!state.starter) return;
+    setState((prev) => {
+      if ((prev.seenSpecies[spawnEntry.pokemonId] || 0) > 0) return prev;
+      return {
+        ...prev,
+        seenSpecies: { ...prev.seenSpecies, [spawnEntry.pokemonId]: 1 },
+      };
+    });
+  }, [spawnEntry.pokemonId, state.starter]);
+
+  useEffect(() => {
+    const report = calculateOfflineProgress(stateRef.current);
+    if (report) {
+      setOfflineReport(report);
+      setState((prev) => {
+        const xpRes = applyXpToPartner(prev.starterLevel, prev.starterXp, report.xpEarned);
+        return {
+          ...prev,
+          money: prev.money + report.moneyEarned,
+          starterLevel: xpRes.level,
+          starterXp: xpRes.xp,
+          stats: {
+            ...prev.stats,
+            totalKills: prev.stats.totalKills + report.kills,
+            totalMoneyEarned: prev.stats.totalMoneyEarned + report.moneyEarned,
+            runMoneyEarned: prev.stats.runMoneyEarned + report.moneyEarned,
+          },
+        };
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      saveGameState(stateRef.current);
+    }, 5000);
+    return () => {
+      window.clearInterval(interval);
+      saveGameState(stateRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!state.starter) return;
+    const unlockedNow = evaluateAchievements(state);
+    if (unlockedNow.length > 0) {
+      setState((prev) => ({
+        ...prev,
+        achievements: [...prev.achievements, ...unlockedNow],
+      }));
+      const first = ACHIEVEMENTS.find((a) => a.id === unlockedNow[0]);
+      if (first) {
+        showToast(`Conquista: ${first.icon} ${first.name} (+2% Dano!)`, false);
+      }
+    }
+  }, [
+    state.stats.totalClicks,
+    state.stats.totalKills,
+    state.stats.totalShiniesCaught,
+    state.stats.totalEggsHatched,
+    state.badges.length,
+    state.totalRebirths,
+    Object.keys(state.capturedSpecies).length,
+    state.starter,
+    showToast,
+  ]);
+
+  const spawnEnemyForRoute = useCallback((routeIndex: number, stageIdx = 0) => {
+    const route = KANTO_ROUTES[routeIndex] || KANTO_ROUTES[0];
+    setSpawnKey((k) => k + 1);
+    if (route.isGym) {
+      const boss = route.spawns[Math.min(stageIdx, route.spawns.length - 1)];
+      setSpawnEntry(boss);
+      setEnemyHp(boss.hp);
+      setIsShiny(false);
+      setGymStageIndex(stageIdx);
+      if (stageIdx === 0) setGymTimer(route.timerSeconds || 30);
+    } else {
+      const next = route.spawns[Math.floor(Math.random() * route.spawns.length)];
+      const shinyRoll = Math.random() < combatRef.current.shinyChance;
+      setSpawnEntry(next);
+      setEnemyHp(next.hp);
+      setIsShiny(shinyRoll);
+      setGymStageIndex(0);
+      setGymTimer(null);
+      if (shinyRoll) {
+        pushCombatLog(`✨ ${getPokemonById(next.pokemonId).name} Shiny avistado!`, 'shiny');
+      }
+    }
+  }, [pushCombatLog]);
+
+  const handleSelectRoute = useCallback(
+    (index: number) => {
+      if (index < 0 || index >= KANTO_ROUTES.length) return;
+      if (index > stateRef.current.unlockedRouteIndex) return;
+      setCaptureAnim(null);
+      setState((prev) => ({ ...prev, currentRouteIndex: index }));
+      spawnEnemyForRoute(index, 0);
+      const targetRoute = KANTO_ROUTES[index];
+      if (targetRoute?.isGym && targetRoute.gymLeader) {
+        setGymIntroBanner(`LÍDER ${targetRoute.gymLeader.toUpperCase()} DESAFIA VOCÊ!`);
+        if (gymIntroTimeoutRef.current) window.clearTimeout(gymIntroTimeoutRef.current);
+        gymIntroTimeoutRef.current = window.setTimeout(() => {
+          setGymIntroBanner(null);
+        }, 1600);
+      } else {
+        setGymIntroBanner(null);
+      }
+    },
+    [spawnEnemyForRoute]
+  );
+
+  const handleEnemyDefeated = useCallback(
+    (defeated: RouteSpawnEntry, wasShiny: boolean, curGymStage: number) => {
+      const curState = stateRef.current;
+      const curCombat = combatRef.current;
+      const curSkills = activeSkillsRef.current;
+      const route = KANTO_ROUTES[curState.currentRouteIndex] || KANTO_ROUTES[0];
+      const defInfo = getPokemonById(defeated.pokemonId);
+
+      const earnedMoney = Math.round(defeated.rewardMoney * curCombat.moneyMultiplier);
+      const gainedXp = Math.round(defeated.rewardXp * curCombat.xpMultiplier);
+
+      let didCatch = false;
+      let usedMasterBall = false;
+      let usedTacticalBall = false;
+
+      if (!route.isGym) {
+        if (curState.masterBallCharges > 0) {
+          didCatch = true;
+          usedMasterBall = true;
+        } else {
+          const tacticalBonus = curSkills.tacticalBallArmed ? 0.4 : 0;
+          if (curSkills.tacticalBallArmed) usedTacticalBall = true;
+          const catchChance = Math.min(
+            0.98,
+            defInfo.baseCatchRate + curCombat.catchBonus + tacticalBonus
+          );
+          didCatch = Math.random() < catchChance;
+        }
+      }
+
+      if (usedTacticalBall) {
+        setActiveSkills((s) => ({ ...s, tacticalBallArmed: false }));
+      }
+
+      let evolvedNow = false;
+      let autoAdvanceTo: number | null = null;
+      const gymWonFinal = route.isGym && curGymStage >= route.spawns.length - 1;
+
+      setState((prev) => {
+        const xpRes = applyXpToPartner(prev.starterLevel, prev.starterXp, gainedXp);
+        evolvedNow = xpRes.evolved;
+
+        const nextRouteKills = {
+          ...prev.routeKills,
+          [route.id]: (prev.routeKills[route.id] || 0) + 1,
+        };
+
+        let nextUnlocked = prev.unlockedRouteIndex;
+        let nextBadges = prev.badges;
+
+        if (!route.isGym) {
+          if (
+            nextRouteKills[route.id] >= route.requiredKillsToUnlockNext &&
+            prev.unlockedRouteIndex === prev.currentRouteIndex &&
+            prev.currentRouteIndex < KANTO_ROUTES.length - 1
+          ) {
+            nextUnlocked = prev.currentRouteIndex + 1;
+            if (prev.settings.autoAdvanceRoute) {
+              autoAdvanceTo = nextUnlocked;
+            }
+          }
+        } else if (gymWonFinal) {
+          if (!prev.badges.includes(route.id)) {
+            nextBadges = [...prev.badges, route.id];
+          }
+          if (
+            prev.unlockedRouteIndex === prev.currentRouteIndex &&
+            prev.currentRouteIndex < KANTO_ROUTES.length - 1
+          ) {
+            nextUnlocked = prev.currentRouteIndex + 1;
+          }
+        }
+
+        const nextCaptured = { ...prev.capturedSpecies };
+        const nextShinies = { ...prev.shinySpecies };
+        let shinyCountAdd = 0;
+        let capturedAdd = 0;
+
+        if (didCatch) {
+          capturedAdd = 1;
+          nextCaptured[defeated.pokemonId] = (nextCaptured[defeated.pokemonId] || 0) + 1;
+          if (wasShiny) {
+            shinyCountAdd = 1;
+            nextShinies[defeated.pokemonId] = (nextShinies[defeated.pokemonId] || 0) + 1;
+          }
+        }
+
+        let nextActivePartner = prev.activePartnerId;
+        if (prev.starter && evolvedNow) {
+          const oldEvo = getStarterEvolutionId(prev.starter, prev.starterLevel);
+          if (!prev.activePartnerId || prev.activePartnerId === oldEvo) {
+            nextActivePartner = getStarterEvolutionId(prev.starter, xpRes.level);
+          }
+        }
+
+        const eggStep = Math.max(1, Math.round(1 * curCombat.eggSpeedMult));
+        let nextEggs = prev.incubatingEggs.map((egg) => ({
+          ...egg,
+          progress: Math.min(egg.requiredKills, egg.progress + eggStep),
+        }));
+
+        if (gymWonFinal && nextEggs.length < prev.eggSlots) {
+          nextEggs = [...nextEggs, createEgg(route.order >= 11 ? 'raro' : 'comum')];
+        }
+
+        const nextQuests = prev.activeQuests.map((q) => {
+          if (q.progress >= q.target) return q;
+          if (q.type === 'route_kills') return { ...q, progress: q.progress + 1 };
+          if (
+            q.type === 'catch_type' &&
+            didCatch &&
+            q.targetType &&
+            defInfo.types.includes(q.targetType)
+          ) {
+            return { ...q, progress: q.progress + 1 };
+          }
+          if (q.type === 'gym_wins' && gymWonFinal) {
+            return { ...q, progress: q.progress + 1 };
+          }
+          return q;
+        });
+
+        // Advance Active Squad XP & Auto-Evolutions
+        let nextSquad = [...prev.squad];
+        const nextSquadLevels = { ...prev.squadLevels };
+        const nextSquadXp = { ...(prev.squadXp || {}) };
+        const nextEvolvedIds = [...(prev.evolvedSquadIds || [])];
+        const nextHeld = { ...(prev.equippedHeldItems || {}) };
+
+        for (let i = 0; i < nextSquad.length; i++) {
+          const pid = nextSquad[i];
+          const heldLucky = nextHeld[pid] === 'lucky-egg' ? 1.5 : 1;
+          let sLvl = nextSquadLevels[pid] || 1;
+          let sXp = (nextSquadXp[pid] || 0) + Math.round(gainedXp * heldLucky * 0.5);
+          while (sXp >= getSquadXpForNextLevel(sLvl)) {
+            sXp -= getSquadXpForNextLevel(sLvl);
+            sLvl += 1;
+          }
+          const evo = SQUAD_EVOLUTIONS[pid];
+          if (evo && sLvl >= evo.level && !nextSquad.includes(evo.toId)) {
+            nextSquad[i] = evo.toId;
+            nextSquadLevels[evo.toId] = sLvl;
+            nextSquadXp[evo.toId] = sXp;
+            nextHeld[evo.toId] = nextHeld[pid] || null;
+            if (!nextEvolvedIds.includes(evo.toId)) nextEvolvedIds.push(evo.toId);
+            nextCaptured[evo.toId] = (nextCaptured[evo.toId] || 0) + 1;
+            prev.seenSpecies[evo.toId] = 1;
+          } else {
+            nextSquadLevels[pid] = sLvl;
+            nextSquadXp[pid] = sXp;
+          }
+        }
+
+        // Advance Active Research
+        let nextActiveRes = prev.activeResearch;
+        const nextCompletedRes = [...prev.completedResearch];
+        if (nextActiveRes) {
+          const rDef = RESEARCH_PROJECTS.find((r) => r.id === nextActiveRes!.id);
+          if (rDef) {
+            const inc =
+              rDef.goalType === 'kills' ? 1 : didCatch ? 1 : 0;
+            const nextProg = nextActiveRes.progress + inc;
+            if (nextProg >= rDef.target) {
+              if (!nextCompletedRes.includes(rDef.id)) nextCompletedRes.push(rDef.id);
+              nextActiveRes = null;
+            } else {
+              nextActiveRes = { ...nextActiveRes, progress: nextProg };
+            }
+          }
+        }
+
+        return {
+          ...prev,
+          money: prev.money + earnedMoney,
+          masterBallCharges: usedMasterBall
+            ? Math.max(0, prev.masterBallCharges - 1)
+            : prev.masterBallCharges,
+          starterLevel: xpRes.level,
+          starterXp: xpRes.xp,
+          activePartnerId: nextActivePartner,
+          routeKills: nextRouteKills,
+          unlockedRouteIndex: nextUnlocked,
+          badges: nextBadges,
+          capturedSpecies: nextCaptured,
+          shinySpecies: nextShinies,
+          squad: nextSquad,
+          squadLevels: nextSquadLevels,
+          squadXp: nextSquadXp,
+          evolvedSquadIds: nextEvolvedIds,
+          equippedHeldItems: nextHeld,
+          activeResearch: nextActiveRes,
+          completedResearch: nextCompletedRes,
+          incubatingEggs: nextEggs,
+          activeQuests: nextQuests,
+          stats: {
+            ...prev.stats,
+            totalKills: prev.stats.totalKills + 1,
+            totalMoneyEarned: prev.stats.totalMoneyEarned + earnedMoney,
+            runMoneyEarned: prev.stats.runMoneyEarned + earnedMoney,
+            totalCaptured: prev.stats.totalCaptured + capturedAdd,
+            totalShiniesCaught: prev.stats.totalShiniesCaught + shinyCountAdd,
+          },
+        };
+      });
+
+      pushCombatLog(`+₽ ${formatNumber(earnedMoney)}`, 'money');
+
+      if (evolvedNow) {
+        playEvolveSound(curState.settings.soundEnabled, curState.settings.volume);
+        showToast('Seu parceiro evoluiu! Poder de clique dobrado!', false);
+      }
+
+      if (route.isGym) {
+        if (curGymStage < route.spawns.length - 1) {
+          playCoinSound(curState.settings.soundEnabled, curState.settings.volume);
+          spawnEnemyForRoute(curState.currentRouteIndex, curGymStage + 1);
+        } else {
+          playBadgeFanfare(curState.settings.soundEnabled, curState.settings.volume);
+          showToast(
+            `Vitória contra ${route.gymLeader}! ${route.badgeName || 'Área liberada'}!`,
+            true
+          );
+          const nextIdx = Math.min(
+            KANTO_ROUTES.length - 1,
+            curState.currentRouteIndex + 1
+          );
+          setState((prev) => ({ ...prev, currentRouteIndex: nextIdx }));
+          spawnEnemyForRoute(nextIdx, 0);
+        }
+      } else {
+        // Trigger Pokéball Capture Wobble Animation on catch!
+        if (didCatch) {
+          playCatchSound(curState.settings.soundEnabled, curState.settings.volume);
+          const ballVar: PokeballVariant = usedMasterBall
+            ? 'master'
+            : curState.equippedPokeball === 'ultraball'
+            ? 'ultra'
+            : curState.equippedPokeball === 'greatball'
+            ? 'great'
+            : 'poke';
+
+          setCaptureAnim({
+            variant: ballVar,
+            caught: true,
+            isShiny: wasShiny,
+            name: defInfo.name,
+          });
+          if (captureAnimTimeoutRef.current) window.clearTimeout(captureAnimTimeoutRef.current);
+          captureAnimTimeoutRef.current = window.setTimeout(() => {
+            setCaptureAnim(null);
+          }, 750);
+
+          showToast(
+            `Capturado! +1 ${defInfo.name}${wasShiny ? ' (Shiny ✨ +10% Dano!)' : ''}`,
+            wasShiny
+          );
+        } else {
+          playCoinSound(curState.settings.soundEnabled, curState.settings.volume);
+        }
+
+        if (autoAdvanceTo !== null) {
+          setState((prev) => ({ ...prev, currentRouteIndex: autoAdvanceTo! }));
+          spawnEnemyForRoute(autoAdvanceTo, 0);
+        } else {
+          spawnEnemyForRoute(curState.currentRouteIndex, 0);
+        }
+      }
+    },
+    [showToast, spawnEnemyForRoute]
+  );
+
+  const enemyRef = useRef({ spawnEntry, enemyHp, isShiny, gymStageIndex });
+  enemyRef.current = { spawnEntry, enemyHp, isShiny, gymStageIndex };
+
+  useEffect(() => {
+    if (!state.starter) return;
+    const tickMs = 250;
+    const interval = window.setInterval(() => {
+      const curCombat = combatRef.current;
+      const curRoute = KANTO_ROUTES[stateRef.current.currentRouteIndex] || KANTO_ROUTES[0];
+
+      const now = Date.now();
+      setActiveBuffs((prev) =>
+        prev.some((b) => b.expiresAt <= now) ? prev.filter((b) => b.expiresAt > now) : prev
+      );
+
+      if (curRoute.isGym) {
+        setGymTimer((prev) => {
+          if (prev === null) return null;
+          const next = prev - tickMs / 1000;
+          if (next <= 0) {
+            const fallbackIdx = Math.max(0, stateRef.current.currentRouteIndex - 1);
+            setState((s) => ({ ...s, currentRouteIndex: fallbackIdx }));
+            spawnEnemyForRoute(fallbackIdx, 0);
+            showToast(`Tempo esgotado contra ${curRoute.gymLeader}! Treine mais.`, false);
+            return null;
+          }
+          return next;
+        });
+      }
+
+      const autoClickDmg = curCombat.autoClicksPerSec * curCombat.clickDamage;
+      const totalTickDmg = (curCombat.totalDps + autoClickDmg) * (tickMs / 1000);
+      if (totalTickDmg > 0) {
+        const {
+          spawnEntry: curSpawn,
+          enemyHp: curHp,
+          isShiny: curShiny,
+          gymStageIndex: curStage,
+        } = enemyRef.current;
+        const nextHp = curHp - totalTickDmg;
+        if (nextHp <= 0) {
+          handleEnemyDefeated(curSpawn, curShiny, curStage);
+        } else {
+          setEnemyHp(nextHp);
+        }
+      }
+    }, tickMs);
+
+    return () => window.clearInterval(interval);
+  }, [state.starter, handleEnemyDefeated, showToast, spawnEnemyForRoute]);
+
+  useEffect(() => {
+    if (!state.starter) return;
+    const id = window.setInterval(() => {
+      setDpsPulseTick((t) => t + 1);
+      if (combatRef.current.passiveMoneyPerSec > 0) {
+        const gain = combatRef.current.passiveMoneyPerSec;
+        setState((prev) => ({
+          ...prev,
+          money: prev.money + gain,
+          stats: {
+            ...prev.stats,
+            totalMoneyEarned: prev.stats.totalMoneyEarned + gain,
+            runMoneyEarned: prev.stats.runMoneyEarned + gain,
+          },
+        }));
+      }
+      const activeHelpers = TEAM_HELPERS.filter(
+        (h) => (stateRef.current.helpers[h.id] || 0) > 0
+      );
+      if (activeHelpers.length > 0) {
+        const picked = activeHelpers[Math.floor(Math.random() * activeHelpers.length)];
+        const projId = fxIdRef.current++;
+        setProjectiles((prev) => [
+          ...prev.slice(-4),
+          {
+            id: projId,
+            pokemonId: picked.pokemonId,
+            type: picked.type,
+            startX: 12 + Math.random() * 14,
+            startY: 35 + Math.random() * 35,
+          },
+        ]);
+        window.setTimeout(() => {
+          setProjectiles((prev) => prev.filter((p) => p.id !== projId));
+        }, 420);
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [state.starter]);
+
+  useEffect(() => {
+    if (!state.starter) return;
+    const spawnTimer = window.setInterval(() => {
+      if (Math.random() < 0.75) {
+        const kinds: Array<'rocket' | 'pidgey'> = ['rocket', 'pidgey'];
+        const buffs: Array<'frenzy' | 'click_frenzy' | 'money'> = [
+          'frenzy',
+          'click_frenzy',
+          'money',
+        ];
+        const ev: SkyEvent = {
+          id: fxIdRef.current++,
+          kind: kinds[Math.floor(Math.random() * kinds.length)],
+          yPct: 22 + Math.random() * 24,
+          buffType: buffs[Math.floor(Math.random() * buffs.length)],
+        };
+        setSkyEvent(ev);
+        window.setTimeout(() => {
+          setSkyEvent((cur) => (cur && cur.id === ev.id ? null : cur));
+        }, 10000);
+      }
+    }, 120000);
+    return () => window.clearInterval(spawnTimer);
+  }, [state.starter]);
+
+  const handleClickSkyEvent = () => {
+    if (!skyEvent) return;
+    playEventSound(state.settings.soundEnabled, state.settings.volume);
+    const now = Date.now();
+    if (skyEvent.buffType === 'frenzy') {
+      const buff: ActiveBuff = {
+        id: `buff-${now}`,
+        label: '🔥 Frenesi 7x DPS',
+        type: 'frenzy',
+        multiplier: 7,
+        expiresAt: now + 20000,
+      };
+      setActiveBuffs((prev) => [...prev, buff]);
+      showToast('Frenesi de Batalha: 7x DPS por 20s!', true);
+    } else if (skyEvent.buffType === 'click_frenzy') {
+      const buff: ActiveBuff = {
+        id: `buff-${now}`,
+        label: '⚡ Clique Extremo 77x',
+        type: 'click_frenzy',
+        multiplier: 77,
+        expiresAt: now + 12000,
+      };
+      setActiveBuffs((prev) => [...prev, buff]);
+      showToast('Poder de Clique Extremo: 77x por 12s!', true);
+    } else {
+      const instantGold = Math.max(500, Math.round(combat.totalDps * 900 * 0.15));
+      setState((prev) => ({
+        ...prev,
+        money: prev.money + instantGold,
+        stats: {
+          ...prev.stats,
+          totalMoneyEarned: prev.stats.totalMoneyEarned + instantGold,
+          runMoneyEarned: prev.stats.runMoneyEarned + instantGold,
+        },
+      }));
+      showToast(`Pay Day Dourado! Ganhou +₽ ${formatNumber(instantGold)}!`, true);
+    }
+    setSkyEvent(null);
+  };
+
+  const handleTriggerXAttack = () => {
+    const now = Date.now();
+    if (activeSkills.xAttackCdUntil > now) return;
+    playEventSound(state.settings.soundEnabled, state.settings.volume);
+    setActiveSkills((s) => ({
+      ...s,
+      xAttackUntil: now + 12000,
+      xAttackCdUntil: now + 45000,
+    }));
+    showToast('X-Attack ativado! Dano dobrado por 12s!', false);
+  };
+
+  const handleTriggerTacticalBall = () => {
+    const now = Date.now();
+    if (activeSkills.tacticalBallCdUntil > now || activeSkills.tacticalBallArmed) return;
+    playCatchSound(state.settings.soundEnabled, state.settings.volume);
+    setActiveSkills((s) => ({
+      ...s,
+      tacticalBallArmed: true,
+      tacticalBallCdUntil: now + 60000,
+    }));
+    showToast('Ultra Bola Tática armada (+40% captura no próximo Pokémon)!', false);
+  };
+
+  const handleTriggerPayDay = () => {
+    const now = Date.now();
+    if (activeSkills.payDayCdUntil > now) return;
+    playCoinSound(state.settings.soundEnabled, state.settings.volume);
+    setActiveSkills((s) => ({
+      ...s,
+      payDayUntil: now + 15000,
+      payDayCdUntil: now + 90000,
+    }));
+    showToast('Pay Day ativado! 3x Pokédollars por 15s!', false);
+  };
+
+  // Click Attack with Combo Multiplier
+  const handleAttackClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (!state.starter) return;
+
+    const now = Date.now();
+    lastClickAtRef.current = now;
+    const nextCombo = Math.min(5.0, +(comboMult + 0.1 * combat.comboChargeMult).toFixed(1));
+    setComboMult(nextCombo);
+
+    const isCrit = Math.random() < combat.critChance;
+    const typeMult = isSuperEffective ? combat.superEffectiveMult : 1;
+    const dmg = Math.round(
+      combat.clickDamage * nextCombo * typeMult * (isCrit ? combat.critMultiplier : 1)
+    );
+
+    playHitSound(state.settings.soundEnabled, state.settings.volume, isCrit);
+
+    setIsHit(false);
+    window.requestAnimationFrame(() => setIsHit(true));
+    if (hitTimeoutRef.current) window.clearTimeout(hitTimeoutRef.current);
+    hitTimeoutRef.current = window.setTimeout(() => setIsHit(false), 230);
+
+    if (isCrit) {
+      setScreenShake(true);
+      if (shakeTimeoutRef.current) window.clearTimeout(shakeTimeoutRef.current);
+      shakeTimeoutRef.current = window.setTimeout(() => setScreenShake(false), 200);
+    }
+
+    const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+    const xPct = rect
+      ? Math.max(15, Math.min(85, ((e.clientX - rect.left) / rect.width) * 100))
+      : 50;
+    const yPct = rect
+      ? Math.max(20, Math.min(75, ((e.clientY - rect.top) / rect.height) * 100))
+      : 48;
+
+    const dmgId = fxIdRef.current++;
+    setFloatingDamages((prev) => [
+      ...prev.slice(-8),
+      { id: dmgId, x: xPct, y: yPct, amount: dmg, isCrit, isSuperEffective },
+    ]);
+    window.setTimeout(() => {
+      setFloatingDamages((prev) => prev.filter((item) => item.id !== dmgId));
+    }, 800);
+
+    const newParticles: HitParticle[] = Array.from({ length: isCrit ? 9 : 6 }).map(
+      (_, i) => {
+        const angle = (Math.PI * 2 * i) / (isCrit ? 9 : 6) + Math.random() * 0.5;
+        const dist = (isCrit ? 58 : 38) + Math.random() * 20;
+        return {
+          id: fxIdRef.current++,
+          x: xPct,
+          y: yPct,
+          tx: Math.cos(angle) * dist,
+          ty: Math.sin(angle) * dist,
+          color: isCrit ? '#EF4444' : partnerColor,
+        };
+      }
+    );
+    setParticles((prev) => [...prev.slice(-20), ...newParticles]);
+    const pIds = new Set(newParticles.map((p) => p.id));
+    window.setTimeout(() => {
+      setParticles((prev) => prev.filter((p) => !pIds.has(p.id)));
+    }, 500);
+
+    setState((prev) => ({
+      ...prev,
+      activeQuests: isCrit
+        ? prev.activeQuests.map((q) =>
+            q.type === 'crit_clicks' && q.progress < q.target
+              ? { ...q, progress: q.progress + 1 }
+              : q
+          )
+        : prev.activeQuests,
+      stats: { ...prev.stats, totalClicks: prev.stats.totalClicks + 1 },
+    }));
+
+    const nextHp = enemyHp - dmg;
+    if (nextHp <= 0) {
+      handleEnemyDefeated(spawnEntry, isShiny, gymStageIndex);
+    } else {
+      setEnemyHp(nextHp);
+    }
+  };
+
+  // Squad Handlers
+  const handleToggleSquadMember = (pokemonId: number) => {
+    setState((prev) => {
+      if (prev.squad.includes(pokemonId)) {
+        return { ...prev, squad: prev.squad.filter((id) => id !== pokemonId) };
+      }
+      if (prev.squad.length >= combat.maxSquadSlots) return prev;
+      return {
+        ...prev,
+        squad: [...prev.squad, pokemonId],
+        squadLevels: {
+          ...prev.squadLevels,
+          [pokemonId]: prev.squadLevels[pokemonId] || 1,
+        },
+      };
+    });
+  };
+
+  const handleEquipHeldItem = (pokemonId: number, itemId: HeldItemId | null) => {
+    setState((prev) => ({
+      ...prev,
+      equippedHeldItems: { ...prev.equippedHeldItems, [pokemonId]: itemId },
+    }));
+  };
+
+  const handleStartResearch = (researchId: string) => {
+    setState((prev) => ({
+      ...prev,
+      activeResearch: { id: researchId, progress: 0 },
+    }));
+  };
+
+  const handleWinTowerFloor = (bpEarned: number) => {
+    playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      battlePoints: prev.battlePoints + bpEarned,
+      towerFloor: (prev.towerFloor || 1) + 1,
+    }));
+    showToast(`Andar da Torre vencido! +${bpEarned} BP!`, true);
+  };
+
+  const handleBuyHeldItem = (itemId: HeldItemId, cost: number) => {
+    if (state.battlePoints < cost) return;
+    playCatchSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      battlePoints: prev.battlePoints - cost,
+      ownedHeldItems: {
+        ...prev.ownedHeldItems,
+        [itemId]: (prev.ownedHeldItems?.[itemId] || 0) + 1,
+      },
+    }));
+  };
+
+  const handleBuyVitamin = (kind: 'protein' | 'carbos', cost: number) => {
+    if (state.battlePoints < cost) return;
+    playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      battlePoints: prev.battlePoints - cost,
+      vitamins: {
+        ...prev.vitamins,
+        [kind]: (prev.vitamins?.[kind] || 0) + 1,
+      },
+    }));
+  };
+
+  const handleUpgradeSquadMember = (pokemonId: number) => {
+    const curLvl = state.squadLevels[pokemonId] || 1;
+    const cost = getSquadUpgradeCost(curLvl, combat.shopDiscount);
+    if (state.money < cost) return;
+    playCoinSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      money: prev.money - cost,
+      squadLevels: { ...prev.squadLevels, [pokemonId]: curLvl + 1 },
+    }));
+  };
+
+  // Egg & Quest Handlers
+  const handleBuyEgg = (rarity: EggRarity) => {
+    const tpl = EGG_TEMPLATES[rarity];
+    if (
+      state.questPoints < tpl.qpCost ||
+      state.incubatingEggs.length >= state.eggSlots
+    ) {
+      return;
+    }
+    playCatchSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      questPoints: prev.questPoints - tpl.qpCost,
+      incubatingEggs: [...prev.incubatingEggs, createEgg(rarity)],
+    }));
+  };
+
+  const handleHatchEgg = (uid: string) => {
+    const egg = state.incubatingEggs.find((e) => e.uid === uid);
+    if (!egg || egg.progress < egg.requiredKills) return;
+    const hatchedId = egg.pool[Math.floor(Math.random() * egg.pool.length)];
+    const hatchedShiny = Math.random() < combat.shinyChance * 5;
+    const info = getPokemonById(hatchedId);
+
+    playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      incubatingEggs: prev.incubatingEggs.filter((e) => e.uid !== uid),
+      hatchedAttackBonus: prev.hatchedAttackBonus + 0.02,
+      seenSpecies: { ...prev.seenSpecies, [hatchedId]: 1 },
+      capturedSpecies: {
+        ...prev.capturedSpecies,
+        [hatchedId]: (prev.capturedSpecies[hatchedId] || 0) + 1,
+      },
+      shinySpecies: hatchedShiny
+        ? { ...prev.shinySpecies, [hatchedId]: (prev.shinySpecies[hatchedId] || 0) + 1 }
+        : prev.shinySpecies,
+      stats: {
+        ...prev.stats,
+        totalEggsHatched: prev.stats.totalEggsHatched + 1,
+        totalCaptured: prev.stats.totalCaptured + 1,
+        totalShiniesCaught: prev.stats.totalShiniesCaught + (hatchedShiny ? 1 : 0),
+      },
+    }));
+    showToast(
+      `Ovo chocou! Nasceu ${info.name}${hatchedShiny ? ' SHINY ✨' : ''} (+2% Ataque!)`,
+      hatchedShiny
+    );
+  };
+
+  const handleClaimQuest = (uid: string) => {
+    const q = state.activeQuests.find((item) => item.uid === uid);
+    if (!q || q.progress < q.target) return;
+    const gainedQp = Math.round(q.rewardQp * combat.qpMultiplier);
+    playCoinSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      questPoints: prev.questPoints + gainedQp,
+      activeQuests: prev.activeQuests.map((item) =>
+        item.uid === uid ? generateQuest(prev.unlockedRouteIndex) : item
+      ),
+      stats: {
+        ...prev.stats,
+        totalQuestsCompleted: prev.stats.totalQuestsCompleted + 1,
+      },
+    }));
+    showToast(`Missão concluída! +${gainedQp} QP recebidos!`, false);
+  };
+
+  const handleBuyMasterBall = () => {
+    if (state.questPoints < 80) return;
+    playCatchSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      questPoints: prev.questPoints - 80,
+      masterBallCharges: prev.masterBallCharges + 1,
+    }));
+    showToast('Master Ball adquirida! Próximo Pokémon selvagem = 100% captura!', true);
+  };
+
+  const handleBuyEggSlot = () => {
+    const cost = 100 * state.eggSlots;
+    if (state.eggSlots >= 3 || state.questPoints < cost) return;
+    playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      questPoints: prev.questPoints - cost,
+      eggSlots: prev.eggSlots + 1,
+    }));
+  };
+
+  const handleUseEvolutionStone = (fromId: number, toId: number) => {
+    if (state.questPoints < 45 || (state.capturedSpecies[fromId] || 0) === 0) return;
+    const toInfo = getPokemonById(toId);
+    playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      questPoints: prev.questPoints - 45,
+      seenSpecies: { ...prev.seenSpecies, [toId]: 1 },
+      capturedSpecies: {
+        ...prev.capturedSpecies,
+        [toId]: (prev.capturedSpecies[toId] || 0) + 1,
+      },
+      stats: { ...prev.stats, totalCaptured: prev.stats.totalCaptured + 1 },
+    }));
+    showToast(`${toInfo.name} evoluído e registrado na Pokédex!`, false);
+  };
+
+  const handleTrainPartnerBulk = (count: number, totalCost: number) => {
+    if (count <= 0 || state.money < totalCost) return;
+    let evolved = false;
+    setState((prev) => {
+      const xpRes = applyXpToPartner(prev.starterLevel, prev.starterXp, 20 * count);
+      evolved = xpRes.evolved;
+      return {
+        ...prev,
+        money: prev.money - totalCost,
+        partnerTrainLevel: prev.partnerTrainLevel + count,
+        starterLevel: xpRes.level,
+        starterXp: xpRes.xp,
+      };
+    });
+    if (evolved) {
+      playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+      showToast('Seu parceiro evoluiu! Poder de clique dobrado!', false);
+    } else {
+      playCoinSound(state.settings.soundEnabled, state.settings.volume);
+    }
+  };
+
+  const handleBuyHelperBulk = (helperId: string, count: number, totalCost: number) => {
+    if (count <= 0 || state.money < totalCost) return;
+    playCatchSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      money: prev.money - totalCost,
+      helpers: { ...prev.helpers, [helperId]: (prev.helpers[helperId] || 0) + count },
+    }));
+  };
+
+  const handleBuyOrEquipPokeball = (ball: PokeballTier) => {
+    if (state.ownedPokeballs.includes(ball.id)) {
+      setState((prev) => ({ ...prev, equippedPokeball: ball.id }));
+      return;
+    }
+    if (state.money < ball.cost) return;
+    playCatchSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      money: prev.money - ball.cost,
+      ownedPokeballs: [...prev.ownedPokeballs, ball.id],
+      equippedPokeball: ball.id,
+    }));
+  };
+
+  const handleBuyUpgrade = (upgradeId: string) => {
+    const upg = SPECIAL_UPGRADES.find((u) => u.id === upgradeId);
+    if (!upg || state.purchasedUpgrades.includes(upgradeId)) return;
+    if (state.money < upg.cost) return;
+    playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      money: prev.money - upg.cost,
+      purchasedUpgrades: [...prev.purchasedUpgrades, upgradeId],
+    }));
+  };
+
+  const handleBuySkillNode = (nodeId: string) => {
+    const node = SKILL_TREE_NODES.find((n) => n.id === nodeId);
+    if (!node) return;
+    const rank = state.skillTree[nodeId] || 0;
+    if (rank >= node.maxRank || state.masterPoints < node.cost) return;
+    playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      masterPoints: prev.masterPoints - node.cost,
+      skillTree: { ...prev.skillTree, [nodeId]: rank + 1 },
+    }));
+  };
+
+  const handleConfirmRebirth = () => {
+    const gainedMp = calculateRebirthPoints(state);
+    if (gainedMp <= 0) return;
+    playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      starterLevel: 5,
+      starterXp: 0,
+      partnerTrainLevel: 1,
+      money: 0,
+      currentRouteIndex: 0,
+      unlockedRouteIndex: 0,
+      routeKills: {},
+      badges: [],
+      helpers: {},
+      purchasedUpgrades: [],
+      masterPoints: prev.masterPoints + gainedMp,
+      totalRebirths: prev.totalRebirths + 1,
+      stats: { ...prev.stats, runMoneyEarned: 0 },
+    }));
+    spawnEnemyForRoute(0, 0);
+    showToast(`Rebirth concluído! +${gainedMp} Pontos de Mestre ganhos!`, true);
+  };
+
+  const handleSelectStarter = (starter: StarterId) => {
+    playCatchSound(state.settings.soundEnabled, state.settings.volume);
+    const starterIdNum = STARTERS[starter].stages[0];
+    setState((prev) => ({
+      ...prev,
+      starter,
+      activePartnerId: starterIdNum,
+      squad: [starterIdNum],
+      squadLevels: { [starterIdNum]: 1 },
+      capturedSpecies: { ...prev.capturedSpecies, [starterIdNum]: 1 },
+      seenSpecies: { ...prev.seenSpecies, [starterIdNum]: 1 },
+    }));
+  };
+
+  const handleUpdateSettings = (patch: Partial<GameSettings>) => {
+    setState((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }));
+  };
+
+  const handleResetSave = () => {
+    const fresh = createInitialState();
+    saveGameState(fresh);
+    setState(fresh);
+    setShowSettings(false);
+    spawnEnemyForRoute(0, 0);
+  };
+
+  const uniqueDexCount = Object.keys(state.capturedSpecies).filter(
+    (id) => state.capturedSpecies[Number(id)] > 0
+  ).length;
+
+  return (
+    <div
+      className="app-shell"
+      style={{ '--partner-glow': partnerColor } as React.CSSProperties}
+    >
+      <HeaderBar
+        money={state.money}
+        clickDamage={combat.clickDamage}
+        totalDps={combat.totalDps}
+        badgesCount={state.badges.filter((b) => !b.includes('champion')).length}
+        pokedexCount={uniqueDexCount}
+        masterPoints={state.masterPoints}
+        towerUnlocked={state.badges.includes('cerulean-gym')}
+        soundEnabled={state.settings.soundEnabled}
+        onToggleSound={() =>
+          handleUpdateSettings({ soundEnabled: !state.settings.soundEnabled })
+        }
+        onOpenPokedex={() => setShowPokedex(true)}
+        onOpenTower={() => setShowTower(true)}
+        onOpenSkillTree={() => setShowSkillTree(true)}
+        onOpenAchievements={() => setShowAchievements(true)}
+        onOpenSettings={() => setShowSettings(true)}
+      />
+
+      <main className="main-grid">
+        <div className={`col-slot ${mobileTab === 'team' ? 'mobile-active' : ''}`}>
+          <TeamColumn
+            state={state}
+            combat={combat}
+            onOpenPokedex={() => setShowPokedex(true)}
+            onUpgradeSquadMember={handleUpgradeSquadMember}
+            onRemoveFromSquad={handleToggleSquadMember}
+            onEquipHeldItem={handleEquipHeldItem}
+            onBuyEgg={handleBuyEgg}
+            onHatchEgg={handleHatchEgg}
+            onClaimQuest={handleClaimQuest}
+            onBuyMasterBall={handleBuyMasterBall}
+            onBuyEggSlot={handleBuyEggSlot}
+            onUseEvolutionStone={handleUseEvolutionStone}
+            onStartResearch={handleStartResearch}
+          />
+        </div>
+
+        <div className={`col-slot ${mobileTab === 'arena' ? 'mobile-active' : ''}`}>
+          <BattleArena
+            state={state}
+            combat={combat}
+            currentRoute={currentRoute}
+            spawnEntry={spawnEntry}
+            enemyHp={enemyHp}
+            isShiny={isShiny}
+            isHit={isHit}
+            screenShake={screenShake}
+            partnerType={partnerInfo.types[0]}
+            isSuperEffective={isSuperEffective}
+            comboMult={comboMult}
+            captureAnim={captureAnim}
+            gymIntroBanner={gymIntroBanner}
+            gymTimer={gymTimer}
+            gymStageIndex={gymStageIndex}
+            floatingDamages={floatingDamages}
+            particles={particles}
+            projectiles={projectiles}
+            skyEvent={skyEvent}
+            activeBuffs={activeBuffs}
+            activeSkills={activeSkills}
+            captureBanner={captureBanner}
+            combatLogs={combatLogs}
+            spawnKey={spawnKey}
+            dpsPulseTick={dpsPulseTick}
+            onAttackClick={handleAttackClick}
+            onSelectRoute={handleSelectRoute}
+            onToggleAutoAdvance={() =>
+              handleUpdateSettings({
+                autoAdvanceRoute: !state.settings.autoAdvanceRoute,
+              })
+            }
+            onClickSkyEvent={handleClickSkyEvent}
+            onTriggerXAttack={handleTriggerXAttack}
+            onTriggerTacticalBall={handleTriggerTacticalBall}
+            onTriggerPayDay={handleTriggerPayDay}
+          />
+        </div>
+
+        <div className={`col-slot ${mobileTab === 'mart' ? 'mobile-active' : ''}`}>
+          <PokeMartColumn
+            state={state}
+            combat={combat}
+            onTrainPartnerBulk={handleTrainPartnerBulk}
+            onBuyHelperBulk={handleBuyHelperBulk}
+            onBuyOrEquipPokeball={handleBuyOrEquipPokeball}
+            onBuyUpgrade={handleBuyUpgrade}
+          />
+        </div>
+      </main>
+
+      <nav className="mobile-bottom-nav">
+        <button
+          className={`mobile-tab-btn ${mobileTab === 'team' ? 'active' : ''}`}
+          onClick={() => setMobileTab('team')}
+        >
+          <Users className="icon-sm" />
+          <span>Meu Time</span>
+        </button>
+        <button
+          className={`mobile-tab-btn ${mobileTab === 'arena' ? 'active' : ''}`}
+          onClick={() => setMobileTab('arena')}
+        >
+          <Swords className="icon-sm" />
+          <span>Arena</span>
+        </button>
+        <button
+          className={`mobile-tab-btn ${mobileTab === 'mart' ? 'active' : ''}`}
+          onClick={() => setMobileTab('mart')}
+        >
+          <ShoppingBag className="icon-sm" />
+          <span>PokéMart</span>
+        </button>
+      </nav>
+
+      {state.starter === null && (
+        <StarterModal onSelectStarter={handleSelectStarter} />
+      )}
+
+      {offlineReport && state.starter !== null && (
+        <OfflineModal
+          report={offlineReport}
+          onClose={() => setOfflineReport(null)}
+        />
+      )}
+
+      {showPokedex && (
+        <PokedexModal
+          state={state}
+          onClose={() => setShowPokedex(false)}
+          onSelectPartner={(id) => {
+            setState((prev) => ({ ...prev, activePartnerId: id }));
+            setShowPokedex(false);
+            showToast(`${getPokemonById(id).name} definido como Parceiro ativo!`, false);
+          }}
+          onToggleSquadMember={handleToggleSquadMember}
+        />
+      )}
+
+      {showTower && (
+        <BattleTowerModal
+          state={state}
+          combat={combat}
+          onClose={() => setShowTower(false)}
+          onWinTowerFloor={handleWinTowerFloor}
+          onBuyHeldItem={handleBuyHeldItem}
+          onBuyVitamin={handleBuyVitamin}
+        />
+      )}
+
+      {showSkillTree && (
+        <SkillTreeModal
+          state={state}
+          onClose={() => setShowSkillTree(false)}
+          onBuySkillNode={handleBuySkillNode}
+          onConfirmRebirth={handleConfirmRebirth}
+        />
+      )}
+
+      {showAchievements && (
+        <AchievementsModal
+          state={state}
+          onClose={() => setShowAchievements(false)}
+        />
+      )}
+
+      {showSettings && (
+        <SettingsModal
+          state={state}
+          onUpdateSettings={handleUpdateSettings}
+          onImportState={(imported) => {
+            saveGameState(imported);
+            setState(imported);
+            spawnEnemyForRoute(imported.currentRouteIndex, 0);
+          }}
+          onResetSave={handleResetSave}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;
