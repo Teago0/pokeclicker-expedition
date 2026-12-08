@@ -5394,19 +5394,26 @@ header .nb-card-sm {
 
 .za-holo-pedestal-wrap {
   position: relative;
-  height: 138px;
+  height: 142px;
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 2;
 }
 
+.za-holo-pedestal-wrap > div:not(.za-holo-rings) {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 8px;
+}
+
 .za-holo-rings {
   position: absolute;
-  bottom: 8px;
+  bottom: 2px;
   width: 140px;
-  height: 36px;
+  height: 34px;
   border-radius: 50%;
+  z-index: 1;
   border: 2px solid rgba(56, 189, 248, 0.65);
   box-shadow:
     0 0 18px rgba(56, 189, 248, 0.45),
