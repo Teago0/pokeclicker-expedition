@@ -39,6 +39,7 @@ export function createInitialState(): GameState {
     equippedPokeball: 'pokeball',
     purchasedUpgrades: [],
     seenSpecies: {},
+    defeatedSpecies: {},
     capturedSpecies: {},
     shinySpecies: {},
     squad: [],
@@ -72,6 +73,7 @@ export function createInitialState(): GameState {
     },
     settings: {
       theme: 'rotom-dark',
+      timeOfDay: 'auto',
       autoAdvanceRoute: false,
       showCaptureToasts: true,
       showFloatingDamage: true,
@@ -636,6 +638,7 @@ function mergeLoadedState(parsed: Partial<GameState>): GameState {
     routeKills: parsed.routeKills || {},
     helpers: parsed.helpers || {},
     seenSpecies: parsed.seenSpecies || {},
+    defeatedSpecies: parsed.defeatedSpecies || {},
     capturedSpecies: parsed.capturedSpecies || {},
     shinySpecies: parsed.shinySpecies || {},
     squad: parsed.squad || [],

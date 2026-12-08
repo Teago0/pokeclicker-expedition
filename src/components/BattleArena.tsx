@@ -39,6 +39,12 @@ export interface CaptureAnimState {
   name: string;
 }
 
+export interface EvolutionCelebration {
+  fromName: string;
+  toName: string;
+  toId: number;
+}
+
 interface BattleArenaProps {
   state: GameState;
   combat: ComputedCombatStats;
@@ -49,9 +55,13 @@ interface BattleArenaProps {
   isHit: boolean;
   screenShake: boolean;
   partnerType: PokemonType;
+  partnerTypes: PokemonType[];
   isSuperEffective: boolean;
   comboMult: number;
   captureAnim: CaptureAnimState | null;
+  evolutionCelebration: EvolutionCelebration | null;
+  pendingGymPreBattle: RouteData | null;
+  routeRewardFactor: number;
   gymIntroBanner: string | null;
   gymTimer: number | null;
   gymStageIndex: number;
@@ -67,6 +77,8 @@ interface BattleArenaProps {
   dpsPulseTick: number;
   onAttackClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onSelectRoute: (index: number) => void;
+  onStartGymBattle: () => void;
+  onCancelGymPreBattle: () => void;
   onToggleAutoAdvance: () => void;
   onClickSkyEvent: () => void;
   onTriggerXAttack: () => void;
@@ -84,9 +96,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   isHit,
   screenShake,
   partnerType,
+  partnerTypes,
   isSuperEffective,
   comboMult,
   captureAnim,
+  evolutionCelebration,
+  pendingGymPreBattle,
+  routeRewardFactor,
   gymIntroBanner,
   gymTimer,
   gymStageIndex,
@@ -102,6 +118,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   dpsPulseTick,
   onAttackClick,
   onSelectRoute,
+  onStartGymBattle,
+  onCancelGymPreBattle,
   onToggleAutoAdvance,
   onClickSkyEvent,
   onTriggerXAttack,
@@ -176,17 +194,34 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           </div>
 
           <button
-            className="nb-btn btn-icon-sm"
+            className={`nb-btn btn-icon-sm ${nextRouteUnlocked ? 'challenge-pulse nb-btn-primary' : ''}`}
             disabled={
               state.currentRouteIndex >= KANTO_ROUTES.length - 1 ||
               state.currentRouteIndex >= state.unlockedRouteIndex
             }
             onClick={() => onSelectRoute(state.currentRouteIndex + 1)}
-            title="Próxima Área"
+            title={
+              nextRouteUnlocked
+                ? 'Próximo Desafio Disponível! Clique para avançar'
+                : 'Próxima Área'
+            }
           >
             <ChevronRight className="icon-sm" />
           </button>
         </div>
+
+        {nextRouteUnlocked && !currentRoute.isGym && (
+          <div className="next-challenge-banner font-display">
+            <span>✨ Próximo Desafio Disponível!</span>
+            <button
+              type="button"
+              className="nb-btn nb-btn-primary btn-mini"
+              onClick={() => onSelectRoute(state.currentRouteIndex + 1)}
+            >
+              Avançar →
+            </button>
+          </div>
+        )}
 
         {/* Illustrated Kanto Minimap */}
         <KantoMinimap
@@ -271,7 +306,87 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
         {/* 280x160 Pixel Art Canvas + GBA Status Box + Capture Wobble */}
         <div className="arena-viewport">
-          <BattleCanvas theme={currentRoute.theme} gymType={currentRoute.gymType} />
+          <BattleCanvas
+            theme={currentRoute.theme}
+            gymType={currentRoute.gymType}
+            timeOfDay={state.settings.timeOfDay || 'auto'}
+          />
+
+          {evolutionCelebration && (
+            <div className="evo-celebration-overlay">
+              <div className="evo-flash-sprite">
+                <PokemonSprite
+                  pokemonId={evolutionCelebration.toId}
+                  name={evolutionCelebration.toName}
+                  size={104}
+                />
+              </div>
+              <strong className="font-display">
+                Parabéns! Seu {evolutionCelebration.fromName} evoluiu para{' '}
+                {evolutionCelebration.toName}!
+              </strong>
+            </div>
+          )}
+
+          {pendingGymPreBattle && (
+            <div className="gym-prebattle-overlay">
+              <div className="nb-card-sm gym-prebattle-card">
+                <h3 className="font-display" style={{ margin: '0 0 6px' }}>
+                  {pendingGymPreBattle.badgeIcon} {pendingGymPreBattle.name} —{' '}
+                  {pendingGymPreBattle.gymLeader}
+                </h3>
+                <div className="gym-pre-team">
+                  {pendingGymPreBattle.spawns.map((sp, i) => (
+                    <div key={`${sp.pokemonId}-${i}`} className="gym-pre-poke">
+                      <PokemonSprite
+                        pokemonId={sp.pokemonId}
+                        name={getPokemonById(sp.pokemonId).name}
+                        size={44}
+                      />
+                      <span className="font-mono" style={{ fontSize: '0.68rem' }}>
+                        {getPokemonById(sp.pokemonId).name} Nv.{sp.levelLabel}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="gym-pre-stats font-mono">
+                  <span>
+                    HP Total:{' '}
+                    <strong>
+                      {formatNumber(
+                        pendingGymPreBattle.spawns.reduce((a, b) => a + b.hp, 0)
+                      )}
+                    </strong>
+                  </span>
+                  <span>
+                    Matchup:{' '}
+                    {pendingGymPreBattle.gymType &&
+                    partnerTypes.some((pt) => pt === pendingGymPreBattle.gymType) ? (
+                      <span>⚖️ Neutro</span>
+                    ) : isSuperEffective ? (
+                      <span style={{ color: '#22C55E' }}>⚡ Vantagem!</span>
+                    ) : (
+                      <span>⚖️ Neutro</span>
+                    )}
+                  </span>
+                </div>
+                <div className="gym-pre-actions">
+                  <button
+                    className="nb-btn"
+                    onClick={onCancelGymPreBattle}
+                  >
+                    Voltar
+                  </button>
+                  <button
+                    className="nb-btn nb-btn-red"
+                    onClick={onStartGymBattle}
+                  >
+                    ⚔️ Iniciar Batalha de Ginásio!
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {skyEvent && (
             <button
@@ -529,8 +644,15 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
 
           <div className="arena-meta-row">
             <span className="reward-preview font-mono">
-              Drop: ₽{formatNumber(Math.round(spawnEntry.rewardMoney * combat.moneyMultiplier))}{' '}
-              • +{formatNumber(Math.round(spawnEntry.rewardXp * combat.xpMultiplier))} XP
+              Drop: ₽
+              {formatNumber(
+                Math.round(spawnEntry.rewardMoney * combat.moneyMultiplier * routeRewardFactor)
+              )}{' '}
+              • +
+              {formatNumber(
+                Math.round(spawnEntry.rewardXp * combat.xpMultiplier * routeRewardFactor)
+              )}{' '}
+              XP{routeRewardFactor < 1 ? ` (${Math.round(routeRewardFactor * 100)}% rota dominada)` : ''}
             </span>
             <div className="dps-rhythm-wrap" title="Ritmo de ataque automático (1s)">
               <span className="font-mono dps-rhythm-label">DPS</span>
@@ -545,6 +667,10 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 />
               </div>
             </div>
+          </div>
+
+          <div className="keyboard-hints-row font-mono">
+            ⌨️ Espaço/Enter: Atacar • 1/2/3: Habilidades • ←/→: Rotas
           </div>
 
           {captureBanner && state.settings.showCaptureToasts && (

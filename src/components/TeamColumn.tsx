@@ -9,7 +9,6 @@ import {
   RefreshCw,
   ScrollText,
   ShieldCheck,
-  Sparkles,
   Swords,
   X,
 } from 'lucide-react';
@@ -271,7 +270,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
           <div className="team-subsection">
             <div className="subsection-header">
               <h3 className="subsection-title">
-                Time Ativo ({state.squad.length}/{combat.maxSquadSlots})
+                Pokémon de Elite ({state.squad.length}/{combat.maxSquadSlots})
               </h3>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <button
@@ -506,7 +505,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
               <>
                 <div className="subsection-header" style={{ marginTop: 10 }}>
                   <h3 className="subsection-title">
-                    Aliados PokéMart ({activeHelpers.length})
+                    Linha de Apoio — DPS Passivo ({activeHelpers.length})
                   </h3>
                 </div>
                 <div className="helper-active-list">
@@ -537,11 +536,10 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
 
             <div className="subsection-header" style={{ marginTop: 10 }}>
               <h3 className="subsection-title">Pokédex ({capturedIds.length}/151)</h3>
-              {state.stats.totalShiniesCaught > 0 && (
-                <span className="shiny-bonus-pill font-mono">
-                  <Sparkles className="icon-xs" /> {state.stats.totalShiniesCaught}
-                </span>
-              )}
+              <span className="shiny-bonus-pill font-mono">
+                {((capturedIds.length / 151) * 100).toFixed(1)}% • ✨ +
+                {Math.round((combat.shinyMultiplier - 1) * 100)}%
+              </span>
             </div>
 
             <button

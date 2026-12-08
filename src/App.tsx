@@ -44,6 +44,7 @@ import {
   createInitialState,
   evaluateAchievements,
   formatNumber,
+  getSquadMemberPower,
   getSquadUpgradeCost,
   getSquadXpForNextLevel,
   loadGameState,
@@ -59,7 +60,11 @@ import {
 } from './utils/sound';
 import { HeaderBar } from './components/HeaderBar';
 import { TeamColumn } from './components/TeamColumn';
-import { BattleArena, type CaptureAnimState } from './components/BattleArena';
+import {
+  BattleArena,
+  type CaptureAnimState,
+  type EvolutionCelebration,
+} from './components/BattleArena';
 import { PokeMartColumn } from './components/PokeMartColumn';
 import { OfflineModal, StarterModal } from './components/Modals';
 import { PokedexModal } from './components/PokedexModal';
@@ -125,13 +130,25 @@ export function App() {
     currentRoute.isGym ? currentRoute.timerSeconds || 30 : null
   );
 
-  // Combo & Capture Animation & Gym Intro Banner
+  // Combo & Capture Animation & Gym Intro / Pre-Battle & Evolution Celebration
   const [comboMult, setComboMult] = useState<number>(1.0);
   const lastClickAtRef = useRef<number>(0);
   const [captureAnim, setCaptureAnim] = useState<CaptureAnimState | null>(null);
   const captureAnimTimeoutRef = useRef<number | null>(null);
+  const [evolutionCelebration, setEvolutionCelebration] =
+    useState<EvolutionCelebration | null>(null);
+  const evoCelebrationTimeoutRef = useRef<number | null>(null);
+  const [pendingGymIndex, setPendingGymIndex] = useState<number | null>(null);
   const [gymIntroBanner, setGymIntroBanner] = useState<string | null>(null);
   const gymIntroTimeoutRef = useRef<number | null>(null);
+
+  const routeRewardFactor = useMemo(() => {
+    if (currentRoute.isGym) return 1;
+    const behind = state.unlockedRouteIndex - state.currentRouteIndex;
+    if (behind >= 2) return 0.25;
+    if (behind === 1) return 0.5;
+    return 1;
+  }, [currentRoute.isGym, state.unlockedRouteIndex, state.currentRouteIndex]);
 
   // VFX & Events
   const [isHit, setIsHit] = useState(false);
@@ -298,21 +315,34 @@ export function App() {
       if (index < 0 || index >= KANTO_ROUTES.length) return;
       if (index > stateRef.current.unlockedRouteIndex) return;
       setCaptureAnim(null);
+      const targetRoute = KANTO_ROUTES[index];
+      if (targetRoute?.isGym) {
+        setPendingGymIndex(index);
+        return;
+      }
+      setPendingGymIndex(null);
+      setGymIntroBanner(null);
       setState((prev) => ({ ...prev, currentRouteIndex: index }));
       spawnEnemyForRoute(index, 0);
-      const targetRoute = KANTO_ROUTES[index];
-      if (targetRoute?.isGym && targetRoute.gymLeader) {
-        setGymIntroBanner(`LÍDER ${targetRoute.gymLeader.toUpperCase()} DESAFIA VOCÊ!`);
-        if (gymIntroTimeoutRef.current) window.clearTimeout(gymIntroTimeoutRef.current);
-        gymIntroTimeoutRef.current = window.setTimeout(() => {
-          setGymIntroBanner(null);
-        }, 1600);
-      } else {
-        setGymIntroBanner(null);
-      }
     },
     [spawnEnemyForRoute]
   );
+
+  const handleStartGymBattle = useCallback(() => {
+    if (pendingGymIndex === null) return;
+    const idx = pendingGymIndex;
+    const targetRoute = KANTO_ROUTES[idx];
+    setPendingGymIndex(null);
+    setState((prev) => ({ ...prev, currentRouteIndex: idx }));
+    spawnEnemyForRoute(idx, 0);
+    if (targetRoute?.gymLeader) {
+      setGymIntroBanner(`LÍDER ${targetRoute.gymLeader.toUpperCase()} DESAFIA VOCÊ!`);
+      if (gymIntroTimeoutRef.current) window.clearTimeout(gymIntroTimeoutRef.current);
+      gymIntroTimeoutRef.current = window.setTimeout(() => {
+        setGymIntroBanner(null);
+      }, 1500);
+    }
+  }, [pendingGymIndex, spawnEnemyForRoute]);
 
   const handleEnemyDefeated = useCallback(
     (defeated: RouteSpawnEntry, wasShiny: boolean, curGymStage: number) => {
@@ -322,8 +352,17 @@ export function App() {
       const route = KANTO_ROUTES[curState.currentRouteIndex] || KANTO_ROUTES[0];
       const defInfo = getPokemonById(defeated.pokemonId);
 
-      const earnedMoney = Math.round(defeated.rewardMoney * curCombat.moneyMultiplier);
-      const gainedXp = Math.round(defeated.rewardXp * curCombat.xpMultiplier);
+      const behind = curState.unlockedRouteIndex - curState.currentRouteIndex;
+      const rFactor = route.isGym ? 1 : behind >= 2 ? 0.25 : behind === 1 ? 0.5 : 1;
+
+      const earnedMoney = Math.max(
+        1,
+        Math.round(defeated.rewardMoney * curCombat.moneyMultiplier * rFactor)
+      );
+      const gainedXp = Math.max(
+        1,
+        Math.round(defeated.rewardXp * curCombat.xpMultiplier * rFactor)
+      );
 
       let didCatch = false;
       let usedMasterBall = false;
@@ -349,6 +388,7 @@ export function App() {
       }
 
       let evolvedNow = false;
+      let evoCeleb: EvolutionCelebration | null = null;
       let autoAdvanceTo: number | null = null;
       const gymWonFinal = route.isGym && curGymStage >= route.spawns.length - 1;
 
@@ -404,8 +444,14 @@ export function App() {
         let nextActivePartner = prev.activePartnerId;
         if (prev.starter && evolvedNow) {
           const oldEvo = getStarterEvolutionId(prev.starter, prev.starterLevel);
+          const newEvo = getStarterEvolutionId(prev.starter, xpRes.level);
+          evoCeleb = {
+            fromName: getPokemonById(oldEvo).name,
+            toName: getPokemonById(newEvo).name,
+            toId: newEvo,
+          };
           if (!prev.activePartnerId || prev.activePartnerId === oldEvo) {
-            nextActivePartner = getStarterEvolutionId(prev.starter, xpRes.level);
+            nextActivePartner = newEvo;
           }
         }
 
@@ -461,6 +507,13 @@ export function App() {
             if (!nextEvolvedIds.includes(evo.toId)) nextEvolvedIds.push(evo.toId);
             nextCaptured[evo.toId] = (nextCaptured[evo.toId] || 0) + 1;
             prev.seenSpecies[evo.toId] = 1;
+            if (!evoCeleb) {
+              evoCeleb = {
+                fromName: getPokemonById(pid).name,
+                toName: getPokemonById(evo.toId).name,
+                toId: evo.toId,
+              };
+            }
           } else {
             nextSquadLevels[pid] = sLvl;
             nextSquadXp[pid] = sXp;
@@ -498,6 +551,11 @@ export function App() {
           unlockedRouteIndex: nextUnlocked,
           badges: nextBadges,
           capturedSpecies: nextCaptured,
+          defeatedSpecies: {
+            ...(prev.defeatedSpecies || {}),
+            [defeated.pokemonId]:
+              ((prev.defeatedSpecies || {})[defeated.pokemonId] || 0) + 1,
+          },
           shinySpecies: nextShinies,
           squad: nextSquad,
           squadLevels: nextSquadLevels,
@@ -521,9 +579,18 @@ export function App() {
 
       pushCombatLog(`+₽ ${formatNumber(earnedMoney)}`, 'money');
 
-      if (evolvedNow) {
+      if (evolvedNow || evoCeleb) {
         playEvolveSound(curState.settings.soundEnabled, curState.settings.volume);
-        showToast('Seu parceiro evoluiu! Poder de clique dobrado!', false);
+        if (evoCeleb) {
+          setEvolutionCelebration(evoCeleb);
+          if (evoCelebrationTimeoutRef.current) {
+            window.clearTimeout(evoCelebrationTimeoutRef.current);
+          }
+          evoCelebrationTimeoutRef.current = window.setTimeout(() => {
+            setEvolutionCelebration(null);
+          }, 2600);
+        }
+        showToast('Evolução concluída! Poder aumentado!', false);
       }
 
       if (route.isGym) {
@@ -777,34 +844,93 @@ export function App() {
     showToast('Pay Day ativado! 3x Pokédollars por 15s!', false);
   };
 
-  // Click Attack with Combo Multiplier
+  // Click Attack with Combo Multiplier (supports both mouse click and keyboard)
+  const triggerClickAttack = useCallback(
+    (xPct = 50, yPct = 48) => {
+      if (!stateRef.current.starter) return;
+      const curCombat = combatRef.current;
+      const curState = stateRef.current;
+      const curEnemy = enemyRef.current;
+
+      const now = Date.now();
+      lastClickAtRef.current = now;
+      const nextCombo = Math.min(
+        5.0,
+        +(comboMult + 0.1 * curCombat.comboChargeMult).toFixed(1)
+      );
+      setComboMult(nextCombo);
+
+      const isCrit = Math.random() < curCombat.critChance;
+      const typeMult = isSuperEffective ? curCombat.superEffectiveMult : 1;
+      const dmg = Math.round(
+        curCombat.clickDamage * nextCombo * typeMult * (isCrit ? curCombat.critMultiplier : 1)
+      );
+
+      playHitSound(curState.settings.soundEnabled, curState.settings.volume, isCrit);
+
+      setIsHit(false);
+      window.requestAnimationFrame(() => setIsHit(true));
+      if (hitTimeoutRef.current) window.clearTimeout(hitTimeoutRef.current);
+      hitTimeoutRef.current = window.setTimeout(() => setIsHit(false), 230);
+
+      if (isCrit) {
+        setScreenShake(true);
+        if (shakeTimeoutRef.current) window.clearTimeout(shakeTimeoutRef.current);
+        shakeTimeoutRef.current = window.setTimeout(() => setScreenShake(false), 200);
+      }
+
+      const dmgId = fxIdRef.current++;
+      setFloatingDamages((prev) => [
+        ...prev.slice(-8),
+        { id: dmgId, x: xPct, y: yPct, amount: dmg, isCrit, isSuperEffective },
+      ]);
+      window.setTimeout(() => {
+        setFloatingDamages((prev) => prev.filter((item) => item.id !== dmgId));
+      }, 800);
+
+      const newParticles: HitParticle[] = Array.from({ length: isCrit ? 9 : 6 }).map(
+        (_, i) => {
+          const angle = (Math.PI * 2 * i) / (isCrit ? 9 : 6) + Math.random() * 0.5;
+          const dist = (isCrit ? 58 : 38) + Math.random() * 20;
+          return {
+            id: fxIdRef.current++,
+            x: xPct,
+            y: yPct,
+            tx: Math.cos(angle) * dist,
+            ty: Math.sin(angle) * dist,
+            color: isCrit ? '#EF4444' : partnerColor,
+          };
+        }
+      );
+      setParticles((prev) => [...prev.slice(-20), ...newParticles]);
+      const pIds = new Set(newParticles.map((p) => p.id));
+      window.setTimeout(() => {
+        setParticles((prev) => prev.filter((p) => !pIds.has(p.id)));
+      }, 500);
+
+      setState((prev) => ({
+        ...prev,
+        activeQuests: isCrit
+          ? prev.activeQuests.map((q) =>
+              q.type === 'crit_clicks' && q.progress < q.target
+                ? { ...q, progress: q.progress + 1 }
+                : q
+            )
+          : prev.activeQuests,
+        stats: { ...prev.stats, totalClicks: prev.stats.totalClicks + 1 },
+      }));
+
+      const nextHp = curEnemy.enemyHp - dmg;
+      if (nextHp <= 0) {
+        handleEnemyDefeated(curEnemy.spawnEntry, curEnemy.isShiny, curEnemy.gymStageIndex);
+      } else {
+        setEnemyHp(nextHp);
+      }
+    },
+    [comboMult, handleEnemyDefeated, isSuperEffective, partnerColor]
+  );
+
   const handleAttackClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (!state.starter) return;
-
-    const now = Date.now();
-    lastClickAtRef.current = now;
-    const nextCombo = Math.min(5.0, +(comboMult + 0.1 * combat.comboChargeMult).toFixed(1));
-    setComboMult(nextCombo);
-
-    const isCrit = Math.random() < combat.critChance;
-    const typeMult = isSuperEffective ? combat.superEffectiveMult : 1;
-    const dmg = Math.round(
-      combat.clickDamage * nextCombo * typeMult * (isCrit ? combat.critMultiplier : 1)
-    );
-
-    playHitSound(state.settings.soundEnabled, state.settings.volume, isCrit);
-
-    setIsHit(false);
-    window.requestAnimationFrame(() => setIsHit(true));
-    if (hitTimeoutRef.current) window.clearTimeout(hitTimeoutRef.current);
-    hitTimeoutRef.current = window.setTimeout(() => setIsHit(false), 230);
-
-    if (isCrit) {
-      setScreenShake(true);
-      if (shakeTimeoutRef.current) window.clearTimeout(shakeTimeoutRef.current);
-      shakeTimeoutRef.current = window.setTimeout(() => setScreenShake(false), 200);
-    }
-
     const rect = e.currentTarget.parentElement?.getBoundingClientRect();
     const xPct = rect
       ? Math.max(15, Math.min(85, ((e.clientX - rect.left) / rect.width) * 100))
@@ -812,57 +938,76 @@ export function App() {
     const yPct = rect
       ? Math.max(20, Math.min(75, ((e.clientY - rect.top) / rect.height) * 100))
       : 48;
-
-    const dmgId = fxIdRef.current++;
-    setFloatingDamages((prev) => [
-      ...prev.slice(-8),
-      { id: dmgId, x: xPct, y: yPct, amount: dmg, isCrit, isSuperEffective },
-    ]);
-    window.setTimeout(() => {
-      setFloatingDamages((prev) => prev.filter((item) => item.id !== dmgId));
-    }, 800);
-
-    const newParticles: HitParticle[] = Array.from({ length: isCrit ? 9 : 6 }).map(
-      (_, i) => {
-        const angle = (Math.PI * 2 * i) / (isCrit ? 9 : 6) + Math.random() * 0.5;
-        const dist = (isCrit ? 58 : 38) + Math.random() * 20;
-        return {
-          id: fxIdRef.current++,
-          x: xPct,
-          y: yPct,
-          tx: Math.cos(angle) * dist,
-          ty: Math.sin(angle) * dist,
-          color: isCrit ? '#EF4444' : partnerColor,
-        };
-      }
-    );
-    setParticles((prev) => [...prev.slice(-20), ...newParticles]);
-    const pIds = new Set(newParticles.map((p) => p.id));
-    window.setTimeout(() => {
-      setParticles((prev) => prev.filter((p) => !pIds.has(p.id)));
-    }, 500);
-
-    setState((prev) => ({
-      ...prev,
-      activeQuests: isCrit
-        ? prev.activeQuests.map((q) =>
-            q.type === 'crit_clicks' && q.progress < q.target
-              ? { ...q, progress: q.progress + 1 }
-              : q
-          )
-        : prev.activeQuests,
-      stats: { ...prev.stats, totalClicks: prev.stats.totalClicks + 1 },
-    }));
-
-    const nextHp = enemyHp - dmg;
-    if (nextHp <= 0) {
-      handleEnemyDefeated(spawnEntry, isShiny, gymStageIndex);
-    } else {
-      setEnemyHp(nextHp);
-    }
+    triggerClickAttack(xPct, yPct);
   };
 
+  // PC Keyboard Shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!stateRef.current.starter) return;
+      if (
+        showPokedex ||
+        showTower ||
+        showSkillTree ||
+        showAchievements ||
+        showSettings ||
+        pendingGymIndex !== null
+      ) {
+        return;
+      }
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        triggerClickAttack(46 + Math.random() * 8, 44 + Math.random() * 8);
+      } else if (e.key === '1') {
+        handleTriggerXAttack();
+      } else if (e.key === '2') {
+        handleTriggerTacticalBall();
+      } else if (e.key === '3') {
+        handleTriggerPayDay();
+      } else if (e.key === 'ArrowLeft') {
+        handleSelectRoute(stateRef.current.currentRouteIndex - 1);
+      } else if (e.key === 'ArrowRight') {
+        handleSelectRoute(stateRef.current.currentRouteIndex + 1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    showPokedex,
+    showTower,
+    showSkillTree,
+    showAchievements,
+    showSettings,
+    pendingGymIndex,
+    triggerClickAttack,
+    handleSelectRoute,
+  ]);
+
   // Squad Handlers
+  const handleEquipBestSquad = () => {
+    const caughtIds = Object.keys(state.capturedSpecies)
+      .map(Number)
+      .filter((id) => state.capturedSpecies[id] > 0);
+    const ranked = caughtIds
+      .map((id) => ({
+        id,
+        power: getSquadMemberPower(
+          id,
+          state.squadLevels[id] || 1,
+          state.evolvedSquadIds || [],
+          state.equippedHeldItems
+        ),
+      }))
+      .sort((a, b) => b.power - a.power)
+      .slice(0, combat.maxSquadSlots)
+      .map((x) => x.id);
+    setState((prev) => ({ ...prev, squad: ranked }));
+    showToast(`Melhor time (${ranked.length} Pokémon) equipado!`, false);
+  };
+
   const handleToggleSquadMember = (pokemonId: number) => {
     setState((prev) => {
       if (prev.squad.includes(pokemonId)) {
@@ -1230,9 +1375,15 @@ export function App() {
             isHit={isHit}
             screenShake={screenShake}
             partnerType={partnerInfo.types[0]}
+            partnerTypes={partnerInfo.types}
             isSuperEffective={isSuperEffective}
             comboMult={comboMult}
             captureAnim={captureAnim}
+            evolutionCelebration={evolutionCelebration}
+            pendingGymPreBattle={
+              pendingGymIndex !== null ? KANTO_ROUTES[pendingGymIndex] : null
+            }
+            routeRewardFactor={routeRewardFactor}
             gymIntroBanner={gymIntroBanner}
             gymTimer={gymTimer}
             gymStageIndex={gymStageIndex}
@@ -1248,6 +1399,8 @@ export function App() {
             dpsPulseTick={dpsPulseTick}
             onAttackClick={handleAttackClick}
             onSelectRoute={handleSelectRoute}
+            onStartGymBattle={handleStartGymBattle}
+            onCancelGymPreBattle={() => setPendingGymIndex(null)}
             onToggleAutoAdvance={() =>
               handleUpdateSettings({
                 autoAdvanceRoute: !state.settings.autoAdvanceRoute,
@@ -1317,6 +1470,7 @@ export function App() {
             showToast(`${getPokemonById(id).name} definido como Parceiro ativo!`, false);
           }}
           onToggleSquadMember={handleToggleSquadMember}
+          onEquipBestSquad={handleEquipBestSquad}
         />
       )}
 

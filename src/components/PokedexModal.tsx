@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Search, Sparkles, Swords, X } from 'lucide-react';
+import { Search, Sparkles, Swords, Users, X } from 'lucide-react';
 import { getPokemonLocations } from '../data/kantoCampaign';
-import { KANTO_POKEDEX, TYPE_COLORS } from '../data/kantoPokedex';
+import { KANTO_POKEDEX, SQUAD_EVOLUTIONS, TYPE_COLORS, getPokemonById } from '../data/kantoPokedex';
 import type { GameState } from '../types/game';
 import { PokemonSprite } from './PokemonSprite';
 
@@ -10,6 +10,7 @@ interface PokedexModalProps {
   onClose: () => void;
   onSelectPartner: (pokemonId: number) => void;
   onToggleSquadMember: (pokemonId: number) => void;
+  onEquipBestSquad: () => void;
 }
 
 type FilterMode = 'all' | 'caught' | 'shiny' | 'missing';
@@ -19,6 +20,7 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
   onClose,
   onSelectPartner,
   onToggleSquadMember,
+  onEquipBestSquad,
 }) => {
   const [filter, setFilter] = useState<FilterMode>('all');
   const [search, setSearch] = useState('');
@@ -87,6 +89,15 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
             />
           </div>
           <div className="pokedex-filter-pills">
+            <button
+              type="button"
+              className="nb-btn nb-btn-primary filter-btn"
+              onClick={onEquipBestSquad}
+              title="Preenche automaticamente os slots ativos com seus Pokémon mais fortes"
+            >
+              <Users className="icon-xs" />
+              <span>Equipar Melhor Time</span>
+            </button>
             {(['all', 'caught', 'shiny', 'missing'] as FilterMode[]).map((f) => (
               <button
                 key={f}
@@ -142,14 +153,24 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
 
           {/* Detail Inspector */}
           <div className="nb-card-sm dex-inspector">
-            <div className="dex-inspector-sprite">
+            <div className="dex-inspector-dual-sprites">
               <div className={!selectedSeen ? 'dex-silhouette' : ''}>
                 <PokemonSprite
                   pokemonId={selectedPoke.id}
                   name={selectedPoke.name}
-                  shiny={selectedShiny}
-                  size={104}
+                  shiny={false}
+                  size={74}
                 />
+                <span className="font-mono" style={{ fontSize: '0.62rem' }}>Normal</span>
+              </div>
+              <div className={!selectedShiny ? 'dex-unowned' : ''}>
+                <PokemonSprite
+                  pokemonId={selectedPoke.id}
+                  name={`${selectedPoke.name} Shiny`}
+                  shiny={true}
+                  size={74}
+                />
+                <span className="font-mono" style={{ fontSize: '0.62rem' }}>Shiny ✨</span>
               </div>
             </div>
             <h3 className="font-display dex-inspector-title">
@@ -168,8 +189,23 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
               ))}
             </div>
 
+            {(() => {
+              const chain: string[] = [selectedPoke.name];
+              let cur = selectedPoke.id;
+              while (SQUAD_EVOLUTIONS[cur]) {
+                cur = SQUAD_EVOLUTIONS[cur].toId;
+                chain.push(getPokemonById(cur).name);
+              }
+              return chain.length > 1 ? (
+                <div className="dex-evo-line font-mono">
+                  Evolução: {chain.join(' → ')}
+                </div>
+              ) : null;
+            })()}
+
             <div className="dex-stats-lines font-mono">
               <span>Capturados: {state.capturedSpecies[selectedPoke.id] || 0}</span>
+              <span>Derrotados: {state.defeatedSpecies?.[selectedPoke.id] || 0}</span>
               <span>
                 Shinies: {state.shinySpecies[selectedPoke.id] || 0}{' '}
                 {selectedShiny && <Sparkles className="icon-xs inline" />}

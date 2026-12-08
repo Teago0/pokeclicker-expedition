@@ -82,6 +82,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
         </div>
 
+        {/* Time of Day Cycle */}
+        <div className="settings-section">
+          <h3 className="subsection-title">Ambiente da Arena</h3>
+          <div className="theme-toggle-row" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+            {(
+              [
+                ['auto', 'Auto'],
+                ['day', 'Dia'],
+                ['sunset', 'Pôr do Sol'],
+                ['night', 'Noite'],
+              ] as const
+            ).map(([val, lbl]) => (
+              <button
+                key={val}
+                className={`nb-btn theme-btn ${
+                  (state.settings.timeOfDay || 'auto') === val ? 'nb-btn-primary' : ''
+                }`}
+                onClick={() => onUpdateSettings({ timeOfDay: val })}
+              >
+                <span>{lbl}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Keyboard Shortcuts Legend */}
+        <div className="settings-section">
+          <h3 className="subsection-title">Atalhos de Teclado (PC)</h3>
+          <p className="modal-subtitle-sm font-mono">
+            Espaço / Enter: Atacar • 1 / 2 / 3: Habilidades • ← / →: Navegar Rotas
+          </p>
+        </div>
+
         {/* Gameplay Toggles */}
         <div className="settings-section">
           <h3 className="subsection-title">Controles de Jogo</h3>

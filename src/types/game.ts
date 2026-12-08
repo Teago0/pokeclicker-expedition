@@ -264,6 +264,7 @@ export interface HitParticle {
 
 export interface GameSettings {
   theme: 'light' | 'rotom-dark';
+  timeOfDay: 'auto' | 'day' | 'sunset' | 'night';
   autoAdvanceRoute: boolean;
   showCaptureToasts: boolean;
   showFloatingDamage: boolean;
@@ -300,6 +301,7 @@ export interface GameState {
   equippedPokeball: 'pokeball' | 'greatball' | 'ultraball';
   purchasedUpgrades: string[];
   seenSpecies: Record<number, number>;
+  defeatedSpecies: Record<number, number>;
   capturedSpecies: Record<number, number>;
   shinySpecies: Record<number, number>;
   squad: number[]; // up to 6 (or 7 with Keystone) captured Pokémon IDs

@@ -83,22 +83,24 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
           </div>
         </div>
 
-        {/* Fixed Bulk Buy Multiplier Bar at top of PokéMart */}
-        <div className="bulk-buy-bar">
-          <span className="bulk-label font-mono">QTD:</span>
-          {([1, 10, 25, 'MAX'] as BuyAmountMode[]).map((m) => (
-            <button
-              key={String(m)}
-              type="button"
-              className={`nb-btn bulk-btn font-mono ${
-                buyMode === m ? 'nb-btn-primary' : ''
-              }`}
-              onClick={() => setBuyMode(m)}
-            >
-              {m === 'MAX' ? 'MAX' : `${m}x`}
-            </button>
-          ))}
-        </div>
+        {/* Contextual Bulk Buy Multiplier Bar (Treino & Equipe only) */}
+        {(tab === 'train' || tab === 'team') && (
+          <div className="bulk-buy-bar">
+            <span className="bulk-label font-mono">QTD:</span>
+            {([1, 10, 25, 'MAX'] as BuyAmountMode[]).map((m) => (
+              <button
+                key={String(m)}
+                type="button"
+                className={`nb-btn bulk-btn font-mono ${
+                  buyMode === m ? 'nb-btn-primary' : ''
+                }`}
+                onClick={() => setBuyMode(m)}
+              >
+                {m === 'MAX' ? 'MAX' : `${m}x`}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Shop Tabs */}
         <div className="shop-tabs">
@@ -180,6 +182,10 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
 
           {tab === 'team' && (
             <div className="shop-section">
+              <div className="nb-card-sm info-tip-card" style={{ padding: '6px 10px' }}>
+                <strong>Linha de Apoio (DPS Passivo Base):</strong> reforços fixos que
+                somam poder contínuo ao seu Time de Elite.
+              </div>
               {TEAM_HELPERS.map((helper) => {
                 const level = state.helpers[helper.id] || 0;
                 const unlocked = unlockedOrder >= helper.unlockRouteOrder;

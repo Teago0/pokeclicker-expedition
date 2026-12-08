@@ -105,10 +105,13 @@ export const KantoMinimap: React.FC<KantoMinimapProps> = ({
           const unlocked = idx <= unlockedRouteIndex;
           const active = idx === currentRouteIndex;
           const badgeWon = badges.includes(route.id);
+          const isNextChallenge =
+            idx === currentRouteIndex + 1 && unlockedRouteIndex > currentRouteIndex;
 
           return (
             <g
               key={route.id}
+              className={isNextChallenge ? 'minimap-next-pulse' : undefined}
               onMouseEnter={() => setHoveredIdx(idx)}
               onClick={() => {
                 if (unlocked) onSelectRoute(idx);

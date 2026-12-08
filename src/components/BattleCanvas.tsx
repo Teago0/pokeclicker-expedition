@@ -5,6 +5,7 @@ import type { PokemonType, RouteTheme } from '../types/game';
 interface BattleCanvasProps {
   theme: RouteTheme;
   gymType?: PokemonType;
+  timeOfDay?: 'auto' | 'day' | 'sunset' | 'night';
 }
 
 interface AmbientParticle {
@@ -17,10 +18,23 @@ interface AmbientParticle {
   phase: number;
 }
 
-export const BattleCanvas: React.FC<BattleCanvasProps> = ({ theme, gymType }) => {
+export const BattleCanvas: React.FC<BattleCanvasProps> = ({
+  theme,
+  gymType,
+  timeOfDay = 'auto',
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    const resolvedTime: 'day' | 'sunset' | 'night' =
+      timeOfDay === 'auto'
+        ? (() => {
+            const hr = new Date().getHours();
+            if (hr >= 17 && hr <= 19) return 'sunset';
+            if (hr >= 20 || hr <= 5) return 'night';
+            return 'day';
+          })()
+        : timeOfDay;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -108,12 +122,34 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({ theme, gymType }) =>
       ctx.imageSmoothingEnabled = false;
 
       if (theme === 'grass') {
-        ctx.fillStyle = '#5BB5FF';
-        ctx.fillRect(0, 0, W, 34);
-        ctx.fillStyle = '#7EC8FF';
-        ctx.fillRect(0, 34, W, 30);
-        ctx.fillStyle = '#A8DEFF';
-        ctx.fillRect(0, 64, W, 28);
+        if (resolvedTime === 'sunset') {
+          ctx.fillStyle = '#C026D3';
+          ctx.fillRect(0, 0, W, 34);
+          ctx.fillStyle = '#F97316';
+          ctx.fillRect(0, 34, W, 30);
+          ctx.fillStyle = '#FDBA74';
+          ctx.fillRect(0, 64, W, 28);
+        } else if (resolvedTime === 'night') {
+          ctx.fillStyle = '#0B1026';
+          ctx.fillRect(0, 0, W, 34);
+          ctx.fillStyle = '#1E1B4B';
+          ctx.fillRect(0, 34, W, 30);
+          ctx.fillStyle = '#312E81';
+          ctx.fillRect(0, 64, W, 28);
+          // Pixel Stars & Moon
+          ctx.fillStyle = '#FEF08A';
+          ctx.fillRect(230, 14, 10, 10);
+          [24, 64, 98, 145, 188, 255].forEach((sx, i) => {
+            if ((tick + i) % 8 !== 0) ctx.fillRect(sx, 8 + (i % 4) * 9, 2, 2);
+          });
+        } else {
+          ctx.fillStyle = '#5BB5FF';
+          ctx.fillRect(0, 0, W, 34);
+          ctx.fillStyle = '#7EC8FF';
+          ctx.fillRect(0, 34, W, 30);
+          ctx.fillStyle = '#A8DEFF';
+          ctx.fillRect(0, 64, W, 28);
+        }
 
         for (const c of clouds) {
           c.x += c.speed;
@@ -210,7 +246,12 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({ theme, gymType }) =>
 
         drawPlatform('#241E2B', '#3E3547', '#7A6D87');
       } else if (theme === 'water') {
-        ctx.fillStyle = '#93C5FD';
+        ctx.fillStyle =
+          resolvedTime === 'night'
+            ? '#1E1B4B'
+            : resolvedTime === 'sunset'
+            ? '#FB923C'
+            : '#93C5FD';
         ctx.fillRect(0, 0, W, 68);
         for (const c of clouds) {
           c.x += c.speed;
@@ -351,7 +392,7 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({ theme, gymType }) =>
 
     animId = window.requestAnimationFrame(render);
     return () => window.cancelAnimationFrame(animId);
-  }, [theme, gymType]);
+  }, [theme, gymType, timeOfDay]);
 
   return (
     <canvas
