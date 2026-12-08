@@ -2,15 +2,11 @@ import React from 'react';
 import {
   ChevronLeft,
   ChevronRight,
-  Coins,
   Flame,
   Map,
   Sparkles,
-  Swords,
-  Target,
   Timer,
   Trophy,
-  Zap,
 } from 'lucide-react';
 import { KANTO_ROUTES } from '../data/kantoCampaign';
 import { TYPE_COLORS, getPokemonById } from '../data/kantoPokedex';
@@ -27,8 +23,9 @@ import type {
   RouteSpawnEntry,
   SkyEvent,
 } from '../types/game';
-import { type ComputedCombatStats, formatNumber } from '../utils/gameMath';
+import { type ComputedCombatStats, formatNumber, getBallContextBonus } from '../utils/gameMath';
 import { BattleCanvas } from './BattleCanvas';
+import { ItemSprite } from './ItemSprite';
 import { PokeballIcon, type PokeballVariant } from './PokeballIcon';
 import { PokemonSprite } from './PokemonSprite';
 
@@ -154,10 +151,19 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const payDayActive = activeSkills.payDayUntil > now;
   const payDayCd = Math.max(0, Math.ceil((activeSkills.payDayCdUntil - now) / 1000));
 
+  const ballBonus = getBallContextBonus(
+    state.equippedPokeball,
+    enemyInfo,
+    currentRoute.theme,
+    state.capturedSpecies,
+    state.settings.timeOfDay
+  );
+
   const effectiveCatchRate = Math.min(
     0.98,
     enemyInfo.baseCatchRate +
       combat.catchBonus +
+      ballBonus.extraCatch +
       (activeSkills.tacticalBallArmed ? 0.4 : 0)
   );
   const liveBuffs = activeBuffs.filter((b) => b.expiresAt > now);
@@ -313,25 +319,39 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             timeOfDay={state.settings.timeOfDay || 'auto'}
           />
 
-          {/* Winged GS Pokéball Sky Bonus (replaces plain glowing ball) */}
+          {/* Winged Golden Bonus Capsule (Poké-Boost Orb) */}
           {skyEvent && (
             <button
               type="button"
               onClick={onClickSkyEvent}
               className="golden-orb-btn"
               style={{ top: `${skyEvent.yPct}%` }}
-              title="GS Ball Dourada de Kanto! Clique rápido para ganhar um bônus!"
+              title="Cápsula Dourada de Kanto! Clique rápido para ativar um bônus!"
             >
-              <svg viewBox="0 0 44 36" width="44" height="36" className="gs-ball-svg" aria-hidden="true">
-                {/* Left & Right Pixel Wings */}
-                <path d="M2 14 L11 10 L11 18 L4 18 Z" fill="#FEF08A" stroke="#CA8A04" strokeWidth="1.2" />
-                <path d="M42 14 L33 10 L33 18 L40 18 Z" fill="#FEF08A" stroke="#CA8A04" strokeWidth="1.2" />
-                {/* Golden GS Ball */}
-                <circle cx="22" cy="18" r="11" fill="#F8FAFC" stroke="#0F172A" strokeWidth="2" />
-                <path d="M11 18 A11 11 0 0 1 33 18 Z" fill="#FACC15" stroke="#0F172A" strokeWidth="1.8" />
-                <rect x="11" y="16.5" width="22" height="3" fill="#0F172A" />
-                <circle cx="22" cy="18" r="3.6" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.8" />
-                <circle cx="22" cy="18" r="1.5" fill="#F97316" />
+              <span className="orb-trail" aria-hidden="true" />
+              <svg viewBox="0 0 56 40" width="56" height="40" className="gs-ball-svg" aria-hidden="true">
+                <defs>
+                  <linearGradient id="wingGold" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#FEF9C3" />
+                    <stop offset="100%" stopColor="#F59E0B" />
+                  </linearGradient>
+                  <radialGradient id="ballGlow" cx="35%" cy="30%" r="70%">
+                    <stop offset="0%" stopColor="#FEF08A" />
+                    <stop offset="55%" stopColor="#FACC15" />
+                    <stop offset="100%" stopColor="#CA8A04" />
+                  </radialGradient>
+                </defs>
+                {/* Winged Aura */}
+                <path d="M4 17 Q10 8 18 15 L16 21 Q9 22 4 17 Z" fill="url(#wingGold)" stroke="#78350F" strokeWidth="1.3" />
+                <path d="M52 17 Q46 8 38 15 L40 21 Q47 22 52 17 Z" fill="url(#wingGold)" stroke="#78350F" strokeWidth="1.3" />
+                {/* Ultra/GS Golden Capsule */}
+                <circle cx="28" cy="20" r="13" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.2" />
+                <path d="M15 20 A13 13 0 0 1 41 20 Z" fill="url(#ballGlow)" stroke="#0F172A" strokeWidth="2" />
+                <rect x="15" y="18.2" width="26" height="3.6" fill="#0F172A" />
+                <circle cx="28" cy="20" r="4.4" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2" />
+                <circle cx="28" cy="20" r="1.9" fill="#EF4444" />
+                {/* Sparkles */}
+                <path d="M28 2 L29.5 5.5 L33 7 L29.5 8.5 L28 12 L26.5 8.5 L23 7 L26.5 5.5 Z" fill="#FEF08A" />
               </svg>
             </button>
           )}
@@ -491,13 +511,26 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 )}
                 {liveBuffs.map((b) => {
                   const secLeft = Math.max(1, Math.ceil((b.expiresAt - now) / 1000));
-                  const shortLabel = b.label.replace(/\s*\([^)]*\)/g, '');
+                  const cleanLabel = b.label
+                    .replace(/\s*\([^)]*\)/g, '')
+                    .replace(/^[^\wA-Za-zÀ-ÿ]+\s*/u, '');
+                  const isShinyBuff = b.type === 'crit' || b.label.toLowerCase().includes('shiny');
+                  const buffKind =
+                    b.type === 'money'
+                      ? 'buff-money'
+                      : isShinyBuff
+                      ? 'buff-shiny'
+                      : 'buff-frenzy';
+                  const pctLeft = Math.min(100, Math.max(8, (secLeft / 15) * 100));
                   return (
-                    <span key={b.id} className="arena-buff-chip font-mono">
-                      <Zap className="icon-xs" />
-                      <span>{shortLabel}</span>
+                    <div key={b.id} className={`arena-buff-chip ${buffKind} font-mono`}>
+                      <span className="buff-emblem" aria-hidden="true">
+                        {b.type === 'money' ? '₽' : isShinyBuff ? '✦' : '⚔'}
+                      </span>
+                      <span className="buff-label-text">{cleanLabel}</span>
                       <span className="buff-sec-pill">{secLeft}s</span>
-                    </span>
+                      <span className="buff-timer-bar" style={{ width: `${pctLeft}%` }} />
+                    </div>
                   );
                 })}
               </div>
@@ -603,7 +636,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               disabled={xAttackCd > 0}
               onClick={onTriggerXAttack}
             >
-              <Swords className="icon-xs" />
+              <ItemSprite itemSlug="x-attack" fallbackEmoji="⚔️" alt="X-Attack" size={18} />
               <span>
                 {xAttackActive
                   ? 'X-Attack ON!'
@@ -621,7 +654,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               disabled={tacticalBallCd > 0 || activeSkills.tacticalBallArmed}
               onClick={onTriggerTacticalBall}
             >
-              <Target className="icon-xs" />
+              <PokeballIcon variant="ultra" size={16} />
               <span>
                 {activeSkills.tacticalBallArmed
                   ? 'Bola Armada!'
@@ -637,7 +670,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               disabled={payDayCd > 0}
               onClick={onTriggerPayDay}
             >
-              <Coins className="icon-xs" />
+              <ItemSprite itemSlug="amulet-coin" fallbackEmoji="🪙" alt="Pay Day" size={18} />
               <span>
                 {payDayActive
                   ? 'Pay Day 3x!'

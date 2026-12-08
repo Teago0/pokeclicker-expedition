@@ -1,6 +1,16 @@
 import React from 'react';
 
-export type PokeballVariant = 'poke' | 'great' | 'ultra' | 'master';
+export type PokeballVariant =
+  | 'poke'
+  | 'great'
+  | 'ultra'
+  | 'master'
+  | 'dive'
+  | 'net'
+  | 'dusk'
+  | 'quick'
+  | 'repeat'
+  | 'luxury';
 
 interface PokeballIconProps {
   variant?: PokeballVariant;
@@ -8,21 +18,27 @@ interface PokeballIconProps {
   className?: string;
 }
 
+const TOP_COLORS: Record<PokeballVariant, string> = {
+  poke: '#EF4444',
+  great: '#2563EB',
+  ultra: '#1E293B',
+  master: '#7C3AED',
+  dive: '#0284C7',
+  net: '#0D9488',
+  dusk: '#15803D',
+  quick: '#38BDF8',
+  repeat: '#DC2626',
+  luxury: '#18181B',
+};
+
 export const PokeballIcon: React.FC<PokeballIconProps> = ({
   variant = 'poke',
   size = 24,
   className = '',
 }) => {
   const uid = React.useId().replace(/:/g, '');
-
-  const topColor =
-    variant === 'great'
-      ? '#2563EB'
-      : variant === 'ultra'
-      ? '#1E293B'
-      : variant === 'master'
-      ? '#7C3AED'
-      : '#EF4444';
+  const topColor = TOP_COLORS[variant] || '#EF4444';
+  const isDarkBottom = variant === 'dusk' || variant === 'luxury';
 
   return (
     <svg
@@ -38,8 +54,13 @@ export const PokeballIcon: React.FC<PokeballIconProps> = ({
         </clipPath>
       </defs>
 
-      {/* Base White Sphere */}
-      <circle cx="32" cy="32" r="28" fill="#FFFFFF" />
+      {/* Base Sphere */}
+      <circle
+        cx="32"
+        cy="32"
+        r="28"
+        fill={variant === 'dusk' ? '#1E293B' : variant === 'luxury' ? '#27272A' : variant === 'dive' ? '#E0F2FE' : '#FFFFFF'}
+      />
 
       {/* Top Hemisphere clipped */}
       <g clipPath={`url(#clip-${uid})`}>
@@ -59,6 +80,56 @@ export const PokeballIcon: React.FC<PokeballIconProps> = ({
             <rect x="14" y="6" width="7" height="24" fill="#FACC15" />
             <rect x="43" y="6" width="7" height="24" fill="#FACC15" />
             <rect x="14" y="6" width="36" height="6" fill="#FACC15" />
+          </>
+        )}
+
+        {/* Dive Ball cyan ocean wave band */}
+        {variant === 'dive' && (
+          <>
+            <path d="M4 22 Q18 14 32 22 T60 22 L60 32 L4 32 Z" fill="#38BDF8" />
+            <circle cx="32" cy="14" r="5" fill="#BAE6FD" />
+          </>
+        )}
+
+        {/* Net Ball black net pattern */}
+        {variant === 'net' && (
+          <>
+            <path d="M16 4 L16 32 M32 4 L32 32 M48 4 L48 32" stroke="#0F172A" strokeWidth="2.5" />
+            <path d="M4 14 L60 14 M4 23 L60 23" stroke="#0F172A" strokeWidth="2.5" />
+          </>
+        )}
+
+        {/* Dusk Ball dark circles + orange/red accents */}
+        {variant === 'dusk' && (
+          <>
+            <circle cx="15" cy="18" r="7" fill="#0F172A" />
+            <circle cx="49" cy="18" r="7" fill="#0F172A" />
+            <circle cx="32" cy="15" r="5" fill="#4ADE80" />
+          </>
+        )}
+
+        {/* Quick Ball yellow X markings */}
+        {variant === 'quick' && (
+          <>
+            <path d="M10 8 L28 28 L22 32 L4 12 Z" fill="#FACC15" />
+            <path d="M54 8 L36 28 L42 32 L60 12 Z" fill="#FACC15" />
+          </>
+        )}
+
+        {/* Repeat Ball golden/dark rings */}
+        {variant === 'repeat' && (
+          <>
+            <circle cx="16" cy="18" r="6" fill="none" stroke="#FACC15" strokeWidth="3.5" />
+            <circle cx="48" cy="18" r="6" fill="none" stroke="#FACC15" strokeWidth="3.5" />
+            <rect x="26" y="6" width="12" height="12" rx="3" fill="#0F172A" />
+          </>
+        )}
+
+        {/* Luxury Ball golden crown & red accent */}
+        {variant === 'luxury' && (
+          <>
+            <rect x="4" y="25" width="56" height="5" fill="#FACC15" />
+            <circle cx="32" cy="14" r="6" fill="#EF4444" stroke="#FACC15" strokeWidth="2.5" />
           </>
         )}
 
@@ -88,16 +159,23 @@ export const PokeballIcon: React.FC<PokeballIconProps> = ({
         strokeWidth="3.5"
       />
 
-      {/* Center Button Ring */}
+      {/* Center Button */}
       <circle
         cx="32"
         cy="32"
         r="9.5"
-        fill="#FFFFFF"
+        fill={isDarkBottom ? '#FACC15' : '#FFFFFF'}
         stroke="#0F172A"
         strokeWidth="3.5"
       />
-      <circle cx="32" cy="32" r="4" fill="#E2E8F0" />
+      <circle
+        cx="32"
+        cy="32"
+        r="4"
+        fill={variant === 'dusk' ? '#EF4444' : variant === 'luxury' ? '#EF4444' : '#FFFFFF'}
+        stroke={isDarkBottom ? '#0F172A' : '#94A3B8'}
+        strokeWidth="1.5"
+      />
     </svg>
   );
 };

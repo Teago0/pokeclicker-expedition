@@ -72,11 +72,37 @@ export interface TeamHelper {
   unlockRouteOrder: number;
 }
 
+export type PokeballId =
+  | 'pokeball'
+  | 'greatball'
+  | 'diveball'
+  | 'netball'
+  | 'duskball'
+  | 'quickball'
+  | 'ultraball'
+  | 'repeatball'
+  | 'luxuryball';
+
 export interface PokeballTier {
-  id: 'pokeball' | 'greatball' | 'ultraball';
+  id: PokeballId;
+  variant:
+    | 'poke'
+    | 'great'
+    | 'dive'
+    | 'net'
+    | 'dusk'
+    | 'quick'
+    | 'ultra'
+    | 'repeat'
+    | 'luxury';
   name: string;
   description: string;
+  specialtyTag?: string;
   bonusCatchRate: number;
+  bonusTypes?: PokemonType[];
+  conditionalCatchBonus?: number;
+  moneyCatchBonus?: number;
+  xpCatchBonus?: number;
   cost: number;
   color: string;
 }
@@ -300,7 +326,7 @@ export interface GameState {
   badges: string[];
   helpers: Record<string, number>;
   ownedPokeballs: string[];
-  equippedPokeball: 'pokeball' | 'greatball' | 'ultraball';
+  equippedPokeball: PokeballId;
   purchasedUpgrades: string[];
   seenSpecies: Record<number, number>;
   defeatedSpecies: Record<number, number>;

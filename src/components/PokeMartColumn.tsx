@@ -17,7 +17,7 @@ import {
   getPartnerTrainCost,
 } from '../utils/gameMath';
 import { ItemSprite } from './ItemSprite';
-import { PokeballIcon, type PokeballVariant } from './PokeballIcon';
+import { PokeballIcon } from './PokeballIcon';
 import { PokeMartSignIcon } from './PokeMartSignIcon';
 import { PokemonSprite } from './PokemonSprite';
 
@@ -291,23 +291,25 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
               {POKEBALL_TIERS.map((ball) => {
                 const owned = state.ownedPokeballs.includes(ball.id);
                 const equipped = state.equippedPokeball === ball.id;
-                const variant: PokeballVariant =
-                  ball.id === 'greatball'
-                    ? 'great'
-                    : ball.id === 'ultraball'
-                    ? 'ultra'
-                    : 'poke';
                 return (
                   <div key={ball.id} className="nb-card-sm shop-item-card">
                     <div className="shop-item-top">
-                      <PokeballIcon variant={variant} size={42} />
+                      <PokeballIcon variant={ball.variant} size={42} />
                       <div className="shop-item-info">
                         <div className="shop-item-title-row">
                           <strong>{ball.name}</strong>
                           <span className="font-mono level-tag">
-                            +{Math.round(ball.bonusCatchRate * 100)}% captura
+                            +{Math.round(ball.bonusCatchRate * 100)}% base
                           </span>
                         </div>
+                        {ball.specialtyTag && (
+                          <span
+                            className="ball-specialty-chip font-mono"
+                            style={{ borderColor: ball.color, color: ball.color }}
+                          >
+                            {ball.specialtyTag}
+                          </span>
+                        )}
                         <p className="shop-item-desc">{ball.description}</p>
                       </div>
                     </div>

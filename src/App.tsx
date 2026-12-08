@@ -13,6 +13,7 @@ import {
 import {
   ACHIEVEMENTS,
   EGG_TEMPLATES,
+  POKEBALL_TIERS,
   RESEARCH_PROJECTS,
   SKILL_TREE_NODES,
   SPECIAL_UPGRADES,
@@ -44,6 +45,7 @@ import {
   createInitialState,
   evaluateAchievements,
   formatNumber,
+  getBallContextBonus,
   getSquadMemberPower,
   getSquadUpgradeCost,
   getSquadXpForNextLevel,
@@ -365,13 +367,12 @@ export function App() {
       const behind = curState.unlockedRouteIndex - curState.currentRouteIndex;
       const rFactor = route.isGym ? 1 : behind >= 2 ? 0.25 : behind === 1 ? 0.5 : 1;
 
-      const earnedMoney = Math.max(
-        1,
-        Math.round(defeated.rewardMoney * curCombat.moneyMultiplier * rFactor)
-      );
-      const gainedXp = Math.max(
-        1,
-        Math.round(defeated.rewardXp * curCombat.xpMultiplier * rFactor)
+      const ballBonus = getBallContextBonus(
+        curState.equippedPokeball,
+        defInfo,
+        route.theme,
+        curState.capturedSpecies,
+        curState.settings.timeOfDay
       );
 
       let didCatch = false;
@@ -387,11 +388,30 @@ export function App() {
           if (curSkills.tacticalBallArmed) usedTacticalBall = true;
           const catchChance = Math.min(
             0.98,
-            defInfo.baseCatchRate + curCombat.catchBonus + tacticalBonus
+            defInfo.baseCatchRate + curCombat.catchBonus + ballBonus.extraCatch + tacticalBonus
           );
           didCatch = Math.random() < catchChance;
         }
       }
+
+      const earnedMoney = Math.max(
+        1,
+        Math.round(
+          defeated.rewardMoney *
+            curCombat.moneyMultiplier *
+            rFactor *
+            (didCatch ? ballBonus.moneyMult : 1)
+        )
+      );
+      const gainedXp = Math.max(
+        1,
+        Math.round(
+          defeated.rewardXp *
+            curCombat.xpMultiplier *
+            rFactor *
+            (didCatch ? ballBonus.xpMult : 1)
+        )
+      );
 
       if (usedTacticalBall) {
         setActiveSkills((s) => ({ ...s, tacticalBallArmed: false }));
@@ -660,13 +680,10 @@ export function App() {
         // Trigger Pokéball Capture Wobble Animation on catch!
         if (didCatch) {
           playCatchSound(curState.settings.soundEnabled, curState.settings.volume);
+          const equippedDef = POKEBALL_TIERS.find((b) => b.id === curState.equippedPokeball);
           const ballVar: PokeballVariant = usedMasterBall
             ? 'master'
-            : curState.equippedPokeball === 'ultraball'
-            ? 'ultra'
-            : curState.equippedPokeball === 'greatball'
-            ? 'great'
-            : 'poke';
+            : equippedDef?.variant || 'poke';
 
           setCaptureAnim({
             variant: ballVar,

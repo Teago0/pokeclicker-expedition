@@ -1,5 +1,5 @@
 import { KANTO_ROUTES } from '../data/kantoCampaign';
-import { getPokemonById, getPokemonPowerMultiplier } from '../data/kantoPokedex';
+import { getPokemonById, getPokemonPowerMultiplier, getPokemonRarity } from '../data/kantoPokedex';
 import {
   HELD_ITEMS,
   POKEBALL_TIERS,
@@ -14,7 +14,10 @@ import type {
   ActiveBuff,
   ActiveSkillCooldowns,
   GameState,
+  KantoPokemonInfo,
+  PokeballId,
   PokemonType,
+  RouteTheme,
   TeamHelper,
 } from '../types/game';
 
@@ -743,4 +746,52 @@ export function formatNumber(n: number): string {
   if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
   if (n >= 10_000) return `${(n / 1e3).toFixed(2)}K`;
   return Math.floor(n).toLocaleString('pt-BR');
+}
+
+export function getBallContextBonus(
+  ballId: PokeballId,
+  enemyInfo: KantoPokemonInfo,
+  routeTheme: RouteTheme,
+  capturedSpecies: Record<number, number>,
+  timeOfDay: string
+): { extraCatch: number; moneyMult: number; xpMult: number } {
+  const ball = POKEBALL_TIERS.find((b) => b.id === ballId);
+  if (!ball) return { extraCatch: 0, moneyMult: 1, xpMult: 1 };
+
+  let extraCatch = 0;
+  const cond = ball.conditionalCatchBonus || 0;
+
+  if (ballId === 'diveball') {
+    if (routeTheme === 'water' || enemyInfo.types.some((t) => t === 'Água' || t === 'Gelo')) {
+      extraCatch = cond;
+    }
+  } else if (ballId === 'netball') {
+    if (enemyInfo.types.some((t) => t === 'Inseto' || t === 'Água')) {
+      extraCatch = cond;
+    }
+  } else if (ballId === 'duskball') {
+    if (
+      routeTheme === 'cave' ||
+      routeTheme === 'gym' ||
+      timeOfDay === 'night' ||
+      enemyInfo.types.some((t) => t === 'Fantasma' || t === 'Pedra' || t === 'Veneno')
+    ) {
+      extraCatch = cond;
+    }
+  } else if (ballId === 'quickball') {
+    const r = getPokemonRarity(enemyInfo.id);
+    if (r === 'Comum' || r === 'Incomum') {
+      extraCatch = cond;
+    }
+  } else if (ballId === 'repeatball') {
+    if ((capturedSpecies[enemyInfo.id] || 0) > 0) {
+      extraCatch = cond;
+    }
+  }
+
+  return {
+    extraCatch,
+    moneyMult: 1 + (ball.moneyCatchBonus || 0),
+    xpMult: 1 + (ball.xpCatchBonus || 0),
+  };
 }

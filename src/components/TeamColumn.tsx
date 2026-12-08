@@ -247,25 +247,23 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
           <button
             className={`left-tab-btn ${tab === 'daycare' ? 'active' : ''}`}
             onClick={() => setTab('daycare')}
+            title={readyEggsCount > 0 ? `${readyEggsCount} ovo(s) na incubadora` : 'Incubadora de Ovos'}
           >
             <Egg className="icon-xs" />
             <span>Ovos</span>
             {readyEggsCount > 0 && (
-              <span className="tab-notif-badge font-mono" aria-label={`${readyEggsCount} ovos`}>
-                {readyEggsCount}
-              </span>
+              <span className="tab-notif-dot" aria-label={`${readyEggsCount} ovos`} />
             )}
           </button>
           <button
             className={`left-tab-btn ${tab === 'quests' ? 'active' : ''}`}
             onClick={() => setTab('quests')}
+            title={readyQuestsCount > 0 ? `${readyQuestsCount} missão(ões) ativa(s)` : 'Missões'}
           >
             <ScrollText className="icon-xs" />
             <span>Missões</span>
             {readyQuestsCount > 0 && (
-              <span className="tab-notif-badge font-mono" aria-label={`${readyQuestsCount} missões`}>
-                {readyQuestsCount}
-              </span>
+              <span className="tab-notif-dot" aria-label={`${readyQuestsCount} missões`} />
             )}
           </button>
           <button
