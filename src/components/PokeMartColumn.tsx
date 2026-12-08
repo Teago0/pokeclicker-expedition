@@ -13,6 +13,7 @@ import {
   type BuyAmountMode,
   type ComputedCombatStats,
   formatNumber,
+  getAutoClickerUpgradeCost,
   getBulkHelperPurchase,
   getPartnerTrainCost,
 } from '../utils/gameMath';
@@ -27,6 +28,7 @@ interface PokeMartColumnProps {
   state: GameState;
   combat: ComputedCombatStats;
   onTrainPartnerBulk: (count: number, totalCost: number) => void;
+  onUpgradeAutoClicker: () => void;
   onBuyHelperBulk: (helperId: string, count: number, totalCost: number) => void;
   onBuyOrEquipPokeball: (ball: PokeballTier) => void;
   onBuyUpgrade: (upgradeId: string) => void;
@@ -36,6 +38,7 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
   state,
   combat,
   onTrainPartnerBulk,
+  onUpgradeAutoClicker,
   onBuyHelperBulk,
   onBuyOrEquipPokeball,
   onBuyUpgrade,
@@ -170,6 +173,49 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
                   <span className="font-pixel">₽ {formatNumber(trainBulk.totalCost)}</span>
                 </button>
               </div>
+
+              {/* Unlockable & Upgradeable Team Auto-Clicker */}
+              {(() => {
+                const autoLvl = state.autoClickerLevel || 0;
+                const autoCost = getAutoClickerUpgradeCost(autoLvl, combat.shopDiscount);
+                const bonusPct = autoLvl > 1 ? (autoLvl - 1) * 35 : 0;
+                return (
+                  <div className="nb-card-sm shop-item-card">
+                    <div className="shop-item-top">
+                      <ItemSprite
+                        itemSlug="exp-share"
+                        fallbackEmoji="⚡"
+                        alt="Auto-Ataque"
+                        size={42}
+                      />
+                      <div className="shop-item-info">
+                        <div className="shop-item-title-row">
+                          <strong>Auto-Ataque do Time</strong>
+                          <span className="font-mono level-tag">
+                            {autoLvl === 0 ? '🔒 Bloqueado' : `Nv.${autoLvl}`}
+                          </span>
+                        </div>
+                        <p className="shop-item-desc">
+                          {autoLvl === 0
+                            ? 'Libera o ataque automático dos Pokémon do seu Time Ativo e Aliados!'
+                            : `Seu time ataca sozinho! Bônus atual de cadência: +${bonusPct}% DPS.`}
+                        </p>
+                        <p className="font-pixel shop-item-stat">
+                          {autoLvl === 0 ? '0/s (Apenas Clique Manual)' : `${formatNumber(combat.totalDps)}/s`}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      className={`nb-btn shop-buy-btn ${autoLvl === 0 ? 'nb-btn-accent' : 'nb-btn-primary'}`}
+                      disabled={state.money < autoCost}
+                      onClick={onUpgradeAutoClicker}
+                    >
+                      <span>{autoLvl === 0 ? '⚡ Desbloquear Auto-Ataque' : 'Upar Auto-Ataque (+35%)'}</span>
+                      <span className="font-pixel">₽ {formatNumber(autoCost)}</span>
+                    </button>
+                  </div>
+                );
+              })()}
 
               <div className="nb-card-sm info-tip-card">
                 <strong>Dica Cookie Clicker:</strong>

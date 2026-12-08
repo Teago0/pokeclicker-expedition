@@ -45,8 +45,10 @@ import {
   createInitialState,
   evaluateAchievements,
   formatNumber,
+  getAutoClickerUpgradeCost,
   getBallContextBonus,
   getSquadMemberPower,
+  getSquadSlotUnlockCost,
   getSquadUpgradeCost,
   getSquadXpForNextLevel,
   loadGameState,
@@ -77,6 +79,7 @@ import { MapModal } from './components/MapModal';
 import { SettingsModal } from './components/SettingsModal';
 import { AchievementsModal } from './components/AchievementsModal';
 import { WelcomeModal } from './components/WelcomeModal';
+import { TourOverlay } from './components/TourOverlay';
 import type { PokeballVariant } from './components/PokeballIcon';
 
 type MobileTab = 'team' | 'arena' | 'mart';
@@ -187,19 +190,24 @@ export function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showWelcome, setShowWelcome] = useState<boolean>(() => {
     try {
-      return !localStorage.getItem('pokeclicker_kanto_welcome_v1');
+      return !localStorage.getItem('pokeclicker_kanto_welcome_v2');
     } catch {
       return true;
     }
   });
+  const [showTour, setShowTour] = useState(false);
   const [mobileTab, setMobileTab] = useState<MobileTab>('arena');
 
   const handleCloseWelcome = () => {
+    const firstTime = !localStorage.getItem('pokeclicker_kanto_welcome_v2');
     setShowWelcome(false);
     try {
-      localStorage.setItem('pokeclicker_kanto_welcome_v1', '1');
+      localStorage.setItem('pokeclicker_kanto_welcome_v2', '1');
     } catch {
       // ignore storage errors
+    }
+    if (firstTime) {
+      setShowTour(true);
     }
   };
 
@@ -554,6 +562,9 @@ export function App() {
             if (!nextEvolvedIds.includes(evo.toId)) nextEvolvedIds.push(evo.toId);
             nextCaptured[evo.toId] = (nextCaptured[evo.toId] || 0) + 1;
             prev.seenSpecies[evo.toId] = 1;
+            if (nextActivePartner === pid) {
+              nextActivePartner = evo.toId;
+            }
             if (!evoCeleb) {
               evoCeleb = {
                 fromName: getPokemonById(pid).name,
@@ -1294,12 +1305,82 @@ export function App() {
     const curLvl = state.squadLevels[pokemonId] || 1;
     const cost = getSquadUpgradeCost(curLvl, combat.shopDiscount);
     if (state.money < cost) return;
-    playCoinSound(state.settings.soundEnabled, state.settings.volume);
+    const nextLvl = curLvl + 1;
+    const evo = SQUAD_EVOLUTIONS[pokemonId];
+    const willEvolve = evo && nextLvl >= evo.level && !state.squad.includes(evo.toId);
+
+    if (willEvolve) {
+      playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+      const fromName = getPokemonById(pokemonId).name;
+      const toName = getPokemonById(evo.toId).name;
+      setEvolutionCelebration({ fromName, toName, toId: evo.toId });
+      window.setTimeout(() => setEvolutionCelebration(null), 2800);
+      showToast(`Parabéns! Seu ${fromName} evoluiu para ${toName}!`, true);
+    } else {
+      playCoinSound(state.settings.soundEnabled, state.settings.volume);
+    }
+
+    setState((prev) => {
+      if (!willEvolve) {
+        return {
+          ...prev,
+          money: prev.money - cost,
+          squadLevels: { ...prev.squadLevels, [pokemonId]: nextLvl },
+        };
+      }
+      const nextSquad = prev.squad.map((id) => (id === pokemonId ? evo.toId : id));
+      const nextLevels = { ...prev.squadLevels, [evo.toId]: nextLvl };
+      const nextXp = { ...(prev.squadXp || {}), [evo.toId]: prev.squadXp?.[pokemonId] || 0 };
+      const nextHeld = { ...(prev.equippedHeldItems || {}), [evo.toId]: prev.equippedHeldItems?.[pokemonId] || null };
+      const nextEvolved = prev.evolvedSquadIds.includes(evo.toId)
+        ? prev.evolvedSquadIds
+        : [...prev.evolvedSquadIds, evo.toId];
+      return {
+        ...prev,
+        money: prev.money - cost,
+        squad: nextSquad,
+        squadLevels: nextLevels,
+        squadXp: nextXp,
+        equippedHeldItems: nextHeld,
+        evolvedSquadIds: nextEvolved,
+        activePartnerId: prev.activePartnerId === pokemonId ? evo.toId : prev.activePartnerId,
+        seenSpecies: { ...prev.seenSpecies, [evo.toId]: 1 },
+        capturedSpecies: {
+          ...prev.capturedSpecies,
+          [evo.toId]: (prev.capturedSpecies[evo.toId] || 0) + 1,
+        },
+      };
+    });
+  };
+
+  const handleUpgradeAutoClicker = () => {
+    const curLvl = state.autoClickerLevel || 0;
+    const cost = getAutoClickerUpgradeCost(curLvl, combat.shopDiscount);
+    if (state.money < cost) return;
+    playEventSound(state.settings.soundEnabled, state.settings.volume);
     setState((prev) => ({
       ...prev,
       money: prev.money - cost,
-      squadLevels: { ...prev.squadLevels, [pokemonId]: curLvl + 1 },
+      autoClickerLevel: (prev.autoClickerLevel || 0) + 1,
     }));
+    showToast(
+      curLvl === 0
+        ? '⚡ Auto-Ataque do Time desbloqueado! Seus Pokémon agora atacam sozinhos!'
+        : `⚡ Auto-Ataque aprimorado para Nv.${curLvl + 1}!`,
+      true
+    );
+  };
+
+  const handleUnlockSquadSlot = (nextSlotNumber: number) => {
+    const cost = getSquadSlotUnlockCost(nextSlotNumber);
+    if (!cost || state.money < cost || (state.unlockedSquadSlots || 2) >= nextSlotNumber) return;
+    playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      money: prev.money - cost,
+      unlockedSquadSlots: nextSlotNumber,
+    }));
+    showToast(`🎉 ${nextSlotNumber}º Slot do Time Ativo desbloqueado!`, true);
   };
 
   // Egg & Quest Handlers
@@ -1569,6 +1650,7 @@ export function App() {
             state={state}
             combat={combat}
             onOpenPokedex={() => setShowPokedex(true)}
+            onUnlockSquadSlot={handleUnlockSquadSlot}
             onUpgradeSquadMember={handleUpgradeSquadMember}
             onRemoveFromSquad={handleToggleSquadMember}
             onEquipHeldItem={handleEquipHeldItem}
@@ -1641,6 +1723,7 @@ export function App() {
             state={state}
             combat={combat}
             onTrainPartnerBulk={handleTrainPartnerBulk}
+            onUpgradeAutoClicker={handleUpgradeAutoClicker}
             onBuyHelperBulk={handleBuyHelperBulk}
             onBuyOrEquipPokeball={handleBuyOrEquipPokeball}
             onBuyUpgrade={handleBuyUpgrade}
@@ -1685,6 +1768,10 @@ export function App() {
 
       {showWelcome && state.starter !== null && !offlineReport && (
         <WelcomeModal onClose={handleCloseWelcome} />
+      )}
+
+      {showTour && state.starter !== null && (
+        <TourOverlay onFinish={() => setShowTour(false)} />
       )}
 
       {showPokedex && (

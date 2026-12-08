@@ -317,6 +317,8 @@ export interface GameState {
   starterLevel: number;
   starterXp: number;
   partnerTrainLevel: number;
+  autoClickerLevel: number;
+  unlockedSquadSlots: number;
   money: number;
   questPoints: number;
   masterBallCharges: number;

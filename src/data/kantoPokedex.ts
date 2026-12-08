@@ -322,7 +322,7 @@ export function getStarterEvolutionId(starter: StarterId, level: number): number
 }
 
 export function getXpForNextLevel(level: number): number {
-  return Math.floor(32 * Math.pow(1.18, level - 1));
+  return Math.floor(70 * Math.pow(1.26, Math.max(0, level - 1)));
 }
 
 export interface StoneEvolutionRecipe {

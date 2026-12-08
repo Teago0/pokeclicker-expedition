@@ -5,6 +5,7 @@ import {
   BookOpen,
   Egg,
   FlaskConical,
+  Lock,
   Plus,
   RefreshCw,
   ScrollText,
@@ -34,6 +35,7 @@ import {
   computeSquadSynergies,
   formatNumber,
   getSquadMemberPower,
+  getSquadSlotUnlockCost,
   getSquadUpgradeCost,
   getSquadXpForNextLevel,
 } from '../utils/gameMath';
@@ -48,6 +50,7 @@ interface TeamColumnProps {
   state: GameState;
   combat: ComputedCombatStats;
   onOpenPokedex: () => void;
+  onUnlockSquadSlot: (nextSlotNumber: number) => void;
   onUpgradeSquadMember: (pokemonId: number) => void;
   onRemoveFromSquad: (pokemonId: number) => void;
   onEquipHeldItem: (pokemonId: number, itemId: HeldItemId | null) => void;
@@ -64,6 +67,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
   state,
   combat,
   onOpenPokedex,
+  onUnlockSquadSlot,
   onUpgradeSquadMember,
   onRemoveFromSquad,
   onEquipHeldItem,
@@ -467,6 +471,35 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
                   </div>
                 );
               })}
+
+              {/* Locked Squad Slots (Unlockable with Pokédollars: 3rd=100K, 4th=1M, 5th=50M, 6th=1B) */}
+              {Array.from({ length: Math.max(0, 6 - (state.unlockedSquadSlots || 2)) }).map((_, i) => {
+                const slotNum = (state.unlockedSquadSlots || 2) + i + 1;
+                const slotCost = getSquadSlotUnlockCost(slotNum);
+                const isNext = i === 0;
+                if (!slotCost) return null;
+                return (
+                  <button
+                    key={`locked-slot-${slotNum}`}
+                    type="button"
+                    disabled={!isNext || state.money < slotCost}
+                    className={`party-strip-locked ${isNext && state.money >= slotCost ? 'can-afford' : ''}`}
+                    onClick={() => isNext && onUnlockSquadSlot(slotNum)}
+                    title={
+                      isNext
+                        ? `Desbloquear ${slotNum}º Slot do Time por ₽${formatNumber(slotCost)}`
+                        : `Desbloqueie o Slot ${slotNum - 1} primeiro`
+                    }
+                  >
+                    <Lock className="icon-xs" />
+                    <span>
+                      {isNext
+                        ? `Desbloquear ${slotNum}º Slot — ₽ ${formatNumber(slotCost)}`
+                        : `Slot ${slotNum} Bloqueado (₽ ${formatNumber(slotCost)})`}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {/* Inline Held Item Picker */}
@@ -590,6 +623,20 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
 
         {tab === 'daycare' && (
           <div className="team-subsection">
+            {state.badges.length < 3 && state.totalRebirths < 1 ? (
+              <div className="nb-card-sm feature-lock-card">
+                <Lock className="icon-sm" style={{ color: '#FACC15' }} />
+                <strong>Incubadora Bloqueada</strong>
+                <p>
+                  Vença a <strong>3ª Insígnia (Lt. Surge)</strong> ou faça{' '}
+                  <strong>1 Rebirth</strong> em Talentos para liberar a Incubadora de Ovos!
+                </p>
+                <span className="font-mono level-tag">
+                  Insígnias: {state.badges.length}/3
+                </span>
+              </div>
+            ) : (
+            <>
             <div className="subsection-header">
               <h3 className="subsection-title">
                 Incubadora ({state.incubatingEggs.length}/{state.eggSlots})
@@ -678,6 +725,8 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
                 );
               })}
             </div>
+            </>
+            )}
           </div>
         )}
 
@@ -768,9 +817,23 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
           </div>
         )}
 
-        {/* 4th Tab: Laboratório de Pesquisa (Prof. Carvalho) */}
+        {/* 4th Tab: Laboratório de Pesquisa (Locked until 1 Rebirth) */}
         {tab === 'research' && (
           <div className="team-subsection">
+            {state.totalRebirths < 1 ? (
+              <div className="nb-card-sm feature-lock-card">
+                <Lock className="icon-sm" style={{ color: '#A855F7' }} />
+                <strong>Laboratório Bloqueado</strong>
+                <p>
+                  Faça seu <strong>1º Rebirth</strong> no botão <strong>Talentos</strong> para
+                  desbloquear as pesquisas permanentes do Prof. Carvalho!
+                </p>
+                <span className="font-mono level-tag">
+                  Rebirths: {state.totalRebirths}/1
+                </span>
+              </div>
+            ) : (
+            <>
             <div className="subsection-header">
               <h3 className="subsection-title">🔬 Lab do Prof. Carvalho</h3>
             </div>
@@ -828,6 +891,8 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
                 );
               })}
             </div>
+            </>
+            )}
           </div>
         )}
       </div>

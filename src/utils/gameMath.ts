@@ -21,15 +21,17 @@ import type {
   TeamHelper,
 } from '../types/game';
 
-export const SAVE_KEY = 'pokeclicker_kanto_save_v4';
+export const SAVE_KEY = 'pokeclicker_kanto_save_v5';
 
 export function createInitialState(): GameState {
   return {
     starter: null,
     activePartnerId: null,
-    starterLevel: 5,
+    starterLevel: 1,
     starterXp: 0,
     partnerTrainLevel: 1,
+    autoClickerLevel: 0,
+    unlockedSquadSlots: 2,
     money: 0,
     questPoints: 0,
     masterBallCharges: 0,
@@ -88,8 +90,24 @@ export function createInitialState(): GameState {
 }
 
 export function getPartnerTrainCost(trainLevel: number, discount = 0): number {
-  const raw = 15 * Math.pow(1.25, trainLevel - 1);
+  const raw = 25 * Math.pow(1.32, Math.max(0, trainLevel - 1));
   return Math.max(1, Math.floor(raw * (1 - discount)));
+}
+
+export function getAutoClickerUpgradeCost(level: number, discount = 0): number {
+  const raw = level <= 0 ? 500 : 500 * Math.pow(2.35, level);
+  return Math.max(1, Math.floor(raw * (1 - discount)));
+}
+
+export const SQUAD_SLOT_COSTS: Record<number, number> = {
+  3: 100_000,
+  4: 1_000_000,
+  5: 50_000_000,
+  6: 1_000_000_000,
+};
+
+export function getSquadSlotUnlockCost(nextSlotNumber: number): number | null {
+  return SQUAD_SLOT_COSTS[nextSlotNumber] ?? null;
 }
 
 export function getHelperCost(
@@ -273,11 +291,13 @@ export function getSquadMemberPower(
 }
 
 export function getSquadXpForNextLevel(level: number): number {
-  return Math.floor(20 * Math.pow(1.18, Math.max(0, level - 1)));
+  return Math.floor(65 * Math.pow(1.25, Math.max(0, level - 1)));
 }
 
 export function getMaxSquadSlots(state: GameState): number {
-  return (state.skillTree['e-3'] || 0) > 0 ? 7 : 6;
+  const baseSlots = Math.max(2, Math.min(6, state.unlockedSquadSlots || 2));
+  const rebirthBonus = (state.skillTree['e-3'] || 0) > 0 ? 1 : 0;
+  return Math.min(7, baseSlots + rebirthBonus);
 }
 
 export function getSquadUpgradeCost(level: number, discount = 0): number {
@@ -483,12 +503,8 @@ export function computeCombatStats(
     squadBreakdownRaw.push({ id: pid, name: getPokemonById(pid).name, rawDps: pwr });
   }
 
-  let capturedPassiveDps = 0;
-  for (const count of Object.values(state.capturedSpecies)) {
-    if (count > 0) {
-      capturedPassiveDps += 2 + Math.min(count - 1, 20) * 0.4;
-    }
-  }
+  const autoUnlocked = (state.autoClickerLevel || 0) > 0;
+  const autoMult = autoUnlocked ? 1 + ((state.autoClickerLevel || 1) - 1) * 0.35 : 0;
 
   const globalDpsFactor =
     badgeMultiplier *
@@ -500,21 +516,25 @@ export function computeCombatStats(
     attackSpeedMult *
     buffDamageMult;
 
-  const totalDps = Math.round((helperDps + squadDps + capturedPassiveDps) * globalDpsFactor);
+  const totalDps = autoUnlocked
+    ? Math.round((helperDps + squadDps) * globalDpsFactor * autoMult)
+    : 0;
   const squadBreakdown = squadBreakdownRaw.map((item) => ({
     id: item.id,
     name: item.name,
-    dps: Math.round(item.rawDps * globalDpsFactor),
+    dps: autoUnlocked ? Math.round(item.rawDps * globalDpsFactor * autoMult) : 0,
   }));
 
   const baseClick =
-    4 +
-    (state.partnerTrainLevel - 1) * 5 +
-    Math.floor(Math.pow(state.partnerTrainLevel, 1.32)) +
-    Math.floor(state.starterLevel * 1.1);
+    3 +
+    (state.partnerTrainLevel - 1) * 3 +
+    Math.floor(Math.pow(state.partnerTrainLevel, 1.24)) +
+    Math.floor(state.starterLevel * 0.8);
+
+  const squadManualAssist = !autoUnlocked ? Math.round(squadDps * 0.15) : 0;
 
   const rawClick = Math.round(
-    baseClick *
+    (baseClick + squadManualAssist) *
       evolutionMultiplier *
       badgeMultiplier *
       shinyMultiplier *
@@ -537,7 +557,7 @@ export function computeCombatStats(
     : 0;
 
   return {
-    maxSquadSlots: hasMestreEstrategista ? 7 : 6,
+    maxSquadSlots: getMaxSquadSlots(state),
     passiveMoneyPerSec,
     comboChargeMult: hasGolpeDevastador ? 2 : 1,
     squadBreakdown,
@@ -558,7 +578,7 @@ export function computeCombatStats(
     evolutionMultiplier,
     catchBonus,
     autoClicksPerSec,
-    capturedPassiveDps,
+    capturedPassiveDps: 0,
   };
 }
 
