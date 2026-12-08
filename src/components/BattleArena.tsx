@@ -575,8 +575,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 type="button"
                 onClick={onAttackClick}
                 className={`enemy-click-target gba-enemy-slot ${
-                  isHit ? 'animate-enemy-hit' : ''
-                } ${isShiny ? 'shiny-aura' : ''}`}
+                  isShiny ? 'shiny-aura' : ''
+                }`}
                 aria-label={`Atacar ${enemyInfo.name}`}
               >
                 <div className={`${platformClass} platform-sm`} />
@@ -587,7 +587,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   shiny={isShiny}
                   animated={true}
                   size={96}
-                  className="enemy-sprite"
+                  className={`enemy-sprite ${isHit ? 'animate-enemy-hit' : ''}`}
                 />
               </button>
             )}
