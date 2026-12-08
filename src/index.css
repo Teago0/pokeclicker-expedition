@@ -4590,3 +4590,106 @@ header .nb-card-sm {
 .header-inner-slim .header-icon-btn {
   padding: 5px 7px !important;
 }
+
+
+/* =========================================================
+   V16: WELCOME & HOW-TO-PLAY MODAL
+   ========================================================= */
+.welcome-modal-box {
+  max-width: 580px;
+  width: 94vw;
+  border-top: 3px solid #facc15 !important;
+}
+
+.welcome-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.welcome-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.welcome-hero-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.14), rgba(59, 130, 246, 0.12));
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  margin-bottom: 12px;
+}
+
+.welcome-intro-text {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: #e2e8f0;
+}
+
+.welcome-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 600px) {
+  .welcome-guide-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.welcome-guide-card {
+  padding: 9px 10px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.welcome-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: #f8fafc;
+  margin-bottom: 4px;
+}
+
+.welcome-guide-card p {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.38;
+  color: #cbd5e1;
+}
+
+.welcome-guide-card code {
+  background: rgba(250, 204, 21, 0.16);
+  color: #fde047;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 0.68rem;
+}
+
+.welcome-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.welcome-tip {
+  font-size: 0.68rem;
+  color: #94a3b8;
+}
+
+.welcome-start-btn {
+  padding: 8px 18px !important;
+  font-size: 0.84rem !important;
+}

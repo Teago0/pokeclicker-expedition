@@ -76,6 +76,7 @@ import { LuckyWheelModal, type WheelReward } from './components/LuckyWheelModal'
 import { MapModal } from './components/MapModal';
 import { SettingsModal } from './components/SettingsModal';
 import { AchievementsModal } from './components/AchievementsModal';
+import { WelcomeModal } from './components/WelcomeModal';
 import type { PokeballVariant } from './components/PokeballIcon';
 
 type MobileTab = 'team' | 'arena' | 'mart';
@@ -184,7 +185,23 @@ export function App() {
   const [showSkillTree, setShowSkillTree] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showWelcome, setShowWelcome] = useState<boolean>(() => {
+    try {
+      return !localStorage.getItem('pokeclicker_kanto_welcome_v1');
+    } catch {
+      return true;
+    }
+  });
   const [mobileTab, setMobileTab] = useState<MobileTab>('arena');
+
+  const handleCloseWelcome = () => {
+    setShowWelcome(false);
+    try {
+      localStorage.setItem('pokeclicker_kanto_welcome_v1', '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const fxIdRef = useRef(1);
   const hitTimeoutRef = useRef<number | null>(null);
@@ -1047,6 +1064,7 @@ export function App() {
         showSkillTree ||
         showAchievements ||
         showSettings ||
+        showWelcome ||
         pendingGymIndex !== null
       ) {
         return;
@@ -1542,6 +1560,7 @@ export function App() {
         onOpenSkillTree={() => setShowSkillTree(true)}
         onOpenAchievements={() => setShowAchievements(true)}
         onOpenSettings={() => setShowSettings(true)}
+        onOpenWelcome={() => setShowWelcome(true)}
       />
 
       <main className="main-grid">
@@ -1662,6 +1681,10 @@ export function App() {
           report={offlineReport}
           onClose={() => setOfflineReport(null)}
         />
+      )}
+
+      {showWelcome && state.starter !== null && !offlineReport && (
+        <WelcomeModal onClose={handleCloseWelcome} />
       )}
 
       {showPokedex && (

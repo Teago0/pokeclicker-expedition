@@ -3,6 +3,7 @@ import {
   Award,
   BookOpen,
   Crown,
+  HelpCircle,
   MousePointerClick,
   Settings,
   Volume2,
@@ -29,6 +30,7 @@ interface HeaderBarProps {
   onOpenSkillTree: () => void;
   onOpenAchievements: () => void;
   onOpenSettings: () => void;
+  onOpenWelcome: () => void;
 }
 
 export const HeaderBar: React.FC<HeaderBarProps> = ({
@@ -48,6 +50,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onOpenSkillTree,
   onOpenAchievements,
   onOpenSettings,
+  onOpenWelcome,
 }) => {
   return (
     <header className="app-header">
@@ -175,6 +178,15 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               title="Configurações e Tema"
             >
               <Settings className="icon-xs" />
+            </button>
+
+            <button
+              onClick={onOpenWelcome}
+              className="nb-btn header-action-btn header-icon-btn"
+              title="Boas-vindas & Como Jogar"
+              aria-label="Como Jogar"
+            >
+              <HelpCircle className="icon-xs" />
             </button>
           </div>
         </div>
