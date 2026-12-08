@@ -97,21 +97,33 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({
       ctx.fillRect(x + 6, y + 2, 8, 5);
     };
 
-    const drawPlatform = (outer: string, mid: string, inner: string) => {
-      const cx = 140;
-      const cy = 126;
+    const drawPlatform = (
+      cx: number,
+      cy: number,
+      rx: number,
+      ry: number,
+      outer: string,
+      mid: string,
+      inner: string
+    ) => {
       ctx.fillStyle = outer;
       ctx.beginPath();
-      ctx.ellipse(cx, cy + 2, 62, 16, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy + 2, rx + 2, ry + 1, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = mid;
       ctx.beginPath();
-      ctx.ellipse(cx, cy, 60, 14, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = inner;
       ctx.beginPath();
-      ctx.ellipse(cx, cy - 1, 50, 10, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy - 1, Math.round(rx * 0.82), Math.round(ry * 0.7), 0, 0, Math.PI * 2);
       ctx.fill();
+    };
+
+    const drawDualPlatforms = (outer: string, mid: string, inner: string) => {
+      // Player Platform (bottom-left) + Enemy Platform (center-right)
+      drawPlatform(62, 138, 44, 10, outer, mid, inner);
+      drawPlatform(168, 114, 58, 14, outer, mid, inner);
     };
 
     const render = (now: number) => {
@@ -185,7 +197,7 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({
           }
         }
 
-        drawPlatform('#2E6B22', '#4EA336', '#98E874');
+        drawDualPlatforms('#2E6B22', '#4EA336', '#98E874');
       } else if (theme === 'forest') {
         ctx.fillStyle = '#143628';
         ctx.fillRect(0, 0, W, 96);
@@ -217,7 +229,7 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({
         ctx.fillStyle = '#40916C';
         ctx.fillRect(0, 105, W, 55);
 
-        drawPlatform('#1B4332', '#2D6A4F', '#74C69D');
+        drawDualPlatforms('#1B4332', '#2D6A4F', '#74C69D');
       } else if (theme === 'cave') {
         ctx.fillStyle = '#1F1B24';
         ctx.fillRect(0, 0, W, 94);
@@ -244,7 +256,7 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({
         ctx.fillStyle = '#4E4459';
         ctx.fillRect(0, 103, W, 57);
 
-        drawPlatform('#241E2B', '#3E3547', '#7A6D87');
+        drawDualPlatforms('#241E2B', '#3E3547', '#7A6D87');
       } else if (theme === 'water') {
         ctx.fillStyle =
           resolvedTime === 'night'
@@ -268,18 +280,21 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({
         }
 
         ctx.fillStyle = '#0284C7';
-        ctx.fillRect(0, 72, W, 8);
+        ctx.fillRect(0, 72, W, 6);
         ctx.fillStyle = '#0EA5E9';
-        ctx.fillRect(0, 80, W, 80);
+        ctx.fillRect(0, 78, W, 38);
+        ctx.fillStyle = '#0369A1';
+        ctx.fillRect(0, 116, W, 44);
 
-        ctx.fillStyle = '#BAE6FD';
-        for (let wy = 88; wy < H; wy += 14) {
-          for (let wx = (wy % 28) + ((tick * 1) % 32) - 32; wx < W; wx += 46) {
-            ctx.fillRect(Math.floor(wx), wy, 13, 2);
+        // Subtle shimmering water highlights
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
+        for (let wy = 88; wy < H; wy += 18) {
+          for (let wx = (wy % 36) + ((tick * 1) % 36) - 36; wx < W; wx += 56) {
+            ctx.fillRect(Math.floor(wx), wy, 10, 1);
           }
         }
 
-        drawPlatform('#075985', '#0284C7', '#7DD3FC');
+        drawDualPlatforms('#075985', '#0284C7', '#7DD3FC');
       } else {
         // Gym or Elite Four with Leader-specific interiors
         const isE4 = theme === 'elite-four';
@@ -352,7 +367,7 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({
           }
         }
 
-        drawPlatform(
+        drawDualPlatforms(
           isE4 ? '#1E1B4B' : '#0F172A',
           isE4 ? '#4F46E5' : '#64748B',
           isE4 ? '#818CF8' : '#CBD5E1'

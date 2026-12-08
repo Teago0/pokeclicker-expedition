@@ -70,6 +70,8 @@ import { OfflineModal, StarterModal } from './components/Modals';
 import { PokedexModal } from './components/PokedexModal';
 import { SkillTreeModal } from './components/SkillTreeModal';
 import { BattleTowerModal } from './components/BattleTowerModal';
+import { LuckyWheelModal, type WheelReward } from './components/LuckyWheelModal';
+import { MapModal } from './components/MapModal';
 import { SettingsModal } from './components/SettingsModal';
 import { AchievementsModal } from './components/AchievementsModal';
 import type { PokeballVariant } from './components/PokeballIcon';
@@ -168,6 +170,9 @@ export function App() {
   // Modals
   const [offlineReport, setOfflineReport] = useState<OfflineReport | null>(null);
   const [showPokedex, setShowPokedex] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [showWheel, setShowWheel] = useState(false);
+  const [freeSpinReadyAt, setFreeSpinReadyAt] = useState<number>(() => Date.now());
   const [showTower, setShowTower] = useState(false);
   const [showSkillTree, setShowSkillTree] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
@@ -947,6 +952,8 @@ export function App() {
       if (!stateRef.current.starter) return;
       if (
         showPokedex ||
+        showMap ||
+        showWheel ||
         showTower ||
         showSkillTree ||
         showAchievements ||
@@ -977,6 +984,8 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     showPokedex,
+    showMap,
+    showWheel,
     showTower,
     showSkillTree,
     showAchievements,
@@ -987,6 +996,70 @@ export function App() {
   ]);
 
   // Squad Handlers
+  const handleWheelResult = (reward: WheelReward, usedQp: boolean) => {
+    const now = Date.now();
+    if (!usedQp) {
+      setFreeSpinReadyAt(now + 120000);
+    } else {
+      setState((prev) => ({ ...prev, questPoints: Math.max(0, prev.questPoints - 20) }));
+    }
+
+    if (reward.type === 'frenzy') {
+      playEventSound(state.settings.soundEnabled, state.settings.volume);
+      setActiveBuffs((prev) => [
+        ...prev,
+        {
+          id: `wheel-${now}`,
+          label: '🔥 Roleta 3x Dano',
+          type: 'frenzy',
+          multiplier: 3,
+          expiresAt: now + 30000,
+        },
+      ]);
+    } else if (reward.type === 'money') {
+      playCoinSound(state.settings.soundEnabled, state.settings.volume);
+      const gain = Math.max(250, Math.round(combat.totalDps * 120));
+      setState((prev) => ({
+        ...prev,
+        money: prev.money + gain,
+        stats: {
+          ...prev.stats,
+          totalMoneyEarned: prev.stats.totalMoneyEarned + gain,
+          runMoneyEarned: prev.stats.runMoneyEarned + gain,
+        },
+      }));
+    } else if (reward.type === 'qp') {
+      playCoinSound(state.settings.soundEnabled, state.settings.volume);
+      setState((prev) => ({ ...prev, questPoints: prev.questPoints + 20 }));
+    } else if (reward.type === 'egg') {
+      playCatchSound(state.settings.soundEnabled, state.settings.volume);
+      setState((prev) => ({
+        ...prev,
+        incubatingEggs:
+          prev.incubatingEggs.length < prev.eggSlots
+            ? [...prev.incubatingEggs, createEgg('raro')]
+            : prev.incubatingEggs,
+        questPoints:
+          prev.incubatingEggs.length >= prev.eggSlots
+            ? prev.questPoints + 30
+            : prev.questPoints,
+      }));
+    } else if (reward.type === 'shiny_boost') {
+      playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+      setActiveBuffs((prev) => [
+        ...prev,
+        {
+          id: `wheel-shiny-${now}`,
+          label: '✨ Sorte Roleta',
+          type: 'crit',
+          multiplier: 1,
+          expiresAt: now + 45000,
+        },
+      ]);
+    }
+    showToast(`Roleta: ${reward.label}!`, true);
+  };
+
   const handleEquipBestSquad = () => {
     const caughtIds = Object.keys(state.capturedSpecies)
       .map(Number)
@@ -1334,11 +1407,13 @@ export function App() {
         pokedexCount={uniqueDexCount}
         masterPoints={state.masterPoints}
         towerUnlocked={state.badges.includes('cerulean-gym')}
+        freeSpinReady={Date.now() >= freeSpinReadyAt}
         soundEnabled={state.settings.soundEnabled}
         onToggleSound={() =>
           handleUpdateSettings({ soundEnabled: !state.settings.soundEnabled })
         }
         onOpenPokedex={() => setShowPokedex(true)}
+        onOpenWheel={() => setShowWheel(true)}
         onOpenTower={() => setShowTower(true)}
         onOpenSkillTree={() => setShowSkillTree(true)}
         onOpenAchievements={() => setShowAchievements(true)}
@@ -1374,7 +1449,7 @@ export function App() {
             isShiny={isShiny}
             isHit={isHit}
             screenShake={screenShake}
-            partnerType={partnerInfo.types[0]}
+            partnerId={partnerId}
             partnerTypes={partnerInfo.types}
             isSuperEffective={isSuperEffective}
             comboMult={comboMult}
@@ -1399,6 +1474,7 @@ export function App() {
             dpsPulseTick={dpsPulseTick}
             onAttackClick={handleAttackClick}
             onSelectRoute={handleSelectRoute}
+            onOpenMap={() => setShowMap(true)}
             onStartGymBattle={handleStartGymBattle}
             onCancelGymPreBattle={() => setPendingGymIndex(null)}
             onToggleAutoAdvance={() =>
@@ -1471,6 +1547,26 @@ export function App() {
           }}
           onToggleSquadMember={handleToggleSquadMember}
           onEquipBestSquad={handleEquipBestSquad}
+        />
+      )}
+
+      {showMap && (
+        <MapModal
+          currentRouteIndex={state.currentRouteIndex}
+          unlockedRouteIndex={state.unlockedRouteIndex}
+          badges={state.badges}
+          capturedSpecies={state.capturedSpecies}
+          onSelectRoute={handleSelectRoute}
+          onClose={() => setShowMap(false)}
+        />
+      )}
+
+      {showWheel && (
+        <LuckyWheelModal
+          state={state}
+          freeSpinReadyAt={freeSpinReadyAt}
+          onSpinResult={handleWheelResult}
+          onClose={() => setShowWheel(false)}
         />
       )}
 

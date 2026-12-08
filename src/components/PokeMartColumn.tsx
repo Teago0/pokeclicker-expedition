@@ -42,6 +42,7 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
 }) => {
   const [tab, setTab] = useState<ShopTab>('train');
   const [buyMode, setBuyMode] = useState<BuyAmountMode>(1);
+  const [showPurchased, setShowPurchased] = useState(false);
 
   const computeTrainBulk = () => {
     if (buyMode === 'MAX') {
@@ -336,7 +337,9 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
 
           {tab === 'upgrades' && (
             <div className="shop-section">
-              {SPECIAL_UPGRADES.map((upg) => {
+              {SPECIAL_UPGRADES.filter(
+                (upg) => showPurchased || !state.purchasedUpgrades.includes(upg.id)
+              ).map((upg) => {
                 const purchased = state.purchasedUpgrades.includes(upg.id);
                 const unlocked = !upg.minRouteOrder || unlockedOrder >= upg.minRouteOrder;
                 return (
@@ -392,6 +395,19 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
                   </div>
                 );
               })}
+
+              {state.purchasedUpgrades.length > 0 && (
+                <button
+                  type="button"
+                  className="nb-btn btn-mini"
+                  style={{ width: '100%', padding: '7px' }}
+                  onClick={() => setShowPurchased((v) => !v)}
+                >
+                  {showPurchased
+                    ? 'Ocultar Melhorias Compradas'
+                    : `Ver Melhorias Compradas (${state.purchasedUpgrades.length})`}
+                </button>
+              )}
             </div>
           )}
         </div>

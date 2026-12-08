@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Coins,
   Flame,
+  Map,
   Sparkles,
   Swords,
   Target,
@@ -28,7 +29,6 @@ import type {
 } from '../types/game';
 import { type ComputedCombatStats, formatNumber } from '../utils/gameMath';
 import { BattleCanvas } from './BattleCanvas';
-import { KantoMinimap } from './KantoMinimap';
 import { PokeballIcon, type PokeballVariant } from './PokeballIcon';
 import { PokemonSprite } from './PokemonSprite';
 
@@ -54,7 +54,7 @@ interface BattleArenaProps {
   isShiny: boolean;
   isHit: boolean;
   screenShake: boolean;
-  partnerType: PokemonType;
+  partnerId: number;
   partnerTypes: PokemonType[];
   isSuperEffective: boolean;
   comboMult: number;
@@ -77,6 +77,7 @@ interface BattleArenaProps {
   dpsPulseTick: number;
   onAttackClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onSelectRoute: (index: number) => void;
+  onOpenMap: () => void;
   onStartGymBattle: () => void;
   onCancelGymPreBattle: () => void;
   onToggleAutoAdvance: () => void;
@@ -95,7 +96,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   isShiny,
   isHit,
   screenShake,
-  partnerType,
+  partnerId,
   partnerTypes,
   isSuperEffective,
   comboMult,
@@ -118,6 +119,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   dpsPulseTick,
   onAttackClick,
   onSelectRoute,
+  onOpenMap,
   onStartGymBattle,
   onCancelGymPreBattle,
   onToggleAutoAdvance,
@@ -127,6 +129,8 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   onTriggerPayDay,
 }) => {
   const enemyInfo = getPokemonById(spawnEntry.pokemonId);
+  const partnerInfo = getPokemonById(partnerId);
+  const partnerShiny = (state.shinySpecies[partnerId] || 0) > 0;
   const alreadyCaught = (state.capturedSpecies[spawnEntry.pokemonId] || 0) > 0;
   const hpPercent = Math.max(0, Math.min(100, (enemyHp / Math.max(1, spawnEntry.hp)) * 100));
   const killsHere = state.routeKills[currentRoute.id] || 0;
@@ -149,30 +153,35 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       (activeSkills.tacticalBallArmed ? 0.4 : 0)
   );
   const liveBuffs = activeBuffs.filter((b) => b.expiresAt > now);
-
   const nextRoute = KANTO_ROUTES[state.currentRouteIndex + 1];
   const nextRouteUnlocked = state.unlockedRouteIndex > state.currentRouteIndex;
 
-  // 10-dot progress visualization
   const dotsTotal = 10;
   const filledDots = Math.min(
     dotsTotal,
     Math.floor((Math.min(killsHere, reqKills) / Math.max(1, reqKills)) * dotsTotal)
   );
 
+  // Single fixed-height status text so the arena never shifts height
+  const statusText = captureBanner
+    ? `${captureBanner.isShiny ? '✨ SHINY! ' : '● '}${captureBanner.text}`
+    : combatLogs[0]
+    ? combatLogs[0].text
+    : 'Clique no oponente ou pressione Espaço para atacar!';
+
   return (
     <section
-      className="panel-column arena-column"
+      className="panel-column arena-column-locked"
       style={{ '--route-accent': currentRoute.accentColor } as React.CSSProperties}
     >
-      {/* Route Navigation Card */}
-      <div className="nb-card panel-card route-nav-card">
+      {/* Compact Route Bar (no vertical bloat) */}
+      <div className="nb-card panel-card route-nav-compact">
         <div className="route-nav-top">
           <button
             className="nb-btn btn-icon-sm"
             disabled={state.currentRouteIndex <= 0}
             onClick={() => onSelectRoute(state.currentRouteIndex - 1)}
-            title="Área Anterior"
+            title="Área Anterior (←)"
           >
             <ChevronLeft className="icon-sm" />
           </button>
@@ -190,127 +199,119 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 </span>
               )}
             </div>
-            <p className="route-subtitle">{currentRoute.subtitle}</p>
           </div>
 
-          <button
-            className={`nb-btn btn-icon-sm ${nextRouteUnlocked ? 'challenge-pulse nb-btn-primary' : ''}`}
-            disabled={
-              state.currentRouteIndex >= KANTO_ROUTES.length - 1 ||
-              state.currentRouteIndex >= state.unlockedRouteIndex
-            }
-            onClick={() => onSelectRoute(state.currentRouteIndex + 1)}
-            title={
-              nextRouteUnlocked
-                ? 'Próximo Desafio Disponível! Clique para avançar'
-                : 'Próxima Área'
-            }
-          >
-            <ChevronRight className="icon-sm" />
-          </button>
-        </div>
-
-        {nextRouteUnlocked && !currentRoute.isGym && (
-          <div className="next-challenge-banner font-display">
-            <span>✨ Próximo Desafio Disponível!</span>
+          <div style={{ display: 'flex', gap: 6 }}>
             <button
               type="button"
-              className="nb-btn nb-btn-primary btn-mini"
-              onClick={() => onSelectRoute(state.currentRouteIndex + 1)}
+              className={`nb-btn btn-mini ${nextRouteUnlocked ? 'challenge-pulse' : ''}`}
+              onClick={onOpenMap}
+              title="Abrir Mapa de Kanto"
             >
-              Avançar →
+              <Map className="icon-xs" />
+              <span>Mapa</span>
+            </button>
+            <button
+              className={`nb-btn btn-icon-sm ${
+                nextRouteUnlocked ? 'challenge-pulse nb-btn-primary' : ''
+              }`}
+              disabled={
+                state.currentRouteIndex >= KANTO_ROUTES.length - 1 ||
+                state.currentRouteIndex >= state.unlockedRouteIndex
+              }
+              onClick={() => onSelectRoute(state.currentRouteIndex + 1)}
+              title="Próxima Área (→)"
+            >
+              <ChevronRight className="icon-sm" />
             </button>
           </div>
-        )}
+        </div>
 
-        {/* Illustrated Kanto Minimap */}
-        <KantoMinimap
-          currentRouteIndex={state.currentRouteIndex}
-          unlockedRouteIndex={state.unlockedRouteIndex}
-          badges={state.badges}
-          capturedSpecies={state.capturedSpecies}
-          onSelectRoute={onSelectRoute}
-        />
-
-        {/* 10-Dot Route Progression + Farm Mode Toggle + Gym Challenge CTA */}
-        {!currentRoute.isGym && state.currentRouteIndex < KANTO_ROUTES.length - 1 && (
-          <div className="route-dots-row">
-            <div className="route-dots-track" title={`${killsHere}/${reqKills} derrotas`}>
+        {/* Always-present fixed-height progress & mode row */}
+        <div className="route-dots-row">
+          {!currentRoute.isGym && state.currentRouteIndex < KANTO_ROUTES.length - 1 ? (
+            <div className="route-dots-track">
               {Array.from({ length: dotsTotal }).map((_, i) => (
                 <span
                   key={i}
                   className={`route-progress-dot ${i < filledDots ? 'filled' : ''}`}
                 />
               ))}
-              <span className="font-mono route-dots-count">
+              <span className="font-pixel route-dots-count">
                 {Math.min(killsHere, reqKills)}/{reqKills}
               </span>
             </div>
+          ) : (
+            <span className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+              {currentRoute.subtitle}
+            </span>
+          )}
 
-            <div className="route-mode-actions">
+          <div className="route-mode-actions">
+            <button
+              type="button"
+              className={`nb-btn btn-mini ${
+                state.settings.autoAdvanceRoute ? 'nb-btn-primary' : ''
+              }`}
+              onClick={onToggleAutoAdvance}
+            >
+              {state.settings.autoAdvanceRoute ? '▶ Auto' : '🌾 Farm'}
+            </button>
+
+            {nextRouteUnlocked && nextRoute && (
               <button
                 type="button"
-                className={`nb-btn btn-mini ${
-                  state.settings.autoAdvanceRoute ? 'nb-btn-primary' : ''
+                className={`nb-btn btn-mini challenge-pulse ${
+                  nextRoute.isGym ? 'nb-btn-red' : 'nb-btn-primary'
                 }`}
-                onClick={onToggleAutoAdvance}
-                title="Alternar entre ficar farmando na rota ou avançar automaticamente"
+                onClick={() => onSelectRoute(state.currentRouteIndex + 1)}
               >
-                {state.settings.autoAdvanceRoute ? '▶ Avançar Auto' : '🌾 Modo Farm'}
+                {nextRoute.isGym
+                  ? `⚔️ ${nextRoute.gymLeader}`
+                  : 'Avançar →'}
               </button>
-
-              {nextRouteUnlocked && nextRoute?.isGym && (
-                <button
-                  type="button"
-                  className="nb-btn nb-btn-red btn-mini challenge-pulse"
-                  onClick={() => onSelectRoute(state.currentRouteIndex + 1)}
-                >
-                  ⚔️ Desafiar {nextRoute.gymLeader}
-                </button>
-              )}
-            </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Main Battle Stage */}
-      <div className={`nb-card battle-stage-card ${screenShake ? 'screen-shake' : ''}`}>
+      {/* Main Battle Stage (flex: 1 fills remaining height cleanly) */}
+      <div className={`nb-card battle-stage-card battle-stage-flex ${screenShake ? 'screen-shake' : ''}`}>
         {currentRoute.isGym && gymTimer !== null && (
           <div className="gym-banner">
             <div className="gym-banner-info">
               <Trophy className="icon-sm" />
               <span className="font-display">
-                {currentRoute.gymLeader} • Pokémon {gymStageIndex + 1}/
-                {currentRoute.spawns.length}
+                {currentRoute.gymLeader} • {gymStageIndex + 1}/{currentRoute.spawns.length}
               </span>
             </div>
-            <div className={`gym-timer font-mono ${gymTimer <= 8 ? 'urgent' : ''}`}>
+            <div className={`gym-timer font-pixel ${gymTimer <= 8 ? 'urgent' : ''}`}>
               <Timer className="icon-xs" />
               <span>{gymTimer.toFixed(1)}s</span>
             </div>
           </div>
         )}
 
-        {liveBuffs.length > 0 && (
-          <div className="active-buffs-strip">
-            {liveBuffs.map((b) => {
-              const secLeft = Math.max(1, Math.ceil((b.expiresAt - now) / 1000));
-              return (
-                <span key={b.id} className="buff-pill font-mono">
-                  <Zap className="icon-xs" /> {b.label} ({secLeft}s)
-                </span>
-              );
-            })}
-          </div>
-        )}
-
-        {/* 280x160 Pixel Art Canvas + GBA Status Box + Capture Wobble */}
-        <div className="arena-viewport">
+        {/* GBA Pixel Art Dual-Platform Arena */}
+        <div className="arena-viewport arena-viewport-flex">
           <BattleCanvas
             theme={currentRoute.theme}
             gymType={currentRoute.gymType}
             timeOfDay={state.settings.timeOfDay || 'auto'}
           />
+
+          {/* Pretty Golden Poké-Orb (Cookie Clicker Golden Cookie style) */}
+          {skyEvent && (
+            <button
+              type="button"
+              onClick={onClickSkyEvent}
+              className="golden-orb-btn"
+              style={{ top: `${skyEvent.yPct}%` }}
+              title="Esfera Dourada de Kanto! Clique rápido para ganhar um bônus!"
+            >
+              <span className="golden-orb-core">✨</span>
+            </button>
+          )}
 
           {evolutionCelebration && (
             <div className="evo-celebration-overlay">
@@ -344,7 +345,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                         size={44}
                       />
                       <span className="font-mono" style={{ fontSize: '0.68rem' }}>
-                        {getPokemonById(sp.pokemonId).name} Nv.{sp.levelLabel}
+                        {getPokemonById(sp.pokemonId).name} Lv.{sp.levelLabel}
                       </span>
                     </div>
                   ))}
@@ -371,58 +372,28 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   </span>
                 </div>
                 <div className="gym-pre-actions">
-                  <button
-                    className="nb-btn"
-                    onClick={onCancelGymPreBattle}
-                  >
+                  <button className="nb-btn" onClick={onCancelGymPreBattle}>
                     Voltar
                   </button>
-                  <button
-                    className="nb-btn nb-btn-red"
-                    onClick={onStartGymBattle}
-                  >
-                    ⚔️ Iniciar Batalha de Ginásio!
+                  <button className="nb-btn nb-btn-red" onClick={onStartGymBattle}>
+                    ⚔️ Iniciar Batalha!
                   </button>
                 </div>
               </div>
             </div>
           )}
 
-          {skyEvent && (
-            <button
-              type="button"
-              onClick={onClickSkyEvent}
-              className="golden-wild-btn"
-              style={{ top: `${skyEvent.yPct}%` }}
-              title="Pokémon Raro Fugitivo! Clique antes que fuja!"
-            >
-              <PokemonSprite
-                pokemonId={skyEvent.kind === 'rocket' ? 52 : 63}
-                name={skyEvent.kind === 'rocket' ? 'Meowth Brilhante' : 'Abra Fugitivo'}
-                shiny={true}
-                size={46}
-              />
-              <span className="sky-event-label font-pixel">
-                {skyEvent.kind === 'rocket' ? 'Meowth!' : 'Abra!'}
-              </span>
-            </button>
-          )}
-
           {gymIntroBanner && (
-            <div className="gym-intro-overlay font-pixel">
-              {gymIntroBanner}
-            </div>
+            <div className="gym-intro-overlay font-pixel">{gymIntroBanner}</div>
           )}
 
           <div className="arena-overlay">
-            {/* Top Row: GBA FireRed Angled Status Plate + Combo Meter */}
+            {/* Top Row: GBA Status Box + Combo/Buffs */}
             <div className="enemy-header">
               <div className="gba-status-box">
                 <div className="gba-status-top">
                   <div className="gba-name-group">
-                    {alreadyCaught && (
-                      <PokeballIcon variant="poke" size={14} />
-                    )}
+                    {alreadyCaught && <PokeballIcon variant="poke" size={14} />}
                     <span className="font-display gba-enemy-name">
                       {enemyInfo.name}
                     </span>
@@ -474,27 +445,20 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 </div>
               </div>
 
-              {/* Right Chips: Combo Meter + Super Effective + Catch Rate */}
               <div className="enemy-right-chips">
                 <div
-                  className={`combo-badge font-mono ${
+                  className={`combo-badge font-pixel ${
                     comboMult >= 3 ? 'blazing' : comboMult > 1 ? 'active' : ''
                   }`}
-                  title="Clique rápido para aumentar o Combo até 5.0x!"
                 >
                   <Flame className="icon-xs" />
                   <span>{comboMult.toFixed(1)}x</span>
                 </div>
-
                 {isSuperEffective && (
-                  <span
-                    className="super-eff-chip font-display"
-                    title={`Parceiro (${partnerType}) tem vantagem!`}
-                  >
+                  <span className="super-eff-chip font-display">
                     ⚡ Super Efetivo
                   </span>
                 )}
-
                 {!currentRoute.isGym && (
                   <span className="catch-rate-chip font-mono">
                     {state.masterBallCharges > 0
@@ -502,6 +466,14 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                       : `${Math.round(effectiveCatchRate * 100)}%`}
                   </span>
                 )}
+                {liveBuffs.map((b) => {
+                  const secLeft = Math.max(1, Math.ceil((b.expiresAt - now) / 1000));
+                  return (
+                    <span key={b.id} className="arena-buff-chip font-mono">
+                      <Zap className="icon-xs" /> {b.label} ({secLeft}s)
+                    </span>
+                  );
+                })}
               </div>
             </div>
 
@@ -517,29 +489,31 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               />
             ))}
 
-            {/* Enemy Sprite OR Capture Wobble Animation */}
+            {/* Partner Standing on GBA Player Platform (bottom-left) */}
+            <div className="gba-player-partner" aria-hidden="true">
+              <PokemonSprite
+                pokemonId={partnerInfo.id}
+                name={partnerInfo.name}
+                shiny={partnerShiny}
+                size={84}
+                className="partner-arena-sprite"
+              />
+            </div>
+
+            {/* Enemy Sprite on GBA Enemy Platform (center-right) */}
             {captureAnim ? (
-              <div className="capture-anim-stage">
-                <div
-                  className={`capture-ball-wobble ${
-                    captureAnim.caught ? 'caught' : 'escaped'
-                  }`}
-                >
-                  <PokeballIcon variant={captureAnim.variant} size={56} />
+              <div className="capture-anim-stage gba-enemy-slot">
+                <div className={`capture-ball-wobble ${captureAnim.caught ? 'caught' : 'escaped'}`}>
+                  <PokeballIcon variant={captureAnim.variant} size={52} />
                 </div>
-                {captureAnim.caught && (
-                  <span className="capture-stars font-display">
-                    ✨ Capturado! +1 {captureAnim.name}
-                  </span>
-                )}
               </div>
             ) : (
               <button
                 type="button"
                 onClick={onAttackClick}
-                className={`enemy-click-target ${isHit ? 'animate-enemy-hit' : ''} ${
-                  isShiny ? 'shiny-aura' : ''
-                }`}
+                className={`enemy-click-target gba-enemy-slot ${
+                  isHit ? 'animate-enemy-hit' : ''
+                } ${isShiny ? 'shiny-aura' : ''}`}
                 aria-label={`Atacar ${enemyInfo.name}`}
               >
                 <span key={spawnKey} className="spawn-puff" />
@@ -547,7 +521,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   pokemonId={enemyInfo.id}
                   name={enemyInfo.name}
                   shiny={isShiny}
-                  size={138}
+                  size={134}
                   className="enemy-sprite animate-poke-idle"
                 />
               </button>
@@ -588,7 +562,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           </div>
         </div>
 
-        {/* Tactical Cooldown Skills + Meta + Clean Notification Bar */}
+        {/* Fixed-Height Footer (Zero Layout Shift!) */}
         <div className="arena-footer">
           <div className="tactical-skills-row">
             <button
@@ -652,9 +626,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               {formatNumber(
                 Math.round(spawnEntry.rewardXp * combat.xpMultiplier * routeRewardFactor)
               )}{' '}
-              XP{routeRewardFactor < 1 ? ` (${Math.round(routeRewardFactor * 100)}% rota dominada)` : ''}
+              XP{routeRewardFactor < 1 ? ` (${Math.round(routeRewardFactor * 100)}%)` : ''}
             </span>
-            <div className="dps-rhythm-wrap" title="Ritmo de ataque automático (1s)">
+            <div className="dps-rhythm-wrap">
               <span className="font-mono dps-rhythm-label">DPS</span>
               <div className="dps-rhythm-bar">
                 <div
@@ -669,28 +643,14 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </div>
           </div>
 
-          <div className="keyboard-hints-row font-mono">
-            ⌨️ Espaço/Enter: Atacar • 1/2/3: Habilidades • ←/→: Rotas
+          {/* Permanent Fixed-Height Status Bar (never resizes!) */}
+          <div
+            className={`fixed-status-bar font-display ${
+              captureBanner?.isShiny ? 'shiny' : ''
+            }`}
+          >
+            {statusText}
           </div>
-
-          {captureBanner && state.settings.showCaptureToasts && (
-            <div
-              className={`capture-toast-bar ${captureBanner.isShiny ? 'shiny' : ''}`}
-            >
-              {captureBanner.isShiny ? '✨ SHINY! ' : '● '}
-              {captureBanner.text}
-            </div>
-          )}
-
-          {combatLogs.length > 0 && (
-            <div className="combat-log-strip">
-              {combatLogs.slice(0, 2).map((log) => (
-                <span key={log.id} className={`combat-log-pill tone-${log.tone} font-mono`}>
-                  {log.text}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
       </div>
     </section>

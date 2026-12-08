@@ -20,9 +20,11 @@ interface HeaderBarProps {
   pokedexCount: number;
   masterPoints: number;
   towerUnlocked: boolean;
+  freeSpinReady: boolean;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onOpenPokedex: () => void;
+  onOpenWheel: () => void;
   onOpenTower: () => void;
   onOpenSkillTree: () => void;
   onOpenAchievements: () => void;
@@ -37,9 +39,11 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   pokedexCount,
   masterPoints,
   towerUnlocked,
+  freeSpinReady,
   soundEnabled,
   onToggleSound,
   onOpenPokedex,
+  onOpenWheel,
   onOpenTower,
   onOpenSkillTree,
   onOpenAchievements,
@@ -93,6 +97,15 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           >
             <BookOpen className="icon-xs" />
             <span className="font-pixel">{pokedexCount}/151</span>
+          </button>
+
+          <button
+            onClick={onOpenWheel}
+            className={`nb-btn header-action-btn ${freeSpinReady ? 'challenge-pulse' : ''}`}
+            title="Poké-Roleta da Sorte"
+          >
+            <span>🎡</span>
+            <span className="hide-sm">Roleta</span>
           </button>
 
           <button
