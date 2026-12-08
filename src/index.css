@@ -510,6 +510,7 @@ header .nb-card-sm {
   font-size: 0.7rem;
   font-weight: 700;
   background: #fef08a;
+  color: #0d1117;
   border: 1.5px solid var(--ink);
   border-radius: 999px;
   padding: 2px 7px;
