@@ -4372,25 +4372,26 @@ header .nb-card-sm {
 .left-tabs-4 .left-tab-btn {
   position: relative;
   overflow: visible !important;
-  padding: 11px 3px 5px !important;
-  font-size: 0.7rem !important;
+  clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 0 100%);
+  padding: 10px 4px 6px !important;
+  font-size: 0.71rem !important;
   font-weight: 700;
   letter-spacing: 0.01em;
 }
 
 .tab-notif-badge {
   position: absolute;
-  top: 2px;
-  right: 7px;
-  min-width: 12px;
-  height: 12px;
+  top: 1px;
+  right: 3px;
+  min-width: 13px;
+  height: 13px;
   padding: 0 3px;
   border-radius: 999px;
   background: #ef4444;
   color: #ffffff;
-  font-size: 0.52rem;
+  font-size: 0.54rem;
   font-weight: 800;
-  line-height: 10px;
+  line-height: 11px;
   text-align: center;
   border: 1px solid #0d1117;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
@@ -4420,4 +4421,53 @@ header .nb-card-sm {
   border-radius: 3px !important;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
   border-left: 3.5px solid #ef4444 !important;
+}
+
+
+/* =========================================================
+   V13: POKÉDEX RARITY, POWER & SORT CONTROLS
+   ========================================================= */
+.dex-sort-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 6px;
+  margin-left: 4px;
+  border-left: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.dex-rarity-mini {
+  margin-top: 2px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.56rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.dex-power-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  font-size: 0.72rem;
+}
+
+.dex-power-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dex-rarity-pill {
+  padding: 1px 7px;
+  border-radius: 4px;
+  border: 1px solid;
+  font-size: 0.66rem;
+  font-weight: 800;
 }

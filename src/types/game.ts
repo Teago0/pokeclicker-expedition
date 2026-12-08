@@ -1,5 +1,7 @@
 export type StarterId = 'charmander' | 'bulbasaur' | 'squirtle';
 
+export type PokemonRarity = 'Comum' | 'Incomum' | 'Raro' | 'Épico' | 'Lendário';
+
 export type PokemonType =
   | 'Normal'
   | 'Fogo'

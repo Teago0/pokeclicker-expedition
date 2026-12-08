@@ -1,7 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { Search, Sparkles, Swords, Users, X } from 'lucide-react';
 import { getPokemonLocations } from '../data/kantoCampaign';
-import { KANTO_POKEDEX, SQUAD_EVOLUTIONS, TYPE_COLORS, getPokemonById } from '../data/kantoPokedex';
+import {
+  KANTO_POKEDEX,
+  RARITY_META,
+  SQUAD_EVOLUTIONS,
+  TYPE_COLORS,
+  getPokemonById,
+  getPokemonPowerMultiplier,
+  getPokemonRarity,
+} from '../data/kantoPokedex';
+import { formatNumber, getSquadMemberPower } from '../utils/gameMath';
 import type { GameState } from '../types/game';
 import { PokemonSprite } from './PokemonSprite';
 
@@ -14,6 +23,7 @@ interface PokedexModalProps {
 }
 
 type FilterMode = 'all' | 'caught' | 'shiny' | 'missing';
+type SortMode = 'id' | 'power' | 'rarity';
 
 export const PokedexModal: React.FC<PokedexModalProps> = ({
   state,
@@ -23,6 +33,7 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
   onEquipBestSquad,
 }) => {
   const [filter, setFilter] = useState<FilterMode>('all');
+  const [sortBy, setSortBy] = useState<SortMode>('id');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<number>(
     state.activePartnerId || 1
@@ -35,7 +46,7 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
   );
 
   const filteredList = useMemo(() => {
-    return KANTO_POKEDEX.filter((p) => {
+    const list = KANTO_POKEDEX.filter((p) => {
       const caught = (state.capturedSpecies[p.id] || 0) > 0;
       const shiny = (state.shinySpecies[p.id] || 0) > 0;
       if (filter === 'caught' && !caught) return false;
@@ -47,7 +58,46 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
       }
       return true;
     });
-  }, [filter, search, state.capturedSpecies, state.shinySpecies]);
+
+    if (sortBy === 'power') {
+      return [...list].sort((a, b) => {
+        const pwrA = getSquadMemberPower(
+          a.id,
+          state.squadLevels[a.id] || 1,
+          state.evolvedSquadIds || [],
+          state.equippedHeldItems,
+          (state.shinySpecies[a.id] || 0) > 0
+        );
+        const pwrB = getSquadMemberPower(
+          b.id,
+          state.squadLevels[b.id] || 1,
+          state.evolvedSquadIds || [],
+          state.equippedHeldItems,
+          (state.shinySpecies[b.id] || 0) > 0
+        );
+        return pwrB - pwrA || a.id - b.id;
+      });
+    }
+
+    if (sortBy === 'rarity') {
+      return [...list].sort((a, b) => {
+        const rA = RARITY_META[getPokemonRarity(a.id)].order;
+        const rB = RARITY_META[getPokemonRarity(b.id)].order;
+        return rB - rA || getPokemonPowerMultiplier(b.id) - getPokemonPowerMultiplier(a.id) || a.id - b.id;
+      });
+    }
+
+    return list;
+  }, [
+    filter,
+    sortBy,
+    search,
+    state.capturedSpecies,
+    state.shinySpecies,
+    state.squadLevels,
+    state.evolvedSquadIds,
+    state.equippedHeldItems,
+  ]);
 
   const selectedPoke =
     KANTO_POKEDEX.find((p) => p.id === selectedId) || KANTO_POKEDEX[0];
@@ -113,6 +163,18 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
                   : 'Faltam'}
               </button>
             ))}
+            <div className="dex-sort-group" title="Ordenar Pokédex">
+              {(['id', 'power', 'rarity'] as SortMode[]).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={`nb-btn filter-btn ${sortBy === s ? 'nb-btn-accent' : ''}`}
+                  onClick={() => setSortBy(s)}
+                >
+                  {s === 'id' ? '# Nº' : s === 'power' ? '🔥 Mais Fortes' : '✨ Raridade'}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -124,6 +186,9 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
               const seen = caught || (state.seenSpecies[p.id] || 0) > 0;
               const shiny = (state.shinySpecies[p.id] || 0) > 0;
               const isSelected = selectedId === p.id;
+              const rarity = getPokemonRarity(p.id);
+              const rMeta = RARITY_META[rarity];
+              const mult = getPokemonPowerMultiplier(p.id);
               return (
                 <button
                   key={p.id}
@@ -142,10 +207,16 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
                       pokemonId={p.id}
                       name={seen ? p.name : 'Desconhecido'}
                       shiny={shiny}
-                      size={48}
+                      size={44}
                     />
                   </div>
                   <span className="dex-name">{seen ? p.name : '???'}</span>
+                  <span
+                    className="dex-rarity-mini font-mono"
+                    style={{ color: rMeta.color, backgroundColor: rMeta.bg }}
+                  >
+                    {rMeta.label} • {mult.toFixed(1)}x
+                  </span>
                 </button>
               );
             })}
@@ -188,6 +259,51 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
                 </span>
               ))}
             </div>
+
+            {(() => {
+              const selRarity = getPokemonRarity(selectedPoke.id);
+              const selRMeta = RARITY_META[selRarity];
+              const selMult = getPokemonPowerMultiplier(selectedPoke.id);
+              const selLevel = state.squadLevels[selectedPoke.id] || 1;
+              const selPower = getSquadMemberPower(
+                selectedPoke.id,
+                selLevel,
+                state.evolvedSquadIds || [],
+                state.equippedHeldItems,
+                selectedShiny
+              );
+              return (
+                <div className="dex-power-box">
+                  <div className="dex-power-row">
+                    <span>Raridade:</span>
+                    <span
+                      className="dex-rarity-pill font-mono"
+                      style={{
+                        color: selRMeta.color,
+                        backgroundColor: selRMeta.bg,
+                        borderColor: selRMeta.color,
+                      }}
+                    >
+                      {selRMeta.label}
+                    </span>
+                  </div>
+                  <div className="dex-power-row font-mono">
+                    <span>Força da Espécie:</span>
+                    <strong style={{ color: selRMeta.color }}>{selMult.toFixed(2)}x</strong>
+                  </div>
+                  <div className="dex-power-row font-mono">
+                    <span>Poder no Time (Lv.{selLevel}):</span>
+                    <strong style={{ color: '#7DD3FC' }}>⚡ {formatNumber(selPower)} DPS</strong>
+                  </div>
+                  {selectedShiny && (
+                    <div className="dex-power-row font-mono" style={{ color: '#FACC15' }}>
+                      <span>Bônus Shiny:</span>
+                      <strong>+25% Poder</strong>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {(() => {
               const chain: string[] = [selectedPoke.name];

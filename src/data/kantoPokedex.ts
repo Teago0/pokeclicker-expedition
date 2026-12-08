@@ -1,4 +1,4 @@
-import type { KantoPokemonInfo, PokemonType, StarterId } from '../types/game';
+import type { KantoPokemonInfo, PokemonRarity, PokemonType, StarterId } from '../types/game';
 
 export const TYPE_COLORS: Record<PokemonType, string> = {
   Normal: '#A8A77A',
@@ -223,6 +223,66 @@ export const POKEDEX_MAP: Record<number, KantoPokemonInfo> = Object.fromEntries(
 
 export function getPokemonById(id: number): KantoPokemonInfo {
   return POKEDEX_MAP[id] || KANTO_POKEDEX[0];
+}
+
+export const RARITY_META: Record<
+  PokemonRarity,
+  { color: string; bg: string; order: number; label: string }
+> = {
+  Comum: { color: '#94A3B8', bg: 'rgba(148, 163, 184, 0.16)', order: 1, label: 'Comum' },
+  Incomum: { color: '#4ADE80', bg: 'rgba(34, 197, 94, 0.16)', order: 2, label: 'Incomum' },
+  Raro: { color: '#60A5FA', bg: 'rgba(59, 130, 246, 0.18)', order: 3, label: 'Raro' },
+  Épico: { color: '#C084FC', bg: 'rgba(168, 85, 247, 0.22)', order: 4, label: 'Épico' },
+  Lendário: { color: '#FBBF24', bg: 'rgba(245, 158, 11, 0.24)', order: 5, label: 'Lendário' },
+};
+
+const LEGENDARY_IDS = new Set([144, 145, 146, 150, 151]);
+const EPIC_IDS = new Set([
+  3, 6, 9, 31, 34, 45, 59, 62, 65, 68, 71, 76, 94, 103, 130, 131, 134, 135, 136,
+  139, 141, 142, 143, 148, 149,
+]);
+const RARE_IDS = new Set([
+  1, 2, 4, 5, 7, 8, 12, 15, 18, 25, 26, 38, 55, 57, 64, 67, 73, 78, 80, 82, 87,
+  89, 91, 93, 99, 101, 105, 106, 107, 110, 112, 113, 115, 121, 122, 123, 124,
+  125, 126, 127, 128, 133, 137, 138, 140, 147,
+]);
+
+export function getPokemonRarity(pokemonId: number): PokemonRarity {
+  if (LEGENDARY_IDS.has(pokemonId)) return 'Lendário';
+  if (EPIC_IDS.has(pokemonId)) return 'Épico';
+  const info = getPokemonById(pokemonId);
+  if (RARE_IDS.has(pokemonId) || info.baseCatchRate <= 0.1) return 'Raro';
+  if (info.baseCatchRate <= 0.16) return 'Incomum';
+  return 'Comum';
+}
+
+const CUSTOM_POWER_MULT: Record<number, number> = {
+  129: 0.6, // Magikarp (fraco até evoluir para Gyarados!)
+  130: 2.35, // Gyarados
+  149: 2.6, // Dragonite (Pseudo-lendário)
+  144: 3.1, // Articuno
+  145: 3.15, // Zapdos
+  146: 3.2, // Moltres
+  151: 3.35, // Mew
+  150: 3.6, // Mewtwo
+};
+
+export function getPokemonPowerMultiplier(pokemonId: number): number {
+  if (CUSTOM_POWER_MULT[pokemonId]) return CUSTOM_POWER_MULT[pokemonId];
+  const rarity = getPokemonRarity(pokemonId);
+  switch (rarity) {
+    case 'Lendário':
+      return 3.2;
+    case 'Épico':
+      return 2.25;
+    case 'Raro':
+      return 1.6;
+    case 'Incomum':
+      return 1.25;
+    case 'Comum':
+    default:
+      return 1.0;
+  }
 }
 
 export const STARTERS: Record<

@@ -364,13 +364,14 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
                 const sXpNeed = getSquadXpForNextLevel(sLvl);
                 const sXpPct = Math.min(100, Math.round((sXp / sXpNeed) * 100));
                 const cost = getSquadUpgradeCost(sLvl, combat.shopDiscount);
+                const shiny = (state.shinySpecies[pid] || 0) > 0;
                 const pwr = getSquadMemberPower(
                   pid,
                   sLvl,
                   state.evolvedSquadIds || [],
-                  state.equippedHeldItems
+                  state.equippedHeldItems,
+                  shiny
                 );
-                const shiny = (state.shinySpecies[pid] || 0) > 0;
                 const heldId = state.equippedHeldItems?.[pid] || null;
                 const nextEvo = SQUAD_EVOLUTIONS[pid];
 

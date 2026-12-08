@@ -1177,7 +1177,8 @@ export function App() {
           id,
           state.squadLevels[id] || 1,
           state.evolvedSquadIds || [],
-          state.equippedHeldItems
+          state.equippedHeldItems,
+          (state.shinySpecies[id] || 0) > 0
         ),
       }))
       .sort((a, b) => b.power - a.power)

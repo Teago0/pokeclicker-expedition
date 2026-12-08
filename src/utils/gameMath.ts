@@ -1,5 +1,5 @@
 import { KANTO_ROUTES } from '../data/kantoCampaign';
-import { getPokemonById } from '../data/kantoPokedex';
+import { getPokemonById, getPokemonPowerMultiplier } from '../data/kantoPokedex';
 import {
   HELD_ITEMS,
   POKEBALL_TIERS,
@@ -248,10 +248,12 @@ export function getSquadMemberPower(
   pokemonId: number,
   level: number,
   evolvedIds: number[] = [],
-  equippedHeld?: Record<number, string | null>
+  equippedHeld?: Record<number, string | null>,
+  isShiny = false
 ): number {
-  const speciesTier = 1 + Math.floor(pokemonId / 50) * 0.25;
+  const speciesMult = getPokemonPowerMultiplier(pokemonId);
   const evoMult = evolvedIds.includes(pokemonId) ? 2.5 : 1;
+  const shinyMult = isShiny ? 1.25 : 1;
   let heldMult = 1;
   const itemId = equippedHeld?.[pokemonId];
   if (itemId) {
@@ -262,7 +264,8 @@ export function getSquadMemberPower(
       heldMult = 1.35;
     }
   }
-  const base = 8 * speciesTier * evoMult * heldMult * Math.pow(1.22, Math.max(0, level - 1));
+  const base =
+    8 * speciesMult * evoMult * shinyMult * heldMult * Math.pow(1.22, Math.max(0, level - 1));
   return Math.round(base);
 }
 
@@ -470,7 +473,8 @@ export function computeCombatStats(
       pid,
       sLvl,
       state.evolvedSquadIds || [],
-      state.equippedHeldItems
+      state.equippedHeldItems,
+      (state.shinySpecies[pid] || 0) > 0
     );
     squadDps += pwr;
     squadBreakdownRaw.push({ id: pid, name: getPokemonById(pid).name, rawDps: pwr });
