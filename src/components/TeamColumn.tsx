@@ -150,13 +150,13 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
             className="partner-sprite-wrap"
             style={{ borderColor: TYPE_COLORS[partnerInfo.types[0]] }}
           >
+            <div className="partner-pokeball-bg" aria-hidden="true" />
             <PokemonSprite
               pokemonId={partnerInfo.id}
               name={partnerInfo.name}
               shiny={partnerShiny}
               animated={true}
-              size={76}
-              className="animate-poke-idle"
+              size={74}
             />
           </div>
 
@@ -249,14 +249,24 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
             onClick={() => setTab('daycare')}
           >
             <Egg className="icon-xs" />
-            <span>Ovos{readyEggsCount > 0 ? `(${readyEggsCount})` : ''}</span>
+            <span>Ovos</span>
+            {readyEggsCount > 0 && (
+              <span className="tab-notif-badge font-mono" aria-label={`${readyEggsCount} ovos`}>
+                {readyEggsCount}
+              </span>
+            )}
           </button>
           <button
             className={`left-tab-btn ${tab === 'quests' ? 'active' : ''}`}
             onClick={() => setTab('quests')}
           >
             <ScrollText className="icon-xs" />
-            <span>Missões{readyQuestsCount > 0 ? `(${readyQuestsCount})` : ''}</span>
+            <span>Missões</span>
+            {readyQuestsCount > 0 && (
+              <span className="tab-notif-badge font-mono" aria-label={`${readyQuestsCount} missões`}>
+                {readyQuestsCount}
+              </span>
+            )}
           </button>
           <button
             className={`left-tab-btn ${tab === 'research' ? 'active' : ''}`}
@@ -374,12 +384,13 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
                     }}
                   >
                     <div className="party-strip-sprite">
+                      <div className="party-pokeball-socket" aria-hidden="true" />
                       <PokemonSprite
                         pokemonId={pid}
                         name={info.name}
                         shiny={shiny}
                         animated={true}
-                        size={42}
+                        size={30}
                       />
                     </div>
 

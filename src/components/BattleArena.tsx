@@ -313,16 +313,26 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             timeOfDay={state.settings.timeOfDay || 'auto'}
           />
 
-          {/* Pretty Golden Poké-Orb (Cookie Clicker Golden Cookie style) */}
+          {/* Winged GS Pokéball Sky Bonus (replaces plain glowing ball) */}
           {skyEvent && (
             <button
               type="button"
               onClick={onClickSkyEvent}
               className="golden-orb-btn"
               style={{ top: `${skyEvent.yPct}%` }}
-              title="Esfera Dourada de Kanto! Clique rápido para ganhar um bônus!"
+              title="GS Ball Dourada de Kanto! Clique rápido para ganhar um bônus!"
             >
-              <span className="golden-orb-core">✨</span>
+              <svg viewBox="0 0 44 36" width="44" height="36" className="gs-ball-svg" aria-hidden="true">
+                {/* Left & Right Pixel Wings */}
+                <path d="M2 14 L11 10 L11 18 L4 18 Z" fill="#FEF08A" stroke="#CA8A04" strokeWidth="1.2" />
+                <path d="M42 14 L33 10 L33 18 L40 18 Z" fill="#FEF08A" stroke="#CA8A04" strokeWidth="1.2" />
+                {/* Golden GS Ball */}
+                <circle cx="22" cy="18" r="11" fill="#F8FAFC" stroke="#0F172A" strokeWidth="2" />
+                <path d="M11 18 A11 11 0 0 1 33 18 Z" fill="#FACC15" stroke="#0F172A" strokeWidth="1.8" />
+                <rect x="11" y="16.5" width="22" height="3" fill="#0F172A" />
+                <circle cx="22" cy="18" r="3.6" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.8" />
+                <circle cx="22" cy="18" r="1.5" fill="#F97316" />
+              </svg>
             </button>
           )}
 
@@ -481,9 +491,12 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 )}
                 {liveBuffs.map((b) => {
                   const secLeft = Math.max(1, Math.ceil((b.expiresAt - now) / 1000));
+                  const shortLabel = b.label.replace(/\s*\([^)]*\)/g, '');
                   return (
                     <span key={b.id} className="arena-buff-chip font-mono">
-                      <Zap className="icon-xs" /> {b.label} ({secLeft}s)
+                      <Zap className="icon-xs" />
+                      <span>{shortLabel}</span>
+                      <span className="buff-sec-pill">{secLeft}s</span>
                     </span>
                   );
                 })}
@@ -502,26 +515,26 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               />
             ))}
 
-            {/* Partner Standing on GBA Player Platform (bottom-left, official Back Sprite!) */}
+            {/* Partner Standing on GBA Player Platform (bottom-left, official Back Sprite - larger foreground) */}
             <div className="gba-player-partner" aria-hidden="true">
-              <div className={`${platformClass} platform-sm`} />
+              <div className={`${platformClass} platform-lg`} />
               <PokemonSprite
                 pokemonId={partnerInfo.id}
                 name={partnerInfo.name}
                 shiny={partnerShiny}
                 back={true}
                 animated={true}
-                size={94}
+                size={142}
                 className="partner-arena-sprite"
               />
             </div>
 
-            {/* Enemy Sprite on GBA Enemy Platform (center-right) */}
+            {/* Enemy Sprite on GBA Enemy Platform (center-right - smaller background) */}
             {captureAnim ? (
               <div className="capture-anim-stage gba-enemy-slot">
-                <div className={`${platformClass} platform-lg`} />
+                <div className={`${platformClass} platform-sm`} />
                 <div className={`capture-ball-wobble ${captureAnim.caught ? 'caught' : 'escaped'}`}>
-                  <PokeballIcon variant={captureAnim.variant} size={52} />
+                  <PokeballIcon variant={captureAnim.variant} size={46} />
                 </div>
               </div>
             ) : (
@@ -533,15 +546,15 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 } ${isShiny ? 'shiny-aura' : ''}`}
                 aria-label={`Atacar ${enemyInfo.name}`}
               >
-                <div className={`${platformClass} platform-lg`} />
+                <div className={`${platformClass} platform-sm`} />
                 <span key={spawnKey} className="spawn-puff" />
                 <PokemonSprite
                   pokemonId={enemyInfo.id}
                   name={enemyInfo.name}
                   shiny={isShiny}
                   animated={true}
-                  size={128}
-                  className="enemy-sprite animate-poke-idle"
+                  size={96}
+                  className="enemy-sprite"
                 />
               </button>
             )}
