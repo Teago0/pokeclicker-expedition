@@ -164,6 +164,9 @@ export function App() {
     isShiny: boolean;
   } | null>(null);
   const [combatLogs, setCombatLogs] = useState<CombatLogEntry[]>([]);
+  const [feverPct, setFeverPct] = useState<number>(0);
+  const [feverActiveUntil, setFeverActiveUntil] = useState<number>(0);
+  const [mysteryGiftReady, setMysteryGiftReady] = useState<boolean>(false);
   const [spawnKey, setSpawnKey] = useState(1);
   const [dpsPulseTick, setDpsPulseTick] = useState(0);
 
@@ -584,6 +587,41 @@ export function App() {
 
       pushCombatLog(`+₽ ${formatNumber(earnedMoney)}`, 'money');
 
+      // Charge Fever & chance for Mystery Gift
+      if (Date.now() > feverActiveUntil) {
+        setFeverPct((prev) => {
+          const next = prev + 4;
+          if (next >= 100) {
+            const now = Date.now();
+            setFeverActiveUntil(now + 15000);
+            setActiveBuffs((b) => [
+              ...b,
+              {
+                id: `fever-${now}`,
+                label: '🔥 FEVER 3x',
+                type: 'frenzy',
+                multiplier: 3,
+                expiresAt: now + 15000,
+              },
+              {
+                id: `fever-m-${now}`,
+                label: '💰 FEVER 2x ₽',
+                type: 'money',
+                multiplier: 2,
+                expiresAt: now + 15000,
+              },
+            ]);
+            setMysteryGiftReady(true);
+            showToast('🔥 FEVER TIME ATIVADO! 3x Dano & 2x ₽ por 15s!', true);
+            return 0;
+          }
+          return next;
+        });
+      }
+      if (!mysteryGiftReady && Math.random() < 0.05) {
+        setMysteryGiftReady(true);
+      }
+
       if (evolvedNow || evoCeleb) {
         playEvolveSound(curState.settings.soundEnabled, curState.settings.volume);
         if (evoCeleb) {
@@ -925,6 +963,36 @@ export function App() {
         stats: { ...prev.stats, totalClicks: prev.stats.totalClicks + 1 },
       }));
 
+      if (now > feverActiveUntil) {
+        setFeverPct((prev) => {
+          const next = prev + 2.5;
+          if (next >= 100) {
+            setFeverActiveUntil(now + 15000);
+            setActiveBuffs((b) => [
+              ...b,
+              {
+                id: `fever-${now}`,
+                label: '🔥 FEVER 3x',
+                type: 'frenzy',
+                multiplier: 3,
+                expiresAt: now + 15000,
+              },
+              {
+                id: `fever-m-${now}`,
+                label: '💰 FEVER 2x ₽',
+                type: 'money',
+                multiplier: 2,
+                expiresAt: now + 15000,
+              },
+            ]);
+            setMysteryGiftReady(true);
+            showToast('🔥 FEVER TIME ATIVADO! 3x Dano & 2x ₽ por 15s!', true);
+            return 0;
+          }
+          return next;
+        });
+      }
+
       const nextHp = curEnemy.enemyHp - dmg;
       if (nextHp <= 0) {
         handleEnemyDefeated(curEnemy.spawnEntry, curEnemy.isShiny, curEnemy.gymStageIndex);
@@ -996,6 +1064,40 @@ export function App() {
   ]);
 
   // Squad Handlers
+  const handleClaimMysteryGift = () => {
+    if (!mysteryGiftReady) return;
+    setMysteryGiftReady(false);
+    playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+    const roll = Math.random();
+    if (roll < 0.45) {
+      const bonusMoney = Math.max(300, Math.round(combat.totalDps * 45));
+      setState((prev) => ({
+        ...prev,
+        money: prev.money + bonusMoney,
+        stats: {
+          ...prev.stats,
+          totalMoneyEarned: prev.stats.totalMoneyEarned + bonusMoney,
+          runMoneyEarned: prev.stats.runMoneyEarned + bonusMoney,
+        },
+      }));
+      showToast(`🎁 Presente Misterioso: +₽ ${formatNumber(bonusMoney)}!`, true);
+    } else if (roll < 0.8) {
+      setState((prev) => ({ ...prev, questPoints: prev.questPoints + 12 }));
+      showToast('🎁 Presente Misterioso: +12 Quest Points!', true);
+    } else {
+      const items: HeldItemId[] = ['charcoal', 'mystic-water', 'magnet', 'lucky-egg'];
+      const picked = items[Math.floor(Math.random() * items.length)];
+      setState((prev) => ({
+        ...prev,
+        ownedHeldItems: {
+          ...prev.ownedHeldItems,
+          [picked]: (prev.ownedHeldItems?.[picked] || 0) + 1,
+        },
+      }));
+      showToast(`🎁 Presente Misterioso: +1 Item (${picked})!`, true);
+    }
+  };
+
   const handleWheelResult = (reward: WheelReward, usedQp: boolean) => {
     const now = Date.now();
     if (!usedQp) {
@@ -1470,11 +1572,15 @@ export function App() {
             activeSkills={activeSkills}
             captureBanner={captureBanner}
             combatLogs={combatLogs}
+            feverPct={feverPct}
+            feverActiveUntil={feverActiveUntil}
+            mysteryGiftReady={mysteryGiftReady}
             spawnKey={spawnKey}
             dpsPulseTick={dpsPulseTick}
             onAttackClick={handleAttackClick}
             onSelectRoute={handleSelectRoute}
             onOpenMap={() => setShowMap(true)}
+            onClaimMysteryGift={handleClaimMysteryGift}
             onStartGymBattle={handleStartGymBattle}
             onCancelGymPreBattle={() => setPendingGymIndex(null)}
             onToggleAutoAdvance={() =>

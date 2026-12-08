@@ -5,6 +5,7 @@ interface PokemonSpriteProps {
   pokemonId: number;
   name: string;
   shiny?: boolean;
+  back?: boolean;
   className?: string;
   size?: number;
 }
@@ -13,12 +14,13 @@ export const PokemonSprite: React.FC<PokemonSpriteProps> = ({
   pokemonId,
   name,
   shiny = false,
+  back = false,
   className = '',
   size = 96,
 }) => {
-  const [failed, setFailed] = useState(false);
+  const [fallbackLevel, setFallbackLevel] = useState<0 | 1 | 2>(0);
 
-  if (failed) {
+  if (fallbackLevel === 2) {
     return (
       <svg
         width={size}
@@ -40,14 +42,24 @@ export const PokemonSprite: React.FC<PokemonSpriteProps> = ({
     );
   }
 
+  const src =
+    back && fallbackLevel === 0
+      ? shiny
+        ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/shiny/${pokemonId}.png`
+        : `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/back/${pokemonId}.png`
+      : getSpriteUrl(pokemonId, shiny);
+
   return (
     <img
-      src={getSpriteUrl(pokemonId, shiny)}
+      src={src}
       alt={name}
       width={size}
       height={size}
       draggable={false}
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (back && fallbackLevel === 0) setFallbackLevel(1);
+        else setFallbackLevel(2);
+      }}
       className={`pixelated select-none object-contain ${className}`}
     />
   );

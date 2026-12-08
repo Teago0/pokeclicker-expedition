@@ -35,6 +35,7 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({
             return 'day';
           })()
         : timeOfDay;
+
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -44,12 +45,12 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({
     const H = 160;
 
     const clouds = [
-      { x: 18, y: 15, w: 36, speed: 0.14 },
-      { x: 120, y: 24, w: 28, speed: 0.1 },
-      { x: 215, y: 12, w: 40, speed: 0.17 },
+      { x: 18, y: 14, w: 34, speed: 0.12 },
+      { x: 125, y: 22, w: 26, speed: 0.09 },
+      { x: 220, y: 11, w: 38, speed: 0.15 },
     ];
 
-    const particles: AmbientParticle[] = Array.from({ length: 18 }).map((_, i) => {
+    const particles: AmbientParticle[] = Array.from({ length: 14 }).map((_, i) => {
       let color = '#A7F3D0';
       if (theme === 'forest') color = i % 2 === 0 ? '#4ADE80' : '#BEF264';
       else if (theme === 'cave') color = i % 2 === 0 ? '#7DD3FC' : '#E9D5FF';
@@ -60,8 +61,8 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({
       return {
         x: Math.random() * W,
         y: Math.random() * H,
-        vx: theme === 'forest' ? 0.18 : (Math.random() - 0.5) * 0.15,
-        vy: theme === 'forest' ? 0.25 : theme === 'gym' ? -0.25 : 0.1,
+        vx: theme === 'forest' ? 0.16 : (Math.random() - 0.5) * 0.12,
+        vy: theme === 'forest' ? 0.22 : theme === 'gym' ? -0.22 : 0.08,
         size: i % 3 === 0 ? 2 : 1,
         color,
         phase: Math.random() * Math.PI * 2,
@@ -72,234 +73,166 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({
     let lastTime = 0;
     let tick = 0;
 
-    const drawPixelCloud = (cx: number, cy: number, w: number) => {
-      const x = Math.floor(cx);
-      const y = Math.floor(cy);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(x, y + 4, w, 6);
-      ctx.fillRect(x + 4, y + 1, w - 8, 5);
-      ctx.fillRect(x + 9, y - 2, w - 18, 4);
-      ctx.fillStyle = '#DCEEFF';
-      ctx.fillRect(x + 2, y + 9, w - 4, 2);
+    const drawSky = (topH: number) => {
+      if (resolvedTime === 'sunset') {
+        ctx.fillStyle = '#9D174D';
+        ctx.fillRect(0, 0, W, Math.floor(topH * 0.36));
+        ctx.fillStyle = '#EA580C';
+        ctx.fillRect(0, Math.floor(topH * 0.36), W, Math.floor(topH * 0.34));
+        ctx.fillStyle = '#FDBA74';
+        ctx.fillRect(0, Math.floor(topH * 0.7), W, topH - Math.floor(topH * 0.7));
+      } else if (resolvedTime === 'night') {
+        ctx.fillStyle = '#090D1F';
+        ctx.fillRect(0, 0, W, Math.floor(topH * 0.4));
+        ctx.fillStyle = '#171C3A';
+        ctx.fillRect(0, Math.floor(topH * 0.4), W, Math.floor(topH * 0.35));
+        ctx.fillStyle = '#262E59';
+        ctx.fillRect(0, Math.floor(topH * 0.75), W, topH - Math.floor(topH * 0.75));
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(236, 12, 8, 8);
+        [24, 68, 108, 152, 194, 258].forEach((sx, i) => {
+          if ((tick + i) % 10 !== 0) ctx.fillRect(sx, 7 + (i % 4) * 8, 2, 2);
+        });
+      } else {
+        ctx.fillStyle = '#4FA8F5';
+        ctx.fillRect(0, 0, W, Math.floor(topH * 0.36));
+        ctx.fillStyle = '#7CC4FF';
+        ctx.fillRect(0, Math.floor(topH * 0.36), W, Math.floor(topH * 0.34));
+        ctx.fillStyle = '#B5E2FF';
+        ctx.fillRect(0, Math.floor(topH * 0.7), W, topH - Math.floor(topH * 0.7));
+      }
+
+      if (resolvedTime !== 'night') {
+        for (const c of clouds) {
+          c.x += c.speed;
+          if (c.x > W + 10) c.x = -c.w - 10;
+          const x = Math.floor(c.x);
+          const y = Math.floor(c.y);
+          ctx.fillStyle = resolvedTime === 'sunset' ? '#FED7AA' : '#FFFFFF';
+          ctx.fillRect(x, y + 3, c.w, 5);
+          ctx.fillRect(x + 4, y + 1, c.w - 8, 4);
+        }
+      }
     };
 
     const drawPixelTree = (tx: number, ty: number) => {
       const x = Math.floor(tx);
       const y = Math.floor(ty);
       ctx.fillStyle = '#5C3A21';
-      ctx.fillRect(x + 8, y + 15, 6, 11);
+      ctx.fillRect(x + 7, y + 14, 6, 10);
       ctx.fillStyle = '#1B5E20';
-      ctx.fillRect(x + 2, y + 4, 18, 13);
-      ctx.fillRect(x + 5, y, 12, 15);
+      ctx.fillRect(x + 2, y + 4, 16, 12);
+      ctx.fillRect(x + 5, y, 10, 14);
       ctx.fillStyle = '#2E7D32';
-      ctx.fillRect(x + 3, y + 3, 14, 10);
+      ctx.fillRect(x + 3, y + 3, 12, 9);
       ctx.fillStyle = '#4CAF50';
-      ctx.fillRect(x + 6, y + 2, 8, 5);
-    };
-
-    const drawPlatform = (
-      cx: number,
-      cy: number,
-      rx: number,
-      ry: number,
-      outer: string,
-      mid: string,
-      inner: string
-    ) => {
-      ctx.fillStyle = outer;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 2, rx + 2, ry + 1, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = mid;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = inner;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy - 1, Math.round(rx * 0.82), Math.round(ry * 0.7), 0, 0, Math.PI * 2);
-      ctx.fill();
-    };
-
-    const drawDualPlatforms = (outer: string, mid: string, inner: string) => {
-      // Player Platform (bottom-left) + Enemy Platform (center-right)
-      drawPlatform(62, 138, 44, 10, outer, mid, inner);
-      drawPlatform(168, 114, 58, 14, outer, mid, inner);
+      ctx.fillRect(x + 5, y + 2, 7, 4);
     };
 
     const render = (now: number) => {
       animId = window.requestAnimationFrame(render);
-      if (now - lastTime < 50) return;
+      if (now - lastTime < 55) return;
       lastTime = now;
       tick += 1;
       ctx.imageSmoothingEnabled = false;
 
       if (theme === 'grass') {
-        if (resolvedTime === 'sunset') {
-          ctx.fillStyle = '#C026D3';
-          ctx.fillRect(0, 0, W, 34);
-          ctx.fillStyle = '#F97316';
-          ctx.fillRect(0, 34, W, 30);
-          ctx.fillStyle = '#FDBA74';
-          ctx.fillRect(0, 64, W, 28);
-        } else if (resolvedTime === 'night') {
-          ctx.fillStyle = '#0B1026';
-          ctx.fillRect(0, 0, W, 34);
-          ctx.fillStyle = '#1E1B4B';
-          ctx.fillRect(0, 34, W, 30);
-          ctx.fillStyle = '#312E81';
-          ctx.fillRect(0, 64, W, 28);
-          // Pixel Stars & Moon
-          ctx.fillStyle = '#FEF08A';
-          ctx.fillRect(230, 14, 10, 10);
-          [24, 64, 98, 145, 188, 255].forEach((sx, i) => {
-            if ((tick + i) % 8 !== 0) ctx.fillRect(sx, 8 + (i % 4) * 9, 2, 2);
-          });
-        } else {
-          ctx.fillStyle = '#5BB5FF';
-          ctx.fillRect(0, 0, W, 34);
-          ctx.fillStyle = '#7EC8FF';
-          ctx.fillRect(0, 34, W, 30);
-          ctx.fillStyle = '#A8DEFF';
-          ctx.fillRect(0, 64, W, 28);
-        }
-
-        for (const c of clouds) {
-          c.x += c.speed;
-          if (c.x > W + 10) c.x = -c.w - 10;
-          drawPixelCloud(c.x, c.y, c.w);
-        }
-
-        ctx.fillStyle = '#6B9AC4';
+        drawSky(86);
+        ctx.fillStyle = resolvedTime === 'night' ? '#334155' : '#6B9AC4';
         for (let i = 0; i < 4; i++) {
           const mx = i * 80 - 12;
           ctx.beginPath();
-          ctx.moveTo(mx, 92);
-          ctx.lineTo(mx + 46, 50);
-          ctx.lineTo(mx + 92, 92);
+          ctx.moveTo(mx, 86);
+          ctx.lineTo(mx + 44, 52);
+          ctx.lineTo(mx + 88, 86);
           ctx.fill();
         }
+        [8, 34, 60, 200, 226, 252].forEach((tx) => drawPixelTree(tx, 64));
 
-        [8, 36, 64, 198, 226, 254].forEach((tx) => drawPixelTree(tx, 68));
+        // Seamless Ground
+        ctx.fillStyle = resolvedTime === 'night' ? '#245935' : '#5BB344';
+        ctx.fillRect(0, 86, W, 10);
+        ctx.fillStyle = resolvedTime === 'night' ? '#2F6E42' : '#7ED957';
+        ctx.fillRect(0, 96, W, H - 96);
 
-        ctx.fillStyle = '#5BB344';
-        ctx.fillRect(0, 90, W, 9);
-        ctx.fillStyle = '#7ED957';
-        ctx.fillRect(0, 99, W, 61);
-
-        for (let gx = 6; gx < W; gx += 18) {
-          const sway = Math.sin(tick * 0.12 + gx) > 0 ? 1 : 0;
-          ctx.fillStyle = '#4A9C35';
-          ctx.fillRect(gx + sway, 104 + (gx % 7), 2, 4);
-          ctx.fillRect(gx + 3 + sway, 105 + (gx % 7), 2, 3);
-          if (gx % 36 === 6) {
-            ctx.fillStyle = '#FACC15';
-            ctx.fillRect(gx + 8, 112 + (gx % 5), 2, 2);
-          }
+        for (let gx = 8; gx < W; gx += 22) {
+          const sway = Math.sin(tick * 0.1 + gx) > 0 ? 1 : 0;
+          ctx.fillStyle = resolvedTime === 'night' ? '#1E462A' : '#4A9C35';
+          ctx.fillRect(gx + sway, 104 + (gx % 9), 2, 4);
+          ctx.fillRect(gx + 3 + sway, 105 + (gx % 9), 2, 3);
         }
-
-        drawDualPlatforms('#2E6B22', '#4EA336', '#98E874');
       } else if (theme === 'forest') {
         ctx.fillStyle = '#143628';
-        ctx.fillRect(0, 0, W, 96);
-
-        ctx.fillStyle = 'rgba(254, 240, 138, 0.10)';
+        ctx.fillRect(0, 0, W, 92);
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.08)';
         ctx.beginPath();
         ctx.moveTo(50, 0);
-        ctx.lineTo(90, 0);
-        ctx.lineTo(135, 120);
-        ctx.lineTo(75, 120);
+        ctx.lineTo(88, 0);
+        ctx.lineTo(135, 118);
+        ctx.lineTo(75, 118);
         ctx.fill();
 
         [10, 48, 214, 248].forEach((tx) => {
           ctx.fillStyle = '#3E2723';
-          ctx.fillRect(tx, 18, 16, 84);
+          ctx.fillRect(tx, 18, 16, 76);
           ctx.fillStyle = '#5D4037';
-          ctx.fillRect(tx + 3, 18, 4, 84);
+          ctx.fillRect(tx + 3, 18, 4, 76);
         });
-
         ctx.fillStyle = '#1B4D3E';
-        ctx.fillRect(0, 0, W, 26);
+        ctx.fillRect(0, 0, W, 24);
         ctx.fillStyle = '#2D6A4F';
-        for (let cx = 0; cx < W; cx += 26) {
-          ctx.fillRect(cx, 15, 24, 15);
-        }
-
-        ctx.fillStyle = '#2D6A4F';
-        ctx.fillRect(0, 96, W, 9);
+        ctx.fillRect(0, 92, W, 10);
         ctx.fillStyle = '#40916C';
-        ctx.fillRect(0, 105, W, 55);
-
-        drawDualPlatforms('#1B4332', '#2D6A4F', '#74C69D');
+        ctx.fillRect(0, 102, W, H - 102);
       } else if (theme === 'cave') {
         ctx.fillStyle = '#1F1B24';
-        ctx.fillRect(0, 0, W, 94);
-
+        ctx.fillRect(0, 0, W, 90);
         ctx.fillStyle = '#332C3B';
-        ctx.fillRect(0, 0, 42, 96);
-        ctx.fillRect(W - 42, 0, 42, 96);
+        ctx.fillRect(0, 0, 38, 90);
+        ctx.fillRect(W - 38, 0, 38, 90);
         ctx.fillStyle = '#463D52';
         [24, 68, 118, 166, 214, 248].forEach((sx, i) => {
-          const sh = 18 + (i % 3) * 8;
-          ctx.fillRect(sx, 0, 11, sh);
-          ctx.fillRect(sx + 2, sh, 7, 6);
-          ctx.fillRect(sx + 4, sh + 6, 3, 4);
+          const sh = 16 + (i % 3) * 8;
+          ctx.fillRect(sx, 0, 10, sh);
+          ctx.fillRect(sx + 2, sh, 6, 5);
         });
-
         ctx.fillStyle = '#38BDF8';
-        ctx.fillRect(28, 76, 4, 16);
-        ctx.fillRect(34, 82, 3, 10);
+        ctx.fillRect(26, 72, 4, 16);
         ctx.fillStyle = '#C084FC';
-        ctx.fillRect(242, 74, 5, 18);
-
+        ctx.fillRect(244, 70, 5, 18);
         ctx.fillStyle = '#3A3242';
-        ctx.fillRect(0, 94, W, 9);
+        ctx.fillRect(0, 90, W, 10);
         ctx.fillStyle = '#4E4459';
-        ctx.fillRect(0, 103, W, 57);
-
-        drawDualPlatforms('#241E2B', '#3E3547', '#7A6D87');
+        ctx.fillRect(0, 100, W, H - 100);
       } else if (theme === 'water') {
-        ctx.fillStyle =
-          resolvedTime === 'night'
-            ? '#1E1B4B'
-            : resolvedTime === 'sunset'
-            ? '#FB923C'
-            : '#93C5FD';
-        ctx.fillRect(0, 0, W, 68);
-        for (const c of clouds) {
-          c.x += c.speed;
-          if (c.x > W + 10) c.x = -c.w - 10;
-          drawPixelCloud(c.x, c.y, c.w);
-        }
+        drawSky(76);
+        // Distant shoreline / S.S. Anne silhouette
+        ctx.fillStyle = resolvedTime === 'night' ? '#1E293B' : '#475569';
+        ctx.fillRect(0, 70, W, 6);
+        // Cruise ship silhouette on horizon
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fillRect(195, 58, 54, 12);
+        ctx.fillStyle = '#EF4444';
+        ctx.fillRect(210, 52, 8, 6);
+        ctx.fillRect(224, 52, 8, 6);
 
-        // Pool / Coastal border if Misty
-        if (gymType === 'Água') {
-          ctx.fillStyle = '#CBD5E1';
-          ctx.fillRect(0, 62, W, 12);
-          ctx.fillStyle = '#F59E0B';
-          ctx.fillRect(18, 52, 24, 14); // diving board
-        }
-
+        // Seamless Ocean
         ctx.fillStyle = '#0284C7';
-        ctx.fillRect(0, 72, W, 6);
+        ctx.fillRect(0, 76, W, 8);
         ctx.fillStyle = '#0EA5E9';
-        ctx.fillRect(0, 78, W, 38);
+        ctx.fillRect(0, 84, W, 36);
         ctx.fillStyle = '#0369A1';
-        ctx.fillRect(0, 116, W, 44);
+        ctx.fillRect(0, 120, W, H - 120);
 
-        // Subtle shimmering water highlights
         ctx.fillStyle = 'rgba(224, 242, 254, 0.35)';
-        for (let wy = 88; wy < H; wy += 18) {
-          for (let wx = (wy % 36) + ((tick * 1) % 36) - 36; wx < W; wx += 56) {
+        for (let wy = 92; wy < H; wy += 18) {
+          for (let wx = (wy % 36) + (tick % 36) - 36; wx < W; wx += 56) {
             ctx.fillRect(Math.floor(wx), wy, 10, 1);
           }
         }
-
-        drawDualPlatforms('#075985', '#0284C7', '#7DD3FC');
       } else {
-        // Gym or Elite Four with Leader-specific interiors
         const isE4 = theme === 'elite-four';
         const crest = gymType ? TYPE_COLORS[gymType] : '#EF4444';
-
         ctx.fillStyle =
           gymType === 'Fogo'
             ? '#2A0F0F'
@@ -308,74 +241,27 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({
             : isE4
             ? '#17153B'
             : '#1E293B';
-        ctx.fillRect(0, 0, W, 92);
+        ctx.fillRect(0, 0, W, 88);
 
-        // Spotlights
-        ctx.fillStyle = 'rgba(255,255,255,0.08)';
-        ctx.beginPath();
-        ctx.moveTo(62, 0);
-        ctx.lineTo(94, 0);
-        ctx.lineTo(164, 122);
-        ctx.lineTo(106, 122);
-        ctx.fill();
-
-        // Leader props
-        if (gymType === 'Pedra') {
-          // Boulders for Brock
-          ctx.fillStyle = '#785B3E';
-          ctx.fillRect(14, 68, 28, 24);
-          ctx.fillRect(236, 64, 30, 28);
-          ctx.fillStyle = '#A87C4F';
-          ctx.fillRect(18, 64, 20, 12);
-          ctx.fillRect(240, 60, 22, 12);
-        } else if (gymType === 'Elétrico') {
-          // Electric coils for Lt. Surge
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(16, 30, 12, 62);
-          ctx.fillRect(W - 28, 30, 12, 62);
-          ctx.fillStyle = tick % 6 < 3 ? '#FACC15' : '#FEF08A';
-          ctx.fillRect(14, 24, 16, 8);
-          ctx.fillRect(W - 30, 24, 16, 8);
-        } else if (gymType === 'Fogo') {
-          // Lava pools for Blaine
-          ctx.fillStyle = '#DC2626';
-          ctx.fillRect(0, 86, W, 10);
-          ctx.fillStyle = '#F97316';
-          ctx.fillRect(10, 88, 40, 4);
-          ctx.fillRect(220, 88, 45, 4);
-        } else {
-          ctx.fillStyle = isE4 ? '#2E236C' : '#334155';
-          ctx.fillRect(14, 0, 20, 94);
-          ctx.fillRect(W - 34, 0, 20, 94);
-        }
-
-        // Badge Emblem Silhouette
         ctx.fillStyle = crest;
-        ctx.globalAlpha = 0.28;
+        ctx.globalAlpha = 0.25;
         ctx.beginPath();
-        ctx.arc(140, 46, 22, 0, Math.PI * 2);
+        ctx.arc(140, 44, 22, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 1;
 
-        // Checkered Floor
         ctx.fillStyle = isE4 ? '#2E236C' : '#334155';
-        ctx.fillRect(0, 92, W, 68);
+        ctx.fillRect(0, 88, W, H - 88);
         ctx.fillStyle = isE4 ? '#4338CA' : '#475569';
-        for (let fy = 96; fy < H; fy += 12) {
-          for (let fx = (fy % 24 === 0 ? 0 : 18); fx < W; fx += 36) {
-            ctx.fillRect(fx, fy, 18, 12);
+        for (let fy = 92; fy < H; fy += 14) {
+          for (let fx = (fy % 28 === 0 ? 0 : 18); fx < W; fx += 36) {
+            ctx.fillRect(fx, fy, 18, 14);
           }
         }
-
-        drawDualPlatforms(
-          isE4 ? '#1E1B4B' : '#0F172A',
-          isE4 ? '#4F46E5' : '#64748B',
-          isE4 ? '#818CF8' : '#CBD5E1'
-        );
       }
 
       for (const p of particles) {
-        p.x += p.vx + Math.sin(tick * 0.1 + p.phase) * 0.12;
+        p.x += p.vx + Math.sin(tick * 0.1 + p.phase) * 0.1;
         p.y += p.vy;
         if (p.y > H) p.y = 0;
         if (p.y < 0) p.y = H;
@@ -383,25 +269,6 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({
         if (p.x < 0) p.x = W;
         ctx.fillStyle = p.color;
         ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
-      }
-
-      // Foreground GBA Camera Depth Silhouettes (bottom border)
-      if (theme === 'grass' || theme === 'forest') {
-        ctx.fillStyle = theme === 'forest' ? '#0F291E' : '#1E4620';
-        for (let fx = 0; fx < W; fx += 14) {
-          const sway = Math.sin(tick * 0.1 + fx) > 0 ? 1 : 0;
-          ctx.fillRect(fx + sway, H - 10, 4, 10);
-          ctx.fillRect(fx + 5 + sway, H - 14, 3, 14);
-        }
-      } else if (theme === 'cave') {
-        ctx.fillStyle = '#18141C';
-        ctx.fillRect(0, H - 7, 46, 7);
-        ctx.fillRect(W - 52, H - 9, 52, 9);
-      } else if (theme === 'water') {
-        ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        for (let fx = (tick % 20) - 20; fx < W; fx += 28) {
-          ctx.fillRect(Math.floor(fx), H - 5, 12, 2);
-        }
       }
     };
 

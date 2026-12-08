@@ -73,11 +73,15 @@ interface BattleArenaProps {
   activeSkills: ActiveSkillCooldowns;
   captureBanner: { text: string; isShiny: boolean } | null;
   combatLogs: CombatLogEntry[];
+  feverPct: number;
+  feverActiveUntil: number;
+  mysteryGiftReady: boolean;
   spawnKey: number;
   dpsPulseTick: number;
   onAttackClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onSelectRoute: (index: number) => void;
   onOpenMap: () => void;
+  onClaimMysteryGift: () => void;
   onStartGymBattle: () => void;
   onCancelGymPreBattle: () => void;
   onToggleAutoAdvance: () => void;
@@ -115,11 +119,15 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   activeSkills,
   captureBanner,
   combatLogs,
+  feverPct,
+  feverActiveUntil,
+  mysteryGiftReady,
   spawnKey,
   dpsPulseTick,
   onAttackClick,
   onSelectRoute,
   onOpenMap,
+  onClaimMysteryGift,
   onStartGymBattle,
   onCancelGymPreBattle,
   onToggleAutoAdvance,
@@ -168,6 +176,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
     : combatLogs[0]
     ? combatLogs[0].text
     : 'Clique no oponente ou pressione Espaço para atacar!';
+
+  const feverOn = feverActiveUntil > now;
+  const feverSecs = Math.max(0, Math.ceil((feverActiveUntil - now) / 1000));
+
+  const platformClass = `gba-disc-platform theme-${currentRoute.theme}`;
 
   return (
     <section
@@ -489,13 +502,15 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               />
             ))}
 
-            {/* Partner Standing on GBA Player Platform (bottom-left) */}
+            {/* Partner Standing on GBA Player Platform (bottom-left, official Back Sprite!) */}
             <div className="gba-player-partner" aria-hidden="true">
+              <div className={`${platformClass} platform-sm`} />
               <PokemonSprite
                 pokemonId={partnerInfo.id}
                 name={partnerInfo.name}
                 shiny={partnerShiny}
-                size={84}
+                back={true}
+                size={94}
                 className="partner-arena-sprite"
               />
             </div>
@@ -503,6 +518,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             {/* Enemy Sprite on GBA Enemy Platform (center-right) */}
             {captureAnim ? (
               <div className="capture-anim-stage gba-enemy-slot">
+                <div className={`${platformClass} platform-lg`} />
                 <div className={`capture-ball-wobble ${captureAnim.caught ? 'caught' : 'escaped'}`}>
                   <PokeballIcon variant={captureAnim.variant} size={52} />
                 </div>
@@ -516,12 +532,13 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 } ${isShiny ? 'shiny-aura' : ''}`}
                 aria-label={`Atacar ${enemyInfo.name}`}
               >
+                <div className={`${platformClass} platform-lg`} />
                 <span key={spawnKey} className="spawn-puff" />
                 <PokemonSprite
                   pokemonId={enemyInfo.id}
                   name={enemyInfo.name}
                   shiny={isShiny}
-                  size={134}
+                  size={128}
                   className="enemy-sprite animate-poke-idle"
                 />
               </button>
@@ -616,18 +633,29 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </button>
           </div>
 
+          {/* Poké-Fever Meter + DPS Rhythm */}
           <div className="arena-meta-row">
+            <div className="fever-meter-wrap" title="Carregue até 100% para ativar FEVER TIME (3x Dano + 2x ₽)!">
+              <span className="font-mono fever-lbl">
+                {feverOn ? `🔥 FEVER ${feverSecs}s` : `🔥 ${Math.min(100, Math.round(feverPct))}%`}
+              </span>
+              <div className="fever-track">
+                <div
+                  className={`fever-fill ${feverOn ? 'active' : ''}`}
+                  style={{ width: `${feverOn ? 100 : Math.min(100, feverPct)}%` }}
+                />
+              </div>
+            </div>
+
             <span className="reward-preview font-mono">
-              Drop: ₽
-              {formatNumber(
+              ₽{formatNumber(
                 Math.round(spawnEntry.rewardMoney * combat.moneyMultiplier * routeRewardFactor)
               )}{' '}
-              • +
-              {formatNumber(
+              • +{formatNumber(
                 Math.round(spawnEntry.rewardXp * combat.xpMultiplier * routeRewardFactor)
-              )}{' '}
-              XP{routeRewardFactor < 1 ? ` (${Math.round(routeRewardFactor * 100)}%)` : ''}
+              )} XP
             </span>
+
             <div className="dps-rhythm-wrap">
               <span className="font-mono dps-rhythm-label">DPS</span>
               <div className="dps-rhythm-bar">
@@ -643,13 +671,25 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             </div>
           </div>
 
-          {/* Permanent Fixed-Height Status Bar (never resizes!) */}
+          {/* Permanent Fixed-Height Status Bar + Optional Mystery Gift Button */}
           <div
             className={`fixed-status-bar font-display ${
               captureBanner?.isShiny ? 'shiny' : ''
             }`}
           >
-            {statusText}
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {statusText}
+            </span>
+            {mysteryGiftReady && (
+              <button
+                type="button"
+                className="nb-btn nb-btn-primary btn-mini challenge-pulse"
+                onClick={onClaimMysteryGift}
+                style={{ marginLeft: 8, flexShrink: 0 }}
+              >
+                🎁 Abrir Presente!
+              </button>
+            )}
           </div>
         </div>
       </div>

@@ -2758,11 +2758,11 @@ header .nb-card-sm {
   font-weight: 700;
 }
 
-/* 6-Slot Active Squad Builder */
+/* 2x3 Sleek Active Squad Grid (spacious, zero text cramping) */
 .squad-grid-6 {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .squad-slot-empty {
@@ -3530,32 +3530,123 @@ header .nb-card-sm {
   border-color: #eab308;
 }
 
-/* GBA Dual-Platform Sprite Positioning */
+/* GBA Dual-Platform Sprite Positioning (Diagonal FireRed Perspective) */
 .gba-player-partner {
   position: absolute;
-  left: 14%;
-  bottom: 12px;
+  left: 23%;
+  bottom: 14px;
   transform: translateX(-50%);
   pointer-events: none;
   z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .partner-arena-sprite {
-  transform: scaleX(-1);
-  filter: drop-shadow(0 4px 0 rgba(15, 23, 42, 0.45));
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 4px 0 rgba(15, 23, 42, 0.35));
 }
 
 .gba-enemy-slot {
   position: absolute;
-  left: 60%;
-  bottom: 24px;
+  left: 72%;
+  bottom: 34%;
   transform: translateX(-50%);
   margin: 0;
   z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .gba-enemy-slot:active {
-  transform: translateX(-50%) scale(0.92);
+  transform: translateX(-50%) scale(0.93);
+}
+
+.gba-enemy-slot .enemy-sprite {
+  position: relative;
+  z-index: 2;
+}
+
+.gba-disc-platform {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.gba-disc-platform.platform-sm {
+  width: 112px;
+  height: 28px;
+}
+
+.gba-disc-platform.platform-lg {
+  width: 144px;
+  height: 36px;
+}
+
+.gba-disc-platform.theme-grass {
+  background: radial-gradient(ellipse at center, #98e874 0%, #4ea336 72%, #2e6b22 100%);
+  border: 2.5px solid #2e6b22;
+}
+
+.gba-disc-platform.theme-forest {
+  background: radial-gradient(ellipse at center, #74c69d 0%, #2d6a4f 72%, #1b4332 100%);
+  border: 2.5px solid #1b4332;
+}
+
+.gba-disc-platform.theme-cave {
+  background: radial-gradient(ellipse at center, #8c7e99 0%, #4e4459 72%, #241e2b 100%);
+  border: 2.5px solid #241e2b;
+}
+
+.gba-disc-platform.theme-water {
+  background: radial-gradient(ellipse at center, #7dd3fc 0%, #0284c7 72%, #075985 100%);
+  border: 2.5px solid #075985;
+}
+
+.gba-disc-platform.theme-gym,
+.gba-disc-platform.theme-elite-four {
+  background: radial-gradient(ellipse at center, #cbd5e1 0%, #64748b 72%, #1e293b 100%);
+  border: 2.5px solid #0f172a;
+}
+
+/* Poké-Fever Meter */
+.fever-meter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fever-lbl {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #f97316;
+  white-space: nowrap;
+}
+
+.fever-track {
+  width: 68px;
+  height: 8px;
+  background: #1e293b;
+  border: 1.5px solid #334155;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.fever-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f97316, #facc15);
+  transition: width 0.2s ease;
+}
+
+.fever-fill.active {
+  background: linear-gradient(90deg, #ef4444, #facc15);
 }
 
 .arena-buff-chip {

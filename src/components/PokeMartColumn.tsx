@@ -337,9 +337,19 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
 
           {tab === 'upgrades' && (
             <div className="shop-section">
-              {SPECIAL_UPGRADES.filter(
-                (upg) => showPurchased || !state.purchasedUpgrades.includes(upg.id)
-              ).map((upg) => {
+              {(() => {
+                let lockedPreviewShown = false;
+                return SPECIAL_UPGRADES.filter((upg) => {
+                  const purchased = state.purchasedUpgrades.includes(upg.id);
+                  if (purchased && !showPurchased) return false;
+                  const unlocked = !upg.minRouteOrder || unlockedOrder >= upg.minRouteOrder;
+                  if (!unlocked) {
+                    if (lockedPreviewShown) return false;
+                    lockedPreviewShown = true;
+                  }
+                  return true;
+                });
+              })().map((upg) => {
                 const purchased = state.purchasedUpgrades.includes(upg.id);
                 const unlocked = !upg.minRouteOrder || unlockedOrder >= upg.minRouteOrder;
                 return (
