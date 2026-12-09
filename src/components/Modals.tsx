@@ -1,6 +1,6 @@
 import React from 'react';
-import { STARTERS } from '../data/kantoPokedex';
-import type { StarterId } from '../types/game';
+import { REGIONAL_STARTERS, STARTERS } from '../data/kantoPokedex';
+import type { RegionId, StarterId } from '../types/game';
 import { type OfflineReport, formatNumber } from '../utils/gameMath';
 import { PokemonSprite } from './PokemonSprite';
 
@@ -20,8 +20,8 @@ export const StarterModal: React.FC<StarterModalProps> = ({ onSelectStarter }) =
             Bem-vindo a Kanto!
           </h2>
           <p className="modal-subtitle">
-            Escolha seu primeiro Pokémon para explorar todas as rotas, vencer os 8
-            Ginásios, conquistar a Liga Índigo e completar os 151 da Pokédex!
+            Escolha seu primeiro Pokémon para explorar Kanto, Johto e Hoenn, vencer os
+            Ginásios e completar os 386 da Pokédex!
           </p>
         </div>
 
@@ -94,6 +94,68 @@ export const OfflineModal: React.FC<OfflineModalProps> = ({ report, onClose }) =
         <button className="nb-btn nb-btn-primary modal-cta" onClick={onClose}>
           Coletar Recompensas!
         </button>
+      </div>
+    </div>
+  );
+};
+
+interface RegionStarterModalProps {
+  region: Exclude<RegionId, 'kanto'>;
+  onSelectRegionStarter: (pokemonId: number) => void;
+}
+
+export const RegionStarterModal: React.FC<RegionStarterModalProps> = ({
+  region,
+  onSelectRegionStarter,
+}) => {
+  const options = REGIONAL_STARTERS[region];
+  const isJohto = region === 'johto';
+  const profLabel = isJohto ? '🧪 Prof. Elm' : '🧪 Prof. Birch';
+  const regionTitle = isJohto ? 'Bem-vindo a Johto!' : 'Bem-vindo a Hoenn!';
+  const subtitle = isJohto
+    ? 'Você desbloqueou a região de Johto! Escolha um inicial de Johto para se juntar à sua Pokédex e fortalecer seu time.'
+    : 'Você desbloqueou a região de Hoenn! Escolha um inicial de Hoenn para se juntar à sua Pokédex e fortalecer seu time.';
+
+  return (
+    <div className="modal-backdrop">
+      <div className="nb-card modal-box modal-starter">
+        <div className="modal-header-banner">
+          <span className="prof-badge">{profLabel}</span>
+          <h2 className="font-display modal-title">{regionTitle}</h2>
+          <p className="modal-subtitle">{subtitle}</p>
+        </div>
+
+        <div className="starter-grid">
+          {options.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onSelectRegionStarter(opt.id)}
+              className="nb-card-sm starter-choice-card"
+            >
+              <div
+                className="starter-choice-bg"
+                style={{ backgroundColor: `${opt.color}20` }}
+              >
+                <PokemonSprite
+                  pokemonId={opt.id}
+                  name={opt.name}
+                  size={96}
+                  className="animate-poke-idle"
+                />
+              </div>
+              <strong className="font-display starter-choice-name">
+                {opt.name}
+              </strong>
+              <span
+                className="type-pill"
+                style={{ backgroundColor: opt.color, color: '#fff' }}
+              >
+                {opt.typeLabel}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

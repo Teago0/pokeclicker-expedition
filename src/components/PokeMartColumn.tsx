@@ -284,7 +284,7 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = React.memo(({
                         <p className="shop-item-desc">
                           {unlocked
                             ? helper.description
-                            : `Libera na área ${helper.unlockRouteOrder} de Kanto.`}
+                            : `Libera na área ${helper.unlockRouteOrder}.`}
                         </p>
                         {unlocked && (
                           <>
@@ -439,7 +439,7 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = React.memo(({
                         <p className="shop-item-desc">
                           {unlocked
                             ? upg.description
-                            : `Desbloqueia na área ${upg.minRouteOrder} de Kanto.`}
+                            : `Desbloqueia na área ${upg.minRouteOrder}.`}
                         </p>
                       </div>
                     </div>

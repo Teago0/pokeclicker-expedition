@@ -32,7 +32,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
   const uniqueCaught = KANTO_POKEDEX.filter(
     (p) => (state.capturedSpecies[p.id] || 0) > 0
   ).length;
-  const dexPct = Math.round((uniqueCaught / 151) * 100);
+  const dexPct = Math.round((uniqueCaught / 386) * 100);
   const favId = state.activePartnerId || 25;
   const favPoke = getPokemonById(favId);
   const gymRoutes = KANTO_ROUTES.filter((r) => r.isGym && r.order <= 19);
@@ -101,7 +101,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
               <span>Maior Crítico: <strong>{formatNumber(state.stats.highestCrit || 0)}</strong></span>
             </div>
             <div className="ds-tc-stat">
-              <span>Pokédex: <strong>{uniqueCaught}/151 ({dexPct}%)</strong></span>
+              <span>Pokédex: <strong>{uniqueCaught}/386 ({dexPct}%)</strong></span>
             </div>
           </div>
 

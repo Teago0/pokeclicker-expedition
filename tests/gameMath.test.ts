@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { KANTO_ROUTES } from '../src/data/kantoCampaign';
+import { KANTO_POKEDEX, getPokemonGeneration } from '../src/data/kantoPokedex';
+import { MEGA_STONES, isFinalEvolution } from '../src/data/systemsData';
 import {
   applySquadEvolution,
   computeCombatStats,
@@ -169,8 +172,10 @@ describe('Persistence, Migration & Sanitization (L-01 / L-11)', () => {
     const clean = sanitizeState(bad);
     expect(clean.money).toBe(0);
     expect(clean.questPoints).toBe(0);
-    expect(clean.currentRouteIndex).toBeLessThan(30);
+    expect(clean.currentRouteIndex).toBeLessThan(KANTO_ROUTES.length);
     expect(clean.unlockedRouteIndex).toBeGreaterThanOrEqual(clean.currentRouteIndex);
+    expect(clean.ownedMegaStones).toEqual([]);
+    expect(clean.claimedRegionStarters).toEqual(['kanto']);
   });
 
   it('falls back to backup save if primary localStorage JSON is corrupted', () => {
@@ -224,5 +229,33 @@ describe('Partner & Squad XP Synchronization', () => {
     const synced = syncPartnerSquadState(base);
     expect(synced.squadLevels[4]).toBe(3);
     expect(synced.squadXp[4]).toBe(42);
+  });
+});
+
+describe('Gen 1-3 Expansion & Mega Evolution', () => {
+  it('includes all 386 Pokemon across Kanto, Johto and Hoenn', () => {
+    expect(KANTO_POKEDEX.length).toBe(386);
+    expect(getPokemonGeneration(1)).toBe(1);
+    expect(getPokemonGeneration(152)).toBe(2);
+    expect(getPokemonGeneration(252)).toBe(3);
+    expect(KANTO_ROUTES.some((r) => r.region === 'johto')).toBe(true);
+    expect(KANTO_ROUTES.some((r) => r.region === 'hoenn')).toBe(true);
+  });
+
+  it('requires final evolution to Mega Evolve and scales combat damage with megaMultiplier', () => {
+    expect(isFinalEvolution(4)).toBe(false); // Charmander
+    expect(isFinalEvolution(5)).toBe(false); // Charmeleon
+    expect(isFinalEvolution(6)).toBe(true); // Charizard
+    expect(MEGA_STONES.length).toBeGreaterThanOrEqual(20);
+
+    const state = createInitialState();
+    state.starter = 'charmander';
+    state.starterLevel = 36;
+    state.activePartnerId = 6;
+    state.ownedMegaStones = ['charizardite-x'];
+
+    const normal = computeCombatStats(state, [], undefined, null, 1);
+    const mega = computeCombatStats(state, [], undefined, null, 3.2);
+    expect(mega.clickDamage).toBeGreaterThan(normal.clickDamage * 2.5);
   });
 });

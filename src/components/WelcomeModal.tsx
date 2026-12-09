@@ -19,10 +19,10 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ onClose }) => {
             <PokeballIcon variant="poke" size={30} />
             <div>
               <h2 className="font-display modal-title">
-                Bem-vindo ao PokéClicker: Kanto!
+                Bem-vindo ao PokéClicker Expedition!
               </h2>
               <p className="modal-subtitle-sm">
-                Sua jornada incremental por toda a região de Kanto (151 Pokémon)
+                Sua jornada incremental por Kanto, Johto e Hoenn (386 Pokémon + Megas)
               </p>
             </div>
           </div>
@@ -39,8 +39,8 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ onClose }) => {
           <PokemonSprite pokemonId={25} name="Pikachu" animated={true} size={56} />
           <p className="welcome-intro-text">
             Derrote Pokémon selvagens, monte seu <strong>Time de Elite</strong>, colecione
-            espécies raras e Shinies, e derrote os <strong>8 Líderes de Ginásio</strong> até
-            a Liga Pokémon!
+            espécies raras, Shinies e <strong>Mega Evoluções</strong>, e avance pelos Ginásios
+            de <strong>Kanto, Johto e Hoenn</strong>!
           </p>
         </div>
 

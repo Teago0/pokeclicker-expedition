@@ -3,6 +3,7 @@ import { ShoppingBag, Swords, Users } from 'lucide-react';
 import { useNow } from './hooks/useNow';
 import { KANTO_ROUTES } from './data/kantoCampaign';
 import {
+  KANTO_POKEDEX,
   SQUAD_EVOLUTIONS,
   STARTERS,
   TYPE_COLORS,
@@ -27,6 +28,9 @@ import {
   EVOLUTION_STONES,
   EXPEDITION_MISSIONS,
   GYM_FIELD_EFFECTS,
+  MEGA_STONES,
+  getMegaStoneForPokemon,
+  isFinalEvolution,
   mapTypeToShard,
 } from './data/systemsData';
 import type {
@@ -45,6 +49,7 @@ import type {
   HeldItemId,
   HitParticle,
   PokeballTier,
+  RegionId,
   RouteSpawnEntry,
   SkyEvent,
   StarterId,
@@ -85,7 +90,7 @@ import {
   type EvolutionCelebration,
 } from './components/BattleArena';
 import { PokeMartColumn } from './components/PokeMartColumn';
-import { OfflineModal, StarterModal } from './components/Modals';
+import { OfflineModal, RegionStarterModal, StarterModal } from './components/Modals';
 import type { WheelReward } from './components/LuckyWheelModal';
 
 const PokedexModal = lazy(() =>
@@ -169,8 +174,35 @@ export function App() {
 
   const nowClock = useNow();
 
+  // Mega Evolution State
+  const [megaGauge, setMegaGauge] = useState<number>(0);
+  const [megaActiveUntil, setMegaActiveUntil] = useState<number>(0);
+  const megaActiveUntilRef = useRef<number>(0);
+  megaActiveUntilRef.current = megaActiveUntil;
+  const [megaTransforming, setMegaTransforming] = useState<boolean>(false);
+
+  const previewPartnerId =
+    state.activePartnerId ||
+    (state.starter ? getStarterEvolutionId(state.starter, state.starterLevel) : 4);
+  const previewMegaStone = useMemo(
+    () => getMegaStoneForPokemon(previewPartnerId),
+    [previewPartnerId]
+  );
+  const hasOwnedMegaStone = Boolean(
+    previewMegaStone && (state.ownedMegaStones || []).includes(previewMegaStone.id)
+  );
+  const isMegaActive = nowClock < megaActiveUntil && hasOwnedMegaStone;
+  const megaMultiplier = isMegaActive && previewMegaStone ? previewMegaStone.damageMult : 1;
+
   const combat = useMemo(
-    () => computeCombatStats(state, activeBuffs, activeSkills, paralyzedSlotIndex),
+    () =>
+      computeCombatStats(
+        state,
+        activeBuffs,
+        activeSkills,
+        paralyzedSlotIndex,
+        megaMultiplier
+      ),
     [
       state.starterLevel,
       state.partnerTrainLevel,
@@ -194,9 +226,11 @@ export function App() {
       state.equippedPokeball,
       state.currentRouteIndex,
       state.affectionHearts,
+      state.ownedMegaStones,
       activeBuffs,
       activeSkills,
       paralyzedSlotIndex,
+      megaMultiplier,
     ]
   );
   const combatRef = useRef(combat);
@@ -278,6 +312,7 @@ export function App() {
   const [showBag, setShowBag] = useState(false);
   const [summaryPokemonId, setSummaryPokemonId] = useState<number | null>(null);
   const [hallOfFameView, setHallOfFameView] = useState<HallOfFameEntry | null>(null);
+  const [pendingRegionStarter, setPendingRegionStarter] = useState<RegionId | null>(null);
   const [showWelcome, setShowWelcome] = useState<boolean>(() => {
     try {
       return !localStorage.getItem('pokeclicker_kanto_welcome_v2');
@@ -300,6 +335,16 @@ export function App() {
       setShowTour(true);
     }
   };
+
+  useEffect(() => {
+    if (!state.starter || pendingRegionStarter !== null) return;
+    const claimed = state.claimedRegionStarters || ['kanto'];
+    if (state.unlockedRouteIndex >= 27 && !claimed.includes('johto')) {
+      setPendingRegionStarter('johto');
+    } else if (state.unlockedRouteIndex >= 45 && !claimed.includes('hoenn')) {
+      setPendingRegionStarter('hoenn');
+    }
+  }, [state.starter, state.unlockedRouteIndex, state.claimedRegionStarters, pendingRegionStarter]);
 
   const fxIdRef = useRef(1);
   const hitTimeoutRef = useRef<number | null>(null);
@@ -1275,6 +1320,10 @@ export function App() {
       }));
 
       setSignatureCharge((prev) => Math.min(100, prev + 8));
+      if (hasOwnedMegaStone && now > megaActiveUntilRef.current) {
+        const chargeStep = 3.5 + (combatRef.current.megaDurationBonusSec > 0 ? 1 : 0);
+        setMegaGauge((prev) => Math.min(100, prev + chargeStep));
+      }
 
       if (now > feverActiveUntilRef.current) {
         setFeverPct((prev) => {
@@ -1406,6 +1455,8 @@ export function App() {
         handleTriggerPayDay();
       } else if (e.key === 'q' || e.key === 'Q') {
         handleTriggerSignatureMove();
+      } else if (e.key === 'e' || e.key === 'E') {
+        handleActivateMega();
       } else if (e.key === 'ArrowLeft') {
         handleSelectRoute(stateRef.current.currentRouteIndex - 1);
       } else if (e.key === 'ArrowRight') {
@@ -1995,6 +2046,109 @@ export function App() {
     showToast(`${getPokemonById(fromId).name} evoluiu para ${getPokemonById(toId).name}!`, true);
   };
 
+  const handleBuyMegaStone = (stoneId: string) => {
+    const stone = MEGA_STONES.find((m) => m.id === stoneId);
+    if (!stone) return;
+    if ((state.ownedMegaStones || []).includes(stoneId)) return;
+    if (state.money < stone.cost || state.questPoints < stone.qpCost) return;
+    playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      money: prev.money - stone.cost,
+      questPoints: prev.questPoints - stone.qpCost,
+      ownedMegaStones: [...(prev.ownedMegaStones || []), stoneId],
+    }));
+    showToast(`🧬 ${stone.name} adquirida! Equipe ${getPokemonById(stone.basePokemonId).name} como Parceiro para Mega Evoluir!`, true);
+  };
+
+  const handleActivateMega = () => {
+    if (!previewMegaStone || !hasOwnedMegaStone) return;
+    if (megaGauge < 100 || Date.now() < megaActiveUntilRef.current || megaTransforming) return;
+    setMegaGauge(0);
+    setMegaTransforming(true);
+    playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+    const durationMs = (30 + (combat.megaDurationBonusSec || 0)) * 1000;
+    window.setTimeout(() => {
+      setMegaTransforming(false);
+      const endAt = Date.now() + durationMs;
+      megaActiveUntilRef.current = endAt;
+      setMegaActiveUntil(endAt);
+      setState((prev) => ({
+        ...prev,
+        achievements: prev.achievements.includes('mega-evolve-1')
+          ? prev.achievements
+          : [...prev.achievements, 'mega-evolve-1'],
+      }));
+      showToast(
+        `🧬 ${previewMegaStone.megaName} despertou! (${previewMegaStone.damageMult}x Dano por ${Math.round(durationMs / 1000)}s)`,
+        true
+      );
+    }, 1500);
+  };
+
+  const handleSelectRegionalStarter = (region: RegionId, pokemonId: number) => {
+    const info = getPokemonById(pokemonId);
+    playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => {
+      const nextClaimed = prev.claimedRegionStarters?.includes(region)
+        ? prev.claimedRegionStarters
+        : [...(prev.claimedRegionStarters || ['kanto']), region];
+      const maxSlots = Math.min(7, Math.max(2, prev.unlockedSquadSlots || 2) + ((prev.skillTree['e-3'] || 0) > 0 ? 1 : 0));
+      const nextSquad =
+        !prev.squad.includes(pokemonId) && prev.squad.length < maxSlots
+          ? [...prev.squad, pokemonId]
+          : prev.squad;
+      return {
+        ...prev,
+        claimedRegionStarters: nextClaimed,
+        seenSpecies: { ...prev.seenSpecies, [pokemonId]: 1 },
+        capturedSpecies: {
+          ...prev.capturedSpecies,
+          [pokemonId]: (prev.capturedSpecies[pokemonId] || 0) + 1,
+        },
+        squad: nextSquad,
+        squadLevels: { ...prev.squadLevels, [pokemonId]: Math.max(5, prev.squadLevels[pokemonId] || 1) },
+      };
+    });
+    setPendingRegionStarter(null);
+    showToast(`🌟 ${info.name} juntou-se à sua jornada em ${region === 'johto' ? 'Johto' : 'Hoenn'}!`, true);
+  };
+
+  const handleActivateAdminMode = () => {
+    setState((prev) => {
+      const allCaptured: Record<number, number> = { ...prev.capturedSpecies };
+      const allSeen: Record<number, number> = { ...prev.seenSpecies };
+      for (const p of KANTO_POKEDEX) {
+        allSeen[p.id] = 1;
+        allCaptured[p.id] = Math.max(1, allCaptured[p.id] || 0);
+      }
+      const allBadges = KANTO_ROUTES.filter((r) => r.isGym).map((r) => r.id);
+      return {
+        ...prev,
+        starter: prev.starter ?? 'charmander',
+        activePartnerId: prev.activePartnerId ?? 6,
+        starterLevel: Math.max(prev.starterLevel, 50),
+        money: 1e30,
+        questPoints: 999999,
+        battlePoints: 99999,
+        masterPoints: 999,
+        rareCandies: 999,
+        masterBallCharges: 99,
+        unlockedSquadSlots: 6,
+        autoClickerLevel: Math.max(prev.autoClickerLevel || 0, 10),
+        unlockedRouteIndex: KANTO_ROUTES.length - 1,
+        badges: allBadges,
+        ownedPokeballs: POKEBALL_TIERS.map((b) => b.id),
+        purchasedUpgrades: SPECIAL_UPGRADES.map((u) => u.id),
+        ownedMegaStones: MEGA_STONES.map((m) => m.id),
+        seenSpecies: allSeen,
+        capturedSpecies: allCaptured,
+        claimedRegionStarters: ['kanto', 'johto', 'hoenn'],
+      };
+    });
+    setMegaGauge(100);
+  };
+
   const handleCraftHeldItem = (
     itemId: HeldItemId,
     shardId: ElementShardId,
@@ -2160,6 +2314,14 @@ export function App() {
         badgesCount={state.badges.filter((b) => !b.includes('champion')).length}
         questPoints={state.questPoints}
         pokedexCount={uniqueDexCount}
+        totalPokedexCount={KANTO_POKEDEX.length}
+        activeRegion={
+          currentRoute.region === 'hoenn'
+            ? 'HOENN'
+            : currentRoute.region === 'johto'
+            ? 'JOHTO'
+            : 'KANTO'
+        }
         masterPoints={state.masterPoints}
         freeSpinReady={nowClock >= freeSpinReadyAt}
         soundEnabled={state.settings.soundEnabled}
@@ -2172,6 +2334,7 @@ export function App() {
         onOpenSkillTree={() => setShowSkillTree(true)}
         onOpenAchievements={() => setShowAchievements(true)}
         onOpenSettings={() => setShowSettings(true)}
+        onActivateAdminMode={handleActivateAdminMode}
       />
 
       <main className="main-grid">
@@ -2241,6 +2404,14 @@ export function App() {
             mysteryGiftReady={mysteryGiftReady}
             spawnKey={spawnKey}
             dpsPulseTick={dpsPulseTick}
+            megaCharge={megaGauge}
+            megaActiveUntil={megaActiveUntil}
+            megaTransforming={megaTransforming}
+            activeMegaName={previewMegaStone?.megaName}
+            activeMegaPokemonId={previewMegaStone?.megaPokemonId}
+            partnerHasMegaStone={hasOwnedMegaStone}
+            partnerIsFinalEvo={isFinalEvolution(partnerId)}
+            onTriggerMegaEvolution={handleActivateMega}
             onAttackClick={handleAttackClick}
             onSelectRoute={handleSelectRoute}
             onOpenMap={() => setShowMap(true)}
@@ -2300,6 +2471,13 @@ export function App() {
 
       {state.starter === null && (
         <StarterModal onSelectStarter={handleSelectStarter} />
+      )}
+
+      {pendingRegionStarter !== null && pendingRegionStarter !== 'kanto' && (
+        <RegionStarterModal
+          region={pendingRegionStarter}
+          onSelectRegionStarter={(id) => handleSelectRegionalStarter(pendingRegionStarter, id)}
+        />
       )}
 
       {offlineReport && state.starter !== null && (
@@ -2422,6 +2600,7 @@ export function App() {
           onBuyEvolutionStone={handleBuyEvolutionStone}
           onCraftHeldItem={handleCraftHeldItem}
           onUseRareCandy={handleUseRareCandy}
+          onBuyMegaStone={handleBuyMegaStone}
         />
       )}
 

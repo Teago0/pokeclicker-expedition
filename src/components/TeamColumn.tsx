@@ -615,9 +615,9 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
             )}
 
             <div className="subsection-header" style={{ marginTop: 10 }}>
-              <h3 className="subsection-title">Pokédex ({capturedIds.length}/151)</h3>
+              <h3 className="subsection-title">Pokédex ({capturedIds.length}/386)</h3>
               <span className="shiny-bonus-pill font-mono">
-                {((capturedIds.length / 151) * 100).toFixed(1)}% • ✨ +
+                {((capturedIds.length / 386) * 100).toFixed(1)}% • ✨ +
                 {Math.round((combat.shinyMultiplier - 1) * 100)}%
               </span>
             </div>

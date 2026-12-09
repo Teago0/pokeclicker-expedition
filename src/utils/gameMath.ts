@@ -85,6 +85,8 @@ export function createInitialState(): GameState {
     ownedPokeballs: ['pokeball'],
     equippedPokeball: 'pokeball',
     purchasedUpgrades: [],
+    ownedMegaStones: [],
+    claimedRegionStarters: ['kanto'],
     seenSpecies: {},
     defeatedSpecies: {},
     capturedSpecies: {},
@@ -174,10 +176,10 @@ export function getAutoClickerUpgradeCost(level: number, discount = 0): number {
 }
 
 export const SQUAD_SLOT_COSTS: Record<number, number> = {
-  3: 100_000,
-  4: 1_000_000,
-  5: 50_000_000,
-  6: 1_000_000_000,
+  3: 250_000,
+  4: 10_000_000,
+  5: 1_000_000_000,
+  6: 100_000_000_000,
 };
 
 export function getSquadSlotUnlockCost(nextSlotNumber: number): number | null {
@@ -314,6 +316,8 @@ export interface ComputedCombatStats {
   autoClicksPerSec: number;
   capturedPassiveDps: number;
   skillCooldownSpeed: number;
+  megaPowerMult: number;
+  megaDurationBonusSec: number;
 }
 
 export interface SquadSynergyBonus {
@@ -427,7 +431,8 @@ export function computeCombatStats(
   state: GameState,
   activeBuffs: ActiveBuff[] = [],
   activeSkills?: ActiveSkillCooldowns,
-  paralyzedSlotIndex?: number | null
+  paralyzedSlotIndex?: number | null,
+  megaMultiplier = 1
 ): ComputedCombatStats {
   const syn = computeSquadSynergies(state.squad);
   let evolutionMultiplier = 1;
@@ -458,6 +463,8 @@ export function computeCombatStats(
   let hasMestreEstrategista = false;
   let hasImperioSilph = false;
   let hasBencaoArceus = false;
+  let megaPowerMult = 1;
+  let megaDurationBonusSec = 0;
 
   for (const node of SKILL_TREE_NODES) {
     const rank = state.skillTree[node.id] || 0;
@@ -479,6 +486,8 @@ export function computeCombatStats(
     if (node.effectType === 'skill_catch_rate') skillCatchBonus += val;
     if (node.effectType === 'skill_shiny_chance') skillShinyMult += val;
     if (node.effectType === 'skill_attack_speed') attackSpeedMult += val;
+    if (node.effectType === 'skill_mega_power') megaPowerMult += val;
+    if (node.effectType === 'skill_mega_duration') megaDurationBonusSec += val;
     if (node.effectType === 'keystone_golpe_devastador') hasGolpeDevastador = true;
     if (node.effectType === 'keystone_mestre_estrategista') hasMestreEstrategista = true;
     if (node.effectType === 'keystone_imperio_silph') hasImperioSilph = true;
@@ -549,11 +558,16 @@ export function computeCombatStats(
     }
     if (upg.effectType === 'double_money') moneyMultiplier *= upg.value;
     if (upg.effectType === 'shiny_charm') shinyChance *= upg.value;
-    if (upg.effectType === 'click_boost') clickUpgradeMult *= upg.value;
+    if (upg.effectType === 'click_boost') {
+      clickUpgradeMult *= upg.value;
+      if (upg.id === 'rainbow-wing-upg') critChance += 0.12;
+    }
     if (upg.effectType === 'click_dps_ratio') clickDpsRatio += upg.value;
     if (upg.effectType === 'dps_boost') {
       dpsUpgradeMult *= upg.value;
       if (upg.id === 'sacred-ash') clickDpsRatio += 0.06;
+      if (upg.id === 'kings-rock-upg') moneyMultiplier *= 2;
+      if (upg.id === 'jade-orb-upg') moneyMultiplier *= 4;
     }
     if (upg.effectType === 'xp_boost') xpMultiplier *= upg.value;
     if (upg.effectType === 'synergy_pokedex_dps') {
@@ -633,6 +647,8 @@ export function computeCombatStats(
   const autoUnlocked = (state.autoClickerLevel || 0) > 0;
   const autoMult = autoUnlocked ? 1 + ((state.autoClickerLevel || 1) - 1) * 0.35 : 0;
 
+  const effectiveMegaMult = megaMultiplier > 1 ? megaMultiplier * megaPowerMult : 1;
+
   const globalDpsFactor =
     badgeMultiplier *
     shinyMultiplier *
@@ -641,7 +657,8 @@ export function computeCombatStats(
     dpsUpgradeMult *
     skillDpsMult *
     attackSpeedMult *
-    buffDamageMult;
+    buffDamageMult *
+    effectiveMegaMult;
 
   const totalDps = autoUnlocked
     ? Math.round((helperDps + squadDps) * globalDpsFactor * autoMult)
@@ -670,7 +687,8 @@ export function computeCombatStats(
       clickUpgradeMult *
       skillClickMult *
       buffDamageMult *
-      buffClickMult
+      buffClickMult *
+      effectiveMegaMult
   );
 
   // Balanced Click + % of DPS
@@ -708,6 +726,8 @@ export function computeCombatStats(
     autoClicksPerSec,
     capturedPassiveDps: 0,
     skillCooldownSpeed: berryAuras.cooldownSpeed,
+    megaPowerMult,
+    megaDurationBonusSec,
   };
 }
 
@@ -739,6 +759,8 @@ export function evaluateAchievements(state: GameState): string[] {
     ['catch-50', uniqueCaught >= 50],
     ['catch-100', uniqueCaught >= 100],
     ['catch-151', uniqueCaught >= 151],
+    ['catch-251', uniqueCaught >= 251],
+    ['catch-386', uniqueCaught >= 386],
     ['shiny-1', state.stats.totalShiniesCaught >= 1],
     ['shiny-5', state.stats.totalShiniesCaught >= 5],
     ['eggs-5', state.stats.totalEggsHatched >= 5],
@@ -757,6 +779,8 @@ export function evaluateAchievements(state: GameState): string[] {
       ].every((b) => state.badges.includes(b)),
     ],
     ['champion', state.badges.includes('champion-blue')],
+    ['johto-champion', state.badges.includes('champion-red')],
+    ['hoenn-champion', state.badges.includes('champion-steven')],
     ['rebirth-1', state.totalRebirths >= 1],
   ];
 
@@ -913,6 +937,11 @@ export function sanitizeState(state: GameState): GameState {
         ? state.ownedPokeballs
         : ['pokeball'],
     purchasedUpgrades: Array.isArray(state.purchasedUpgrades) ? state.purchasedUpgrades : [],
+    ownedMegaStones: Array.isArray(state.ownedMegaStones) ? state.ownedMegaStones : [],
+    claimedRegionStarters:
+      Array.isArray(state.claimedRegionStarters) && state.claimedRegionStarters.length > 0
+        ? state.claimedRegionStarters
+        : ['kanto'],
     evolvedSquadIds: Array.isArray(state.evolvedSquadIds) ? state.evolvedSquadIds : [],
     completedResearch: Array.isArray(state.completedResearch) ? state.completedResearch : [],
     incubatingEggs: Array.isArray(state.incubatingEggs) ? state.incubatingEggs : [],
@@ -995,6 +1024,8 @@ function mergeLoadedState(parsed: Partial<GameState>): GameState {
     badges: parsed.badges || [],
     ownedPokeballs: parsed.ownedPokeballs || ['pokeball'],
     purchasedUpgrades: parsed.purchasedUpgrades || [],
+    ownedMegaStones: parsed.ownedMegaStones || [],
+    claimedRegionStarters: parsed.claimedRegionStarters || ['kanto'],
     incubatingEggs: parsed.incubatingEggs || [],
     activeQuests:
       parsed.activeQuests && parsed.activeQuests.length === 3

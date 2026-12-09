@@ -1,4 +1,5 @@
 import type { RouteData, RouteSpawnEntry } from '../types/game';
+import { JOHTO_HOENN_ROUTES } from './johtoHoennRoutes';
 
 const S = (
   pokemonId: number,
@@ -602,13 +603,14 @@ export const KANTO_ROUTES: RouteData[] = [
     theme: 'cave',
     accentColor: '#A855F7',
     isGym: false,
-    requiredKillsToUnlockNext: 999,
+    requiredKillsToUnlockNext: 15,
     spawns: [
       S(150, 140000000000000, 16000000000000, 2000000000000, 75),
       S(151, 180000000000000, 22000000000000, 2800000000000, 80),
       S(149, 95000000000000, 10500000000000, 1300000000000, 72),
     ],
   },
+  ...JOHTO_HOENN_ROUTES,
 ];
 
 export function getPokemonLocations(pokemonId: number): string[] {

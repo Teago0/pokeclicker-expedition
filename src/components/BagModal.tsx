@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { ArrowRight, Backpack, Compass, Flame, Hammer, Sparkles, X } from 'lucide-react';
-import { STONE_EVOLUTIONS, getPokemonById } from '../data/kantoPokedex';
+import { SQUAD_EVOLUTIONS, STONE_EVOLUTIONS, getPokemonById } from '../data/kantoPokedex';
 import {
   CRAFTING_RECIPES,
   ELEMENT_SHARDS,
   EVOLUTION_STONES,
+  MEGA_STONES,
 } from '../data/systemsData';
 import type { ElementShardId, EvolutionStoneId, GameState, HeldItemId } from '../types/game';
 import { formatNumber } from '../utils/gameMath';
@@ -27,9 +28,10 @@ interface BagModalProps {
     moneyCost: number
   ) => void;
   onUseRareCandy: () => void;
+  onBuyMegaStone: (stoneId: string) => void;
 }
 
-type BagTab = 'stones' | 'craft' | 'vitamins';
+type BagTab = 'stones' | 'mega' | 'craft' | 'vitamins';
 
 export const BagModal: React.FC<BagModalProps> = ({
   state,
@@ -38,6 +40,7 @@ export const BagModal: React.FC<BagModalProps> = ({
   onBuyEvolutionStone,
   onCraftHeldItem,
   onUseRareCandy,
+  onBuyMegaStone,
 }) => {
   const [tab, setTab] = useState<BagTab>('stones');
 
@@ -84,6 +87,14 @@ export const BagModal: React.FC<BagModalProps> = ({
           >
             <Sparkles className="icon-xs" />
             <span>Pedras Evolutivas</span>
+          </button>
+          <button
+            type="button"
+            className={`switch-seg-btn ${tab === 'mega' ? 'active' : ''}`}
+            onClick={() => setTab('mega')}
+          >
+            <Flame className="icon-xs" style={{ color: '#A855F7' }} />
+            <span>Mega Pedras</span>
           </button>
           <button
             type="button"
@@ -301,6 +312,62 @@ export const BagModal: React.FC<BagModalProps> = ({
                       }
                     >
                       Forjar Item
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {tab === 'mega' && (
+          <div className="bag-tab-body">
+            <p className="modal-subtitle-sm" style={{ marginBottom: 10 }}>
+              Itens de <strong>Late-Game</strong> (acelerados após Rebirth). Só podem ser ativados na batalha quando o Parceiro estiver na <strong>evolução final</strong>!
+            </p>
+            <div className="bag-stones-grid-3x2" style={{ maxHeight: '54vh', overflowY: 'auto', paddingRight: 4 }}>
+              {MEGA_STONES.map((stone) => {
+                const owned = (state.ownedMegaStones || []).includes(stone.id);
+                const basePoke = getPokemonById(stone.basePokemonId);
+                const canAfford = state.money >= stone.cost && state.questPoints >= stone.qpCost;
+                const finalReady = !SQUAD_EVOLUTIONS[stone.basePokemonId] && !STONE_EVOLUTIONS.some((r) => r.fromId === stone.basePokemonId);
+                const regionTag = stone.basePokemonId <= 151 ? 'KANTO' : stone.basePokemonId <= 251 ? 'JOHTO' : 'HOENN';
+                return (
+                  <div key={stone.id} className="nb-card-sm bag-stone-card-v2">
+                    <div className="bag-stone-header">
+                      <div className="bag-stone-icon-wrap" style={{ borderColor: stone.color }}>
+                        <PokemonSprite
+                          pokemonId={stone.megaPokemonId}
+                          name={stone.megaName}
+                          size={44}
+                        />
+                      </div>
+                      <div className="bag-stone-meta">
+                        <strong className="bag-stone-name">{stone.name}</strong>
+                        <span
+                          className="font-mono bag-qty-pill"
+                          style={{ color: owned ? '#4ADE80' : stone.color }}
+                        >
+                          {owned ? '✓ Adquirida' : regionTag}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="bag-stone-targets">
+                      <strong>{stone.megaName}</strong> ({basePoke.name}{finalReady ? '' : ' • Evolução Final'})
+                      <br />
+                      <span className="font-mono" style={{ fontSize: '0.68rem', color: '#38BDF8' }}>
+                        {stone.damageMult}x Dano Global (30s)
+                      </span>
+                    </p>
+                    <button
+                      type="button"
+                      className="nb-btn btn-mini nb-btn-primary bag-stone-buy-btn"
+                      disabled={owned || !canAfford}
+                      onClick={() => onBuyMegaStone(stone.id)}
+                    >
+                      {owned
+                        ? 'Mega Pedra Liberada ✓'
+                        : `₽ ${formatNumber(stone.cost)} + ${stone.qpCost} QP`}
                     </button>
                   </div>
                 );

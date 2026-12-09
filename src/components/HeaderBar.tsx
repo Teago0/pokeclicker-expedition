@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { formatNumber } from '../utils/gameMath';
 import { PokeballIcon } from './PokeballIcon';
+import type { RegionId } from '../types/game';
 
 interface HeaderBarProps {
   money: number;
@@ -23,9 +24,11 @@ interface HeaderBarProps {
   badgesCount: number;
   questPoints?: number;
   pokedexCount: number;
+  totalPokedexCount?: number;
   masterPoints: number;
   freeSpinReady: boolean;
   soundEnabled: boolean;
+  activeRegion?: RegionId | 'KANTO' | 'JOHTO' | 'HOENN';
   onToggleSound: () => void;
   onOpenPokedex: () => void;
   onOpenBag: () => void;
@@ -33,6 +36,7 @@ interface HeaderBarProps {
   onOpenSkillTree: () => void;
   onOpenAchievements: () => void;
   onOpenSettings: () => void;
+  onActivateAdminMode?: () => void;
 }
 
 export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
@@ -42,9 +46,11 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
   badgesCount,
   questPoints = 0,
   pokedexCount,
+  totalPokedexCount = 386,
   masterPoints,
   freeSpinReady,
   soundEnabled,
+  activeRegion = 'kanto',
   onToggleSound,
   onOpenPokedex,
   onOpenBag,
@@ -52,7 +58,22 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
   onOpenSkillTree,
   onOpenAchievements,
   onOpenSettings,
+  onActivateAdminMode,
 }) => {
+  const secretClicksRef = React.useRef<number[]>([]);
+  const handleSecretPokeballClick = () => {
+    if (!onActivateAdminMode) return;
+    const now = Date.now();
+    const recent = secretClicksRef.current.filter((t) => now - t < 4000);
+    recent.push(now);
+    if (recent.length >= 5) {
+      secretClicksRef.current = [];
+      onActivateAdminMode();
+    } else {
+      secretClicksRef.current = recent;
+    }
+  };
+
   return (
     <header className="app-header">
       <div className="poke-topbar">
@@ -66,10 +87,17 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
               <span className="led-dot led-green" />
             </div>
           </div>
-          <PokeballIcon variant="poke" size={24} />
+          <span
+            onClick={handleSecretPokeballClick}
+            style={{ display: 'inline-flex', alignItems: 'center', cursor: 'default' }}
+          >
+            <PokeballIcon variant="poke" size={24} />
+          </span>
           <div className="header-title-row">
             <h1 className="font-display header-title">PokéClicker</h1>
-            <span className="kanto-edition-badge font-mono">KANTO</span>
+            <span className="kanto-edition-badge font-mono">
+              {activeRegion.toUpperCase()}
+            </span>
           </div>
         </div>
 
@@ -108,20 +136,20 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
             type="button"
             onClick={onOpenAchievements}
             className="poke-nav-btn hide-sm"
-            title="Insígnias de Kanto & Cartão de Treinador"
+            title="Insígnias & Cartão de Treinador"
           >
             <Medal className="icon-xs" style={{ color: '#FACC15' }} />
-            <span className="font-mono">{badgesCount}/8</span>
+            <span className="font-mono">{badgesCount}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenPokedex}
             className="poke-nav-btn"
-            title="Pokédex de Kanto (1–151)"
+            title="Pokédex Nacional (1–386)"
           >
             <BookOpen className="icon-xs" style={{ color: '#EF4444' }} />
-            <span className="font-mono">{pokedexCount}/151</span>
+            <span className="font-mono">{pokedexCount}/{totalPokedexCount}</span>
           </button>
 
           <button

@@ -76,6 +76,13 @@ interface BattleArenaProps {
   feverPct: number;
   feverActiveUntil: number;
   signatureCharge?: number;
+  megaCharge?: number;
+  megaActiveUntil?: number;
+  megaTransforming?: boolean;
+  activeMegaName?: string;
+  activeMegaPokemonId?: number;
+  partnerHasMegaStone?: boolean;
+  partnerIsFinalEvo?: boolean;
   mysteryGiftReady: boolean;
   spawnKey: number;
   dpsPulseTick: number;
@@ -91,6 +98,7 @@ interface BattleArenaProps {
   onTriggerTacticalBall: () => void;
   onTriggerPayDay: () => void;
   onTriggerSignatureMove?: () => void;
+  onTriggerMegaEvolution?: () => void;
 }
 
 export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
@@ -125,6 +133,13 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
   feverPct,
   feverActiveUntil,
   signatureCharge = 0,
+  megaCharge = 0,
+  megaActiveUntil = 0,
+  megaTransforming = false,
+  activeMegaName,
+  activeMegaPokemonId,
+  partnerHasMegaStone = false,
+  partnerIsFinalEvo = false,
   mysteryGiftReady,
   spawnKey,
   dpsPulseTick,
@@ -140,6 +155,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
   onTriggerTacticalBall,
   onTriggerPayDay,
   onTriggerSignatureMove,
+  onTriggerMegaEvolution,
 }) => {
   const enemyInfo = getPokemonById(spawnEntry.pokemonId);
   const partnerInfo = getPokemonById(partnerId);
@@ -565,19 +581,33 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
               />
             ))}
 
-            {/* Partner Standing on GBA Player Platform (bottom-left, official Back Sprite - larger foreground, no redundant HP bar) */}
-            <div className="gba-player-partner" aria-hidden="true">
-              <div className={`${platformClass} platform-lg`} />
-              <PokemonSprite
-                pokemonId={partnerInfo.id}
-                name={partnerInfo.name}
-                shiny={partnerShiny}
-                back={true}
-                animated={true}
-                size={146}
-                className="partner-arena-sprite"
-              />
-            </div>
+            {/* Partner Standing on GBA Player Platform (bottom-left, official Back Sprite or Mega Form) */}
+            {(() => {
+              const megaActive = megaActiveUntil > now && Boolean(activeMegaPokemonId);
+              const partnerDisplayId = megaActive && activeMegaPokemonId ? activeMegaPokemonId : partnerInfo.id;
+              const partnerDisplayName = megaActive && activeMegaName ? activeMegaName : partnerInfo.name;
+              return (
+                <div className={`gba-player-partner ${megaActive ? 'mega-evolved-aura' : ''}`} aria-hidden="true">
+                  <div className={`${platformClass} platform-lg`} />
+                  {megaTransforming && (
+                    <div className="mega-orb-shatter" aria-hidden="true">
+                      <div className="mega-orb-ring" />
+                      <div className="mega-orb-core" />
+                      <div className="mega-dna-helix">🧬</div>
+                    </div>
+                  )}
+                  <PokemonSprite
+                    pokemonId={partnerDisplayId}
+                    name={partnerDisplayName}
+                    shiny={partnerShiny}
+                    back={!megaActive}
+                    animated={true}
+                    size={megaActive ? 156 : 146}
+                    className={`partner-arena-sprite ${megaActive ? 'mega-sprite-glow' : ''}`}
+                  />
+                </div>
+              );
+            })()}
 
             {/* Enemy Sprite on GBA Enemy Platform (center-right - smaller background) */}
             {captureAnim ? (
@@ -679,25 +709,64 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                 </div>
               </div>
 
-              {/* Signature Move PP Gauge ([Q] Key) */}
-              <button
-                type="button"
-                className={`ds-signature-bar ${signatureCharge >= 100 ? 'ready challenge-pulse' : ''}`}
-                disabled={signatureCharge < 100}
-                onClick={onTriggerSignatureMove}
-                title="Carregue clicando e pressione [Q] para usar o Golpe Assinatura (8× Dano)!"
-              >
-                <span
-                  className="ds-signature-fill"
-                  style={{ width: `${Math.min(100, signatureCharge)}%` }}
-                />
-                <span className="ds-signature-label font-mono">
-                  <kbd className="ds-kbd-inline">Q</kbd>
-                  {signatureCharge >= 100
-                    ? `GOLPE ASSINATURA (${partnerInfo.name}) — PRONTO!`
-                    : `PP Golpe Especial: ${Math.floor(signatureCharge)}%`}
-                </span>
-              </button>
+              {/* Signature Move PP Gauge ([Q] Key) + Mega Evolution Gauge ([M] Key) */}
+              <div style={{ display: 'flex', gap: '6px', width: '100%' }}>
+                <button
+                  type="button"
+                  style={{ flex: partnerHasMegaStone ? 1 : '1 1 100%' }}
+                  className={`ds-signature-bar ${signatureCharge >= 100 ? 'ready challenge-pulse' : ''}`}
+                  disabled={signatureCharge < 100}
+                  onClick={onTriggerSignatureMove}
+                  title="Carregue clicando e pressione [Q] para usar o Golpe Assinatura (8× Dano)!"
+                >
+                  <span
+                    className="ds-signature-fill"
+                    style={{ width: `${Math.min(100, signatureCharge)}%` }}
+                  />
+                  <span className="ds-signature-label font-mono">
+                    <kbd className="ds-kbd-inline">Q</kbd>
+                    {signatureCharge >= 100
+                      ? `ASSINATURA (${partnerInfo.name})!`
+                      : `PP: ${Math.floor(signatureCharge)}%`}
+                  </span>
+                </button>
+
+                {partnerHasMegaStone && (() => {
+                  const megaActive = megaActiveUntil > now;
+                  const megaSecLeft = megaActive ? Math.max(1, Math.ceil((megaActiveUntil - now) / 1000)) : 0;
+                  const megaReady = !megaActive && !megaTransforming && megaCharge >= 100 && partnerIsFinalEvo;
+                  const pct = megaActive ? Math.min(100, (megaSecLeft / 30) * 100) : Math.min(100, megaCharge);
+                  return (
+                    <button
+                      type="button"
+                      style={{ flex: 1 }}
+                      className={`ds-signature-bar ds-mega-bar ${megaReady ? 'ready challenge-pulse' : ''} ${megaActive ? 'mega-active' : ''}`}
+                      disabled={!megaReady}
+                      onClick={onTriggerMegaEvolution}
+                      title={
+                        !partnerIsFinalEvo
+                          ? 'Evolua seu Parceiro até a forma final para Mega Evoluir!'
+                          : 'Pressione [M] para Mega Evoluir por 30s!'
+                      }
+                    >
+                      <span
+                        className="ds-signature-fill ds-mega-fill"
+                        style={{ width: `${pct}%` }}
+                      />
+                      <span className="ds-signature-label font-mono">
+                        <kbd className="ds-kbd-inline">M</kbd>
+                        {megaActive
+                          ? `MEGA (${megaSecLeft}s)`
+                          : !partnerIsFinalEvo
+                          ? 'EVOLUA P/ MEGA'
+                          : megaReady
+                          ? 'MEGA EVOLUIR!'
+                          : `MEGA: ${Math.floor(megaCharge)}%`}
+                      </span>
+                    </button>
+                  );
+                })()}
+              </div>
             </div>
 
             {/* Right: Classic 4 Tactile Glossy DS Command Buttons */}

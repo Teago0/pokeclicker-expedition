@@ -1,4 +1,5 @@
-import type { KantoPokemonInfo, PokemonRarity, PokemonType, StarterId } from '../types/game';
+import type { KantoPokemonInfo, PokemonRarity, PokemonType, RegionId, StarterId } from '../types/game';
+import { EXTRA_POKEDEX_RAW } from './extraPokedex';
 
 export const TYPE_COLORS: Record<PokemonType, string> = {
   Normal: '#A8A77A',
@@ -16,24 +17,30 @@ export const TYPE_COLORS: Record<PokemonType, string> = {
   Pedra: '#B6A136',
   Fantasma: '#735797',
   Dragão: '#6F35FC',
+  Sombrio: '#705746',
+  Aço: '#B7B7CE',
+  Fada: '#D685AD',
 };
 
 const SUPER_EFFECTIVE_CHART: Record<PokemonType, PokemonType[]> = {
   Normal: [],
-  Fogo: ['Planta', 'Gelo', 'Inseto'],
+  Fogo: ['Planta', 'Gelo', 'Inseto', 'Aço'],
   Água: ['Fogo', 'Terra', 'Pedra'],
   Planta: ['Água', 'Terra', 'Pedra'],
   Elétrico: ['Água', 'Voador'],
   Gelo: ['Planta', 'Terra', 'Voador', 'Dragão'],
-  Lutador: ['Normal', 'Gelo', 'Pedra'],
-  Veneno: ['Planta', 'Inseto'],
-  Terra: ['Fogo', 'Elétrico', 'Veneno', 'Pedra'],
+  Lutador: ['Normal', 'Gelo', 'Pedra', 'Sombrio', 'Aço'],
+  Veneno: ['Planta', 'Fada'],
+  Terra: ['Fogo', 'Elétrico', 'Veneno', 'Pedra', 'Aço'],
   Voador: ['Planta', 'Lutador', 'Inseto'],
   Psíquico: ['Lutador', 'Veneno'],
-  Inseto: ['Planta', 'Psíquico'],
+  Inseto: ['Planta', 'Psíquico', 'Sombrio'],
   Pedra: ['Fogo', 'Gelo', 'Voador', 'Inseto'],
   Fantasma: ['Psíquico', 'Fantasma'],
   Dragão: ['Dragão'],
+  Sombrio: ['Psíquico', 'Fantasma'],
+  Aço: ['Gelo', 'Pedra', 'Fada'],
+  Fada: ['Lutador', 'Dragão', 'Sombrio'],
 };
 
 export function hasTypeAdvantage(
@@ -215,7 +222,25 @@ export const KANTO_POKEDEX: KantoPokemonInfo[] = [
   P(149, 'Dragonite', ['Dragão', 'Voador'], 0.05),
   P(150, 'Mewtwo', ['Psíquico'], 0.05),
   P(151, 'Mew', ['Psíquico'], 0.05),
+  ...EXTRA_POKEDEX_RAW.map((e) =>
+    P(
+      e.id,
+      e.name,
+      e.types,
+      e.bst >= 580 ? 0.05 : e.bst >= 490 ? 0.07 : e.bst >= 410 ? 0.1 : e.bst >= 330 ? 0.15 : 0.22
+    )
+  ),
 ];
+
+export const EXTRA_BST_MAP: Record<number, number> = Object.fromEntries(
+  EXTRA_POKEDEX_RAW.map((e) => [e.id, e.bst])
+);
+
+export function getPokemonGeneration(id: number): 1 | 2 | 3 {
+  if (id <= 151) return 1;
+  if (id <= 251) return 2;
+  return 3;
+}
 
 export const POKEDEX_MAP: Record<number, KantoPokemonInfo> = Object.fromEntries(
   KANTO_POKEDEX.map((p) => [p.id, p])
@@ -236,7 +261,11 @@ export const RARITY_META: Record<
   Lendário: { color: '#FBBF24', bg: 'rgba(245, 158, 11, 0.24)', order: 5, label: 'Lendário' },
 };
 
-const LEGENDARY_IDS = new Set([144, 145, 146, 150, 151]);
+const LEGENDARY_IDS = new Set([
+  144, 145, 146, 150, 151,
+  243, 244, 245, 249, 250, 251,
+  377, 378, 379, 380, 381, 382, 383, 384, 385, 386,
+]);
 const EPIC_IDS = new Set([
   3, 6, 9, 31, 34, 45, 59, 62, 65, 68, 71, 76, 94, 103, 130, 131, 134, 135, 136,
   139, 141, 142, 143, 148, 149,
@@ -250,6 +279,13 @@ const RARE_IDS = new Set([
 export function getPokemonRarity(pokemonId: number): PokemonRarity {
   if (LEGENDARY_IDS.has(pokemonId)) return 'Lendário';
   if (EPIC_IDS.has(pokemonId)) return 'Épico';
+  const bst = EXTRA_BST_MAP[pokemonId];
+  if (bst !== undefined) {
+    if (bst >= 500) return 'Épico';
+    if (bst >= 420) return 'Raro';
+    if (bst >= 330) return 'Incomum';
+    return 'Comum';
+  }
   const info = getPokemonById(pokemonId);
   if (RARE_IDS.has(pokemonId) || info.baseCatchRate <= 0.1) return 'Raro';
   if (info.baseCatchRate <= 0.16) return 'Incomum';
@@ -314,6 +350,22 @@ export const STARTERS: Record<
   },
 };
 
+export const REGIONAL_STARTERS: Record<
+  Exclude<RegionId, 'kanto'>,
+  Array<{ id: number; name: string; typeLabel: string; color: string }>
+> = {
+  johto: [
+    { id: 152, name: 'Chikorita', typeLabel: 'Planta', color: '#22C55E' },
+    { id: 155, name: 'Cyndaquil', typeLabel: 'Fogo', color: '#F97316' },
+    { id: 158, name: 'Totodile', typeLabel: 'Água', color: '#3B82F6' },
+  ],
+  hoenn: [
+    { id: 252, name: 'Treecko', typeLabel: 'Planta', color: '#22C55E' },
+    { id: 255, name: 'Torchic', typeLabel: 'Fogo', color: '#F97316' },
+    { id: 258, name: 'Mudkip', typeLabel: 'Água', color: '#3B82F6' },
+  ],
+};
+
 export function getStarterEvolutionId(starter: StarterId, level: number): number {
   const stages = STARTERS[starter].stages;
   if (level >= 36) return stages[2];
@@ -351,6 +403,11 @@ export const STONE_EVOLUTIONS: StoneEvolutionRecipe[] = [
   { fromId: 67, toId: 68, stoneName: 'Cabo Link', stoneId: 'link-cable' },
   { fromId: 75, toId: 76, stoneName: 'Cabo Link', stoneId: 'link-cable' },
   { fromId: 93, toId: 94, stoneName: 'Cabo Link', stoneId: 'link-cable' },
+  { fromId: 123, toId: 212, stoneName: 'Cabo Link', stoneId: 'link-cable' },
+  { fromId: 95, toId: 208, stoneName: 'Cabo Link', stoneId: 'link-cable' },
+  { fromId: 117, toId: 230, stoneName: 'Cabo Link', stoneId: 'link-cable' },
+  { fromId: 271, toId: 272, stoneName: 'Pedra da Água', stoneId: 'water-stone' },
+  { fromId: 274, toId: 275, stoneName: 'Pedra da Folha', stoneId: 'leaf-stone' },
 ];
 
 export const SQUAD_EVOLUTIONS: Record<number, { toId: number; level: number }> = {
@@ -406,4 +463,49 @@ export const SQUAD_EVOLUTIONS: Record<number, { toId: number; level: number }> =
   140: { toId: 141, level: 40 },
   147: { toId: 148, level: 30 },
   148: { toId: 149, level: 55 },
+  // Johto (Gen 2)
+  152: { toId: 153, level: 16 },
+  153: { toId: 154, level: 32 },
+  155: { toId: 156, level: 14 },
+  156: { toId: 157, level: 36 },
+  158: { toId: 159, level: 18 },
+  159: { toId: 160, level: 30 },
+  161: { toId: 162, level: 15 },
+  163: { toId: 164, level: 20 },
+  165: { toId: 166, level: 18 },
+  167: { toId: 168, level: 22 },
+  179: { toId: 180, level: 15 },
+  180: { toId: 181, level: 30 },
+  183: { toId: 184, level: 18 },
+  194: { toId: 195, level: 20 },
+  228: { toId: 229, level: 24 },
+  246: { toId: 247, level: 30 },
+  247: { toId: 248, level: 55 },
+  // Hoenn (Gen 3)
+  252: { toId: 253, level: 16 },
+  253: { toId: 254, level: 36 },
+  255: { toId: 256, level: 16 },
+  256: { toId: 257, level: 36 },
+  258: { toId: 259, level: 16 },
+  259: { toId: 260, level: 36 },
+  261: { toId: 262, level: 18 },
+  263: { toId: 264, level: 20 },
+  270: { toId: 271, level: 14 },
+  273: { toId: 274, level: 14 },
+  276: { toId: 277, level: 22 },
+  280: { toId: 281, level: 20 },
+  281: { toId: 282, level: 30 },
+  285: { toId: 286, level: 23 },
+  287: { toId: 288, level: 18 },
+  288: { toId: 289, level: 36 },
+  304: { toId: 305, level: 32 },
+  305: { toId: 306, level: 42 },
+  328: { toId: 329, level: 35 },
+  329: { toId: 330, level: 45 },
+  363: { toId: 364, level: 32 },
+  364: { toId: 365, level: 44 },
+  371: { toId: 372, level: 30 },
+  372: { toId: 373, level: 50 },
+  374: { toId: 375, level: 20 },
+  375: { toId: 376, level: 45 },
 };

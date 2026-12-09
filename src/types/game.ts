@@ -1,5 +1,7 @@
 export type StarterId = 'charmander' | 'bulbasaur' | 'squirtle';
 
+export type RegionId = 'kanto' | 'johto' | 'hoenn';
+
 export type PokemonRarity = 'Comum' | 'Incomum' | 'Raro' | 'Épico' | 'Lendário';
 
 export type PokemonType =
@@ -17,7 +19,10 @@ export type PokemonType =
   | 'Inseto'
   | 'Pedra'
   | 'Fantasma'
-  | 'Dragão';
+  | 'Dragão'
+  | 'Sombrio'
+  | 'Aço'
+  | 'Fada';
 
 export type RouteTheme =
   | 'grass'
@@ -44,6 +49,7 @@ export interface RouteSpawnEntry {
 
 export interface RouteData {
   id: string;
+  region?: RegionId;
   order: number;
   shortLabel: string;
   name: string;
@@ -51,6 +57,7 @@ export interface RouteData {
   theme: RouteTheme;
   accentColor: string;
   isGym: boolean;
+  isBossRoute?: boolean;
   isEliteFour?: boolean;
   gymLeader?: string;
   gymType?: PokemonType;
@@ -205,8 +212,23 @@ export interface SkillNode {
     | 'keystone_golpe_devastador'
     | 'keystone_mestre_estrategista'
     | 'keystone_imperio_silph'
-    | 'keystone_bencao_arceus';
+    | 'keystone_bencao_arceus'
+    | 'skill_mega_power'
+    | 'skill_mega_duration';
   valuePerRank: number;
+  minRebirths?: number;
+}
+
+export interface MegaStoneDef {
+  id: string;
+  name: string;
+  basePokemonId: number;
+  megaPokemonId: number;
+  megaName: string;
+  cost: number;
+  qpCost: number;
+  color: string;
+  damageMult: number;
 }
 
 export type AchievementTier = 'bronze' | 'silver' | 'gold' | 'master';
@@ -365,6 +387,8 @@ export interface GameState {
   saveVersion?: number;
   freeSpinReadyAt?: number;
   affectionHearts?: number;
+  ownedMegaStones?: string[];
+  claimedRegionStarters?: RegionId[];
   starter: StarterId | null;
   activePartnerId: number | null;
   starterLevel: number;

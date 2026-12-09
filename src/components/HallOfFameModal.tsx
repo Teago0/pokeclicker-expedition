@@ -31,7 +31,7 @@ export const HallOfFameModal: React.FC<HallOfFameModalProps> = ({
             <Trophy className="icon-md" style={{ color: '#FACC15' }} />
             <div>
               <h2 className="font-display modal-title" style={{ color: '#FEF08A' }}>
-                BEM-VINDO AO HALL DA FAMA DE KANTO!
+                BEM-VINDO AO HALL DA FAMA!
               </h2>
               <p className="modal-subtitle-sm">
                 Campeão Blue derrotado! Registro Oficial #{historyCount} • {entry.badgesCount}/8 Insígnias

@@ -3,8 +3,10 @@ import type {
   ElementShardId,
   EvolutionStoneId,
   HeldItemId,
+  MegaStoneDef,
   PokemonType,
 } from '../types/game';
+import { SQUAD_EVOLUTIONS, STONE_EVOLUTIONS } from './kantoPokedex';
 
 export interface StoneDef {
   id: EvolutionStoneId;
@@ -303,4 +305,175 @@ export const GYM_FIELD_EFFECTS: Record<string, GymFieldEffect> = {
     color: '#FACC15',
     icon: '👑',
   },
+  // Johto Gyms
+  'violet-gym': {
+    name: 'Correntes Aéreas',
+    description: 'Ventos fortes aceleram Pokémon Voadores e reduzem cliques lentos em 15%.',
+    kind: 'sandstorm',
+    color: '#93C5FD',
+    icon: '🪶',
+  },
+  'azalea-gym': {
+    name: 'Enxame da Floresta',
+    description: 'Hordas de insetos exigem dano rápido em área e cliques críticos.',
+    kind: 'toxic_mist',
+    color: '#84CC16',
+    icon: '🪲',
+  },
+  'goldenrod-gym': {
+    name: 'Atraente & Rolo',
+    description: 'A cada turno o poder defensivo aumenta — use bursts e X-Attack!',
+    kind: 'rock_skin',
+    color: '#F472B6',
+    icon: '🥛',
+  },
+  'ecruteak-gym': {
+    name: 'Névoa Espectral',
+    description: 'Ilusões fantasmagóricas reduzem DPS passivo em 20%; cliques críticos brilham!',
+    kind: 'psychic_wall',
+    color: '#A855F7',
+    icon: '👻',
+  },
+  'cianwood-gym': {
+    name: 'Foco Marcial',
+    description: 'Golpes concentrados aumentam a resistência física em 20%.',
+    kind: 'rock_skin',
+    color: '#DC2626',
+    icon: '🥊',
+  },
+  'olivine-gym': {
+    name: 'Blindagem de Aço',
+    description: 'Armadura metálica reduz dano normal em 25%; Fogo e Lutador são letais!',
+    kind: 'rock_skin',
+    color: '#94A3B8',
+    icon: '🛡️',
+  },
+  'mahogany-gym': {
+    name: 'Nevasca Glacial',
+    description: 'Gelo intenso reduz a velocidade de ataque em 20% e regenera HP leve.',
+    kind: 'rain_heal',
+    color: '#38BDF8',
+    icon: '❄️',
+  },
+  'blackthorn-gym': {
+    name: 'Fúria Dracônica',
+    description: 'Escamas ancestrais resistem a elementos básicos; Gelo e Dragão causam dano massivo!',
+    kind: 'heat_burn',
+    color: '#6366F1',
+    icon: '🐉',
+  },
+  'champion-red': {
+    name: 'Cume do Mt. Silver',
+    description: 'A lenda silenciosa Red! Derrote seu time para conquistar Johto!',
+    kind: 'champion_aura',
+    color: '#EF4444',
+    icon: '🏔️',
+  },
+  // Hoenn Gyms
+  'rustboro-gym': {
+    name: 'Muralha de Pedra',
+    description: 'Rochas antigas reduzem cliques físicos em 20%; Água e Planta destroem!',
+    kind: 'rock_skin',
+    color: '#A87C4F',
+    icon: '🪨',
+  },
+  'dewford-gym': {
+    name: 'Espírito de Luta',
+    description: 'Treinamento intenso em caverna escura — críticos são decisivos.',
+    kind: 'sandstorm',
+    color: '#EA580C',
+    icon: '🥋',
+  },
+  'mauville-gym': {
+    name: 'Sobrecarga Elétrica',
+    description: 'Descargas elétricas paralisam temporariamente um slot aleatório.',
+    kind: 'electric_para',
+    color: '#FACC15',
+    icon: '⚡',
+  },
+  'lavaridge-gym': {
+    name: 'Vapor Vulcânico',
+    description: 'Calor do Mt. Chimney fortalece Fogo e exige burst rápido.',
+    kind: 'heat_burn',
+    color: '#EF4444',
+    icon: '🌋',
+  },
+  'petalburg-gym': {
+    name: 'Pressão do Mestre',
+    description: 'Norman aplica pressão constante que reduz DPS passivo em 15%.',
+    kind: 'psychic_wall',
+    color: '#E2E8F0',
+    icon: '💪',
+  },
+  'fortree-gym': {
+    name: 'Dossel dos Ventos',
+    description: 'Rajadas aéreas entre as árvores favorecem Elétrico e Gelo.',
+    kind: 'toxic_mist',
+    color: '#38BDF8',
+    icon: '🌪️',
+  },
+  'mossdeep-gym': {
+    name: 'Sincronia Dupla',
+    description: 'Tate & Liza erguem barreira psíquica dupla — Sombrio e Fantasma rompem!',
+    kind: 'psychic_wall',
+    color: '#EC4899',
+    icon: '🌙',
+  },
+  'sootopolis-gym': {
+    name: 'Dilúvio Abissal',
+    description: 'Águas profundas regeneram 1% HP periodicamente — use Planta/Elétrico!',
+    kind: 'rain_heal',
+    color: '#0284C7',
+    icon: '🌊',
+  },
+  'champion-steven': {
+    name: 'Campeão de Hoenn',
+    description: 'Steven Stone e sua equipe de Aço/Fósseis! Vitória libera o Hall da Fama de Hoenn!',
+    kind: 'champion_aura',
+    color: '#38BDF8',
+    icon: '💎',
+  },
 };
+
+export const MEGA_STONES: MegaStoneDef[] = [
+  { id: 'venusaurite', name: 'Venusaurite', basePokemonId: 3, megaPokemonId: 10033, megaName: 'Mega Venusaur', cost: 250000000000, qpCost: 180, color: '#22C55E', damageMult: 3.2 },
+  { id: 'charizardite-x', name: 'Charizardite X', basePokemonId: 6, megaPokemonId: 10034, megaName: 'Mega Charizard X', cost: 350000000000, qpCost: 220, color: '#38BDF8', damageMult: 3.6 },
+  { id: 'charizardite-y', name: 'Charizardite Y', basePokemonId: 6, megaPokemonId: 10035, megaName: 'Mega Charizard Y', cost: 350000000000, qpCost: 220, color: '#F97316', damageMult: 3.6 },
+  { id: 'blastoisinite', name: 'Blastoisinite', basePokemonId: 9, megaPokemonId: 10036, megaName: 'Mega Blastoise', cost: 280000000000, qpCost: 190, color: '#3B82F6', damageMult: 3.3 },
+  { id: 'alakazite', name: 'Alakazite', basePokemonId: 65, megaPokemonId: 10037, megaName: 'Mega Alakazam', cost: 500000000000, qpCost: 250, color: '#EC4899', damageMult: 3.8 },
+  { id: 'gengarite', name: 'Gengarite', basePokemonId: 94, megaPokemonId: 10038, megaName: 'Mega Gengar', cost: 550000000000, qpCost: 260, color: '#A855F7', damageMult: 3.9 },
+  { id: 'kangaskhanite', name: 'Kangaskhanite', basePokemonId: 115, megaPokemonId: 10039, megaName: 'Mega Kangaskhan', cost: 650000000000, qpCost: 270, color: '#A16207', damageMult: 3.9 },
+  { id: 'pinsirite', name: 'Pinsirite', basePokemonId: 127, megaPokemonId: 10040, megaName: 'Mega Pinsir', cost: 700000000000, qpCost: 280, color: '#84CC16', damageMult: 4.0 },
+  { id: 'gyaradosite', name: 'Gyaradosite', basePokemonId: 130, megaPokemonId: 10041, megaName: 'Mega Gyarados', cost: 900000000000, qpCost: 300, color: '#0284C7', damageMult: 4.0 },
+  { id: 'aerodactylite', name: 'Aerodactylite', basePokemonId: 142, megaPokemonId: 10042, megaName: 'Mega Aerodactyl', cost: 1200000000000, qpCost: 320, color: '#A87C4F', damageMult: 4.0 },
+  { id: 'mewtwonite-y', name: 'Mewtwonite Y', basePokemonId: 150, megaPokemonId: 10044, megaName: 'Mega Mewtwo Y', cost: 25000000000000, qpCost: 600, color: '#C084FC', damageMult: 5.0 },
+  { id: 'ampharosite', name: 'Ampharosite', basePokemonId: 181, megaPokemonId: 10045, megaName: 'Mega Ampharos', cost: 1800000000000, qpCost: 340, color: '#FACC15', damageMult: 4.0 },
+  { id: 'scizorite', name: 'Scizorite', basePokemonId: 212, megaPokemonId: 10046, megaName: 'Mega Scizor', cost: 2800000000000, qpCost: 360, color: '#EF4444', damageMult: 4.2 },
+  { id: 'heracronite', name: 'Heracronite', basePokemonId: 214, megaPokemonId: 10047, megaName: 'Mega Heracross', cost: 3200000000000, qpCost: 380, color: '#3B82F6', damageMult: 4.2 },
+  { id: 'houndoominite', name: 'Houndoominite', basePokemonId: 229, megaPokemonId: 10048, megaName: 'Mega Houndoom', cost: 4000000000000, qpCost: 400, color: '#DC2626', damageMult: 4.3 },
+  { id: 'tyranitarite', name: 'Tyranitarite', basePokemonId: 248, megaPokemonId: 10049, megaName: 'Mega Tyranitar', cost: 12000000000000, qpCost: 480, color: '#65A30D', damageMult: 4.6 },
+  { id: 'sceptilite', name: 'Sceptilite', basePokemonId: 254, megaPokemonId: 10065, megaName: 'Mega Sceptile', cost: 15000000000000, qpCost: 450, color: '#16A34A', damageMult: 4.5 },
+  { id: 'blazikenite', name: 'Blazikenite', basePokemonId: 257, megaPokemonId: 10050, megaName: 'Mega Blaziken', cost: 18000000000000, qpCost: 460, color: '#EA580C', damageMult: 4.6 },
+  { id: 'swampertite', name: 'Swampertite', basePokemonId: 260, megaPokemonId: 10064, megaName: 'Mega Swampert', cost: 18000000000000, qpCost: 460, color: '#0EA5E9', damageMult: 4.6 },
+  { id: 'gardevoirite', name: 'Gardevoirite', basePokemonId: 282, megaPokemonId: 10051, megaName: 'Mega Gardevoir', cost: 25000000000000, qpCost: 500, color: '#F472B6', damageMult: 4.7 },
+  { id: 'aggronite', name: 'Aggronite', basePokemonId: 306, megaPokemonId: 10055, megaName: 'Mega Aggron', cost: 40000000000000, qpCost: 520, color: '#94A3B8', damageMult: 4.8 },
+  { id: 'salamencite', name: 'Salamencite', basePokemonId: 373, megaPokemonId: 10089, megaName: 'Mega Salamence', cost: 85000000000000, qpCost: 580, color: '#2563EB', damageMult: 5.0 },
+  { id: 'metagrossite', name: 'Metagrossite', basePokemonId: 376, megaPokemonId: 10076, megaName: 'Mega Metagross', cost: 110000000000000, qpCost: 620, color: '#6366F1', damageMult: 5.2 },
+  { id: 'rayquazite', name: 'Esfera de Rayquaza', basePokemonId: 384, megaPokemonId: 10079, megaName: 'Mega Rayquaza', cost: 500000000000000, qpCost: 900, color: '#10B981', damageMult: 6.0 },
+];
+
+export function getMegaStoneForPokemon(
+  pokemonId: number,
+  ownedMegaStones: string[] = []
+): MegaStoneDef | null {
+  const candidates = MEGA_STONES.filter((m) => m.basePokemonId === pokemonId);
+  if (candidates.length === 0) return null;
+  const owned = candidates.find((m) => ownedMegaStones.includes(m.id));
+  return owned ?? candidates[0];
+}
+
+export function isFinalEvolution(pokemonId: number): boolean {
+  if (SQUAD_EVOLUTIONS[pokemonId]) return false;
+  if (STONE_EVOLUTIONS.some((r) => r.fromId === pokemonId)) return false;
+  return true;
+}

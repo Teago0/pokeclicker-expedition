@@ -7,6 +7,7 @@ import {
   SQUAD_EVOLUTIONS,
   TYPE_COLORS,
   getPokemonById,
+  getPokemonGeneration,
   getPokemonPowerMultiplier,
   getPokemonRarity,
 } from '../data/kantoPokedex';
@@ -25,6 +26,7 @@ interface PokedexModalProps {
 
 type FilterMode = 'all' | 'caught' | 'shiny' | 'missing';
 type SortMode = 'id' | 'power' | 'rarity';
+type GenFilter = 'all' | 1 | 2 | 3;
 
 export const PokedexModal: React.FC<PokedexModalProps> = ({
   state,
@@ -34,6 +36,7 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
   onEquipBestSquad,
 }) => {
   const [filter, setFilter] = useState<FilterMode>('all');
+  const [genFilter, setGenFilter] = useState<GenFilter>('all');
   const [sortBy, setSortBy] = useState<SortMode>('id');
   const [search, setSearch] = useState('');
   const [previewShiny, setPreviewShiny] = useState(false);
@@ -56,6 +59,7 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
 
   const filteredList = useMemo(() => {
     const list = KANTO_POKEDEX.filter((p) => {
+      if (genFilter !== 'all' && getPokemonGeneration(p.id) !== genFilter) return false;
       const caught = (state.capturedSpecies[p.id] || 0) > 0;
       const shiny = (state.shinySpecies[p.id] || 0) > 0;
       if (filter === 'caught' && !caught) return false;
@@ -99,6 +103,7 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
     return list;
   }, [
     filter,
+    genFilter,
     sortBy,
     search,
     state.capturedSpecies,
@@ -142,9 +147,9 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
           <div className="za-dex-title-wrap">
             <PokeballIcon variant="poke" size={24} />
             <div>
-              <h2 className="font-display modal-title">POKÉDEX DE KANTO</h2>
+              <h2 className="font-display modal-title">POKÉDEX EXPEDITION</h2>
               <p className="modal-subtitle-sm">
-                Arquivo Holográfico • Espécies 001–151
+                Arquivo Holográfico • Kanto, Johto &amp; Hoenn (001–386)
               </p>
             </div>
           </div>
@@ -335,7 +340,19 @@ export const PokedexModal: React.FC<PokedexModalProps> = ({
               </button>
             </div>
 
-            <div className="za-dex-filters-row">
+            <div className="za-dex-filters-row" style={{ flexWrap: 'wrap', gap: '0.35rem' }}>
+              <div className="za-filter-tabs">
+                {(['all', 1, 2, 3] as GenFilter[]).map((g) => (
+                  <button
+                    key={String(g)}
+                    type="button"
+                    className={`nb-btn filter-btn ${genFilter === g ? 'switch-selected' : ''}`}
+                    onClick={() => setGenFilter(g)}
+                  >
+                    {g === 'all' ? 'Todas' : g === 1 ? 'Gen 1 · Kanto' : g === 2 ? 'Gen 2 · Johto' : 'Gen 3 · Hoenn'}
+                  </button>
+                ))}
+              </div>
               <div className="za-filter-tabs">
                 {(['all', 'caught', 'shiny', 'missing'] as FilterMode[]).map((f) => (
                   <button

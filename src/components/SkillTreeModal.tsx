@@ -49,7 +49,9 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
   const selectedParentRank = selectedNode.parentId
     ? state.skillTree[selectedNode.parentId] || 0
     : 1;
-  const selectedUnlocked = selectedParentRank > 0;
+  const selectedRebirthLocked =
+    !!selectedNode.minRebirths && state.totalRebirths < selectedNode.minRebirths;
+  const selectedUnlocked = selectedParentRank > 0 && !selectedRebirthLocked;
   const selectedMaxed = selectedRank >= selectedNode.maxRank;
   const selectedAffordable =
     selectedUnlocked &&
@@ -260,7 +262,9 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
                 const parentRank = node.parentId
                   ? state.skillTree[node.parentId] || 0
                   : 1;
-                const unlocked = parentRank > 0;
+                const rebirthLocked =
+                  !!node.minRebirths && state.totalRebirths < node.minRebirths;
+                const unlocked = parentRank > 0 && !rebirthLocked;
                 const maxed = rank >= node.maxRank;
                 const available = unlocked && !maxed && state.masterPoints >= node.cost;
                 const isSelected = selectedNodeId === node.id;
@@ -298,11 +302,15 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
                       />
                     </span>
                     <span className="c-node-label font-mono">{node.shortName}</span>
-                    {node.id !== 'center-root' && (
+                    {rebirthLocked ? (
+                      <span className="c-node-rank font-pixel" style={{ color: '#FACC15' }}>
+                        🔒 R{node.minRebirths}+
+                      </span>
+                    ) : node.id !== 'center-root' ? (
                       <span className="c-node-rank font-pixel">
                         {rank}/{node.maxRank}
                       </span>
-                    )}
+                    ) : null}
                   </button>
                 );
               })}
@@ -346,6 +354,8 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
               >
                 {selectedMaxed
                   ? 'Máximo ✓'
+                  : selectedRebirthLocked
+                  ? `🔒 Requer Rebirth ${selectedNode.minRebirths}+`
                   : !selectedUnlocked
                   ? 'Bloqueado'
                   : `Desbloquear (${selectedNode.cost} PM)`}
