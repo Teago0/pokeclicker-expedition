@@ -6,7 +6,6 @@ import {
   Compass,
   Crown,
   Disc3,
-  HelpCircle,
   Medal,
   MousePointerClick,
   Settings,
@@ -25,18 +24,15 @@ interface HeaderBarProps {
   questPoints?: number;
   pokedexCount: number;
   masterPoints: number;
-  towerUnlocked: boolean;
   freeSpinReady: boolean;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onOpenPokedex: () => void;
   onOpenBag: () => void;
   onOpenWheel: () => void;
-  onOpenTower: () => void;
   onOpenSkillTree: () => void;
   onOpenAchievements: () => void;
   onOpenSettings: () => void;
-  onOpenWelcome: () => void;
 }
 
 export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
@@ -47,18 +43,15 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
   questPoints = 0,
   pokedexCount,
   masterPoints,
-  towerUnlocked,
   freeSpinReady,
   soundEnabled,
   onToggleSound,
   onOpenPokedex,
   onOpenBag,
   onOpenWheel,
-  onOpenTower,
   onOpenSkillTree,
   onOpenAchievements,
   onOpenSettings,
-  onOpenWelcome,
 }) => {
   return (
     <header className="app-header">
@@ -150,20 +143,6 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
             </button>
 
             <button
-              onClick={onOpenTower}
-              disabled={!towerUnlocked}
-              className="nb-btn header-action-btn"
-              title={
-                towerUnlocked
-                  ? 'Torre de Batalha (Ondas & Held Items)'
-                  : 'Vença a 2ª Insígnia (Misty) para liberar a Torre'
-              }
-            >
-              <span>🗼</span>
-              <span className="hide-sm">Torre</span>
-            </button>
-
-            <button
               onClick={onOpenSkillTree}
               className="nb-btn nb-btn-primary header-action-btn"
               title="Hall da Fama & Árvore de Talentos"
@@ -205,15 +184,6 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
               title="Configurações e Tema"
             >
               <Settings className="icon-xs" />
-            </button>
-
-            <button
-              onClick={onOpenWelcome}
-              className="nb-btn header-action-btn header-icon-btn"
-              title="Boas-vindas & Como Jogar"
-              aria-label="Como Jogar"
-            >
-              <HelpCircle className="icon-xs" />
             </button>
           </div>
         </div>

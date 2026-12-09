@@ -104,28 +104,24 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = React.memo(({
           </button>
         </div>
 
-        {/* Contextual Bulk Buy Multiplier Bar (below tabs, zero layout shift) */}
-        <div
-          className={`bulk-buy-bar ${
-            tab === 'train' || tab === 'team' ? '' : 'bulk-buy-bar-hidden'
-          }`}
-          aria-hidden={!(tab === 'train' || tab === 'team')}
-        >
-          <span className="bulk-label font-mono">QTD:</span>
-          {([1, 10, 25, 'MAX'] as BuyAmountMode[]).map((m) => (
-            <button
-              key={String(m)}
-              type="button"
-              tabIndex={tab === 'train' || tab === 'team' ? 0 : -1}
-              className={`nb-btn bulk-btn font-mono ${
-                buyMode === m ? 'nb-btn-primary' : ''
-              }`}
-              onClick={() => setBuyMode(m)}
-            >
-              {m === 'MAX' ? 'MAX' : `${m}x`}
-            </button>
-          ))}
-        </div>
+        {/* Contextual Bulk Buy Multiplier Bar (Treino & Equipe only) */}
+        {(tab === 'train' || tab === 'team') && (
+          <div className="bulk-buy-bar">
+            <span className="bulk-label font-mono">QTD:</span>
+            {([1, 10, 25, 'MAX'] as BuyAmountMode[]).map((m) => (
+              <button
+                key={String(m)}
+                type="button"
+                className={`nb-btn bulk-btn font-mono ${
+                  buyMode === m ? 'nb-btn-primary' : ''
+                }`}
+                onClick={() => setBuyMode(m)}
+              >
+                {m === 'MAX' ? 'MAX' : `${m}x`}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="shop-list">
           {tab === 'train' && (

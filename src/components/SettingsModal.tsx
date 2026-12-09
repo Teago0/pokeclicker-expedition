@@ -20,6 +20,7 @@ interface SettingsModalProps {
   onUpdateSettings: (patch: Partial<GameSettings>) => void;
   onImportState: (newState: GameState) => void;
   onResetSave: () => void;
+  onOpenWelcome?: () => void;
   onClose: () => void;
 }
 
@@ -30,6 +31,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onUpdateSettings,
   onImportState,
   onResetSave,
+  onOpenWelcome,
   onClose,
 }) => {
   const [cat, setCat] = useState<SettingsCategory>('appearance');
@@ -278,6 +280,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <p className="modal-subtitle-sm font-mono" style={{ marginTop: 4 }}>
                     Espaço / Enter: Atacar • 1 / 2 / 3: Skills • ← / →: Rotas • P: Pokédex • M: Mapa
                   </p>
+                  {onOpenWelcome && (
+                    <button
+                      type="button"
+                      className="nb-btn btn-mini"
+                      style={{ marginTop: 8 }}
+                      onClick={onOpenWelcome}
+                    >
+                      Abrir Guia &amp; Boas-vindas
+                    </button>
+                  )}
                 </div>
               </div>
             )}

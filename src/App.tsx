@@ -2049,7 +2049,6 @@ export function App() {
         questPoints={state.questPoints}
         pokedexCount={uniqueDexCount}
         masterPoints={state.masterPoints}
-        towerUnlocked={state.badges.includes('cerulean-gym')}
         freeSpinReady={nowClock >= freeSpinReadyAt}
         soundEnabled={state.settings.soundEnabled}
         onToggleSound={() =>
@@ -2058,11 +2057,9 @@ export function App() {
         onOpenPokedex={() => setShowPokedex(true)}
         onOpenBag={() => setShowBag(true)}
         onOpenWheel={() => setShowWheel(true)}
-        onOpenTower={() => setShowTower(true)}
         onOpenSkillTree={() => setShowSkillTree(true)}
         onOpenAchievements={() => setShowAchievements(true)}
         onOpenSettings={() => setShowSettings(true)}
-        onOpenWelcome={() => setShowWelcome(true)}
       />
 
       <main className="main-grid">
@@ -2332,6 +2329,10 @@ export function App() {
             spawnEnemyForRoute(imported.currentRouteIndex, 0);
           }}
           onResetSave={handleResetSave}
+          onOpenWelcome={() => {
+            setShowSettings(false);
+            setShowWelcome(true);
+          }}
           onClose={() => setShowSettings(false)}
         />
       )}

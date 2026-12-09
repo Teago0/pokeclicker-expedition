@@ -430,35 +430,51 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
                   >
                     <div className="za-card-top">
                       <span className="za-card-lv font-pixel">Lv.{sLvl}</span>
-                      <span className="za-card-dps font-mono">
-                        {isParalyzed ? '⚡PRZ' : `⚡${formatNumber(pwr)}`}
-                      </span>
+                      {heldId ? (
+                        <span
+                          className="za-held-pill"
+                          title={HELD_ITEMS.find((h) => h.id === heldId)?.name}
+                        >
+                          <ItemSprite itemSlug={heldId} alt={heldId} size={14} />
+                        </span>
+                      ) : (
+                        <span className="za-held-empty-pill font-mono">+ Item</span>
+                      )}
                     </div>
 
-                    <div className="za-card-sprite">
+                    <div
+                      className="za-card-sprite"
+                      style={{
+                        background: `radial-gradient(circle, ${primaryColor}33 0%, transparent 72%)`,
+                      }}
+                    >
                       <PokemonSprite
                         pokemonId={pid}
                         name={info.name}
                         shiny={shiny}
                         animated={true}
-                        size={42}
+                        size={44}
                       />
                     </div>
 
-                    <span className="za-card-name font-display">{info.name}</span>
+                    <div className="za-card-footer">
+                      <span className="za-card-name font-display">{info.name}</span>
+                      <span className="za-card-dps-line font-mono">
+                        {isParalyzed ? '⚡ PRZ' : `⚡ ${formatNumber(pwr)} DPS`}
+                      </span>
+                      <span className="za-card-inspect-hint">Inspecionar</span>
+                    </div>
 
-                    <div className="za-card-bottom">
-                      <div className="za-card-hp-track">
+                    <div className="za-card-xp-footer" title={`XP ${sXp}/${sXpNeed}`}>
+                      <div className="za-card-xp-track">
                         <div
-                          className="za-card-hp-fill"
-                          style={{ width: `${Math.max(18, sXpPct)}%` }}
+                          className="za-card-xp-fill"
+                          style={{ width: `${sXpPct}%`, backgroundColor: primaryColor }}
                         />
                       </div>
-                      {heldId && (
-                        <span className="za-held-corner" title={HELD_ITEMS.find((h) => h.id === heldId)?.name}>
-                          <ItemSprite itemSlug={heldId} fallbackEmoji="🎒" alt={heldId} size={13} />
-                        </span>
-                      )}
+                      <span className="za-card-xp-label font-mono">
+                        XP {formatNumber(sXp)}/{formatNumber(sXpNeed)}
+                      </span>
                     </div>
                   </button>
                 );

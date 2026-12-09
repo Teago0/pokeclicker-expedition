@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Backpack, Flame, Hammer, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Backpack, Compass, Flame, Hammer, Sparkles, X } from 'lucide-react';
 import { STONE_EVOLUTIONS, getPokemonById } from '../data/kantoPokedex';
 import {
   CRAFTING_RECIPES,
@@ -20,7 +20,12 @@ interface BagModalProps {
     toId: number
   ) => void;
   onBuyEvolutionStone: (stoneId: EvolutionStoneId) => void;
-  onCraftHeldItem: (itemId: HeldItemId, shardId: ElementShardId, shardCost: number, moneyCost: number) => void;
+  onCraftHeldItem: (
+    itemId: HeldItemId,
+    shardId: ElementShardId,
+    shardCost: number,
+    moneyCost: number
+  ) => void;
   onUseRareCandy: () => void;
 }
 
@@ -40,29 +45,38 @@ export const BagModal: React.FC<BagModalProps> = ({
     (rec) => (state.capturedSpecies[rec.fromId] || 0) > 0
   );
 
+  const previewEvos =
+    eligibleEvos.length > 0 ? eligibleEvos : STONE_EVOLUTIONS.slice(0, 6);
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="nb-card modal-box modal-lg switch-modal-shell"
+        className="nb-card modal-box bag-modal-box switch-modal-shell"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-top-bar">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Backpack className="icon-md" style={{ color: '#FACC15' }} />
             <div>
-              <h2 className="font-display modal-title">Mochila &amp; Forja (Satchel)</h2>
+              <h2 className="font-display modal-title">Mochila &amp; Forja</h2>
               <p className="modal-subtitle-sm">
                 Pedras Evolutivas, Fragmentos Elementais e Crafting de Held Items
               </p>
             </div>
           </div>
-          <button className="nb-btn btn-icon-sm" onClick={onClose} aria-label="Fechar">
-            <X className="icon-sm" />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span className="font-mono bag-qp-badge" title="Quest Points disponíveis">
+              <Compass className="icon-xs" style={{ color: '#38BDF8' }} />
+              {formatNumber(state.questPoints)} QP
+            </span>
+            <button className="nb-btn btn-icon-sm" onClick={onClose} aria-label="Fechar">
+              <X className="icon-sm" />
+            </button>
+          </div>
         </div>
 
         {/* Switch Segmented Tabs */}
-        <div className="switch-seg-tabs" style={{ marginBottom: 12 }}>
+        <div className="switch-seg-tabs" style={{ marginBottom: 14 }}>
           <button
             type="button"
             className={`switch-seg-btn ${tab === 'stones' ? 'active' : ''}`}
@@ -91,23 +105,42 @@ export const BagModal: React.FC<BagModalProps> = ({
 
         {tab === 'stones' && (
           <div className="bag-tab-body">
-            <div className="bag-stones-grid">
+            <div className="bag-stones-grid-3x2">
               {EVOLUTION_STONES.map((st) => {
                 const count = state.stones?.[st.id] || 0;
+                const targets = Array.from(
+                  new Set(
+                    STONE_EVOLUTIONS.filter((e) => e.stoneId === st.id).map(
+                      (e) => getPokemonById(e.fromId).name
+                    )
+                  )
+                );
+                const targetText =
+                  targets.slice(0, 3).join(', ') +
+                  (targets.length > 3 ? ` +${targets.length - 3}` : '');
+
                 return (
-                  <div key={st.id} className="nb-card-sm bag-stone-card">
-                    <div className="bag-stone-top">
-                      <ItemSprite itemSlug={st.itemSlug} fallbackEmoji="💎" alt={st.name} size={32} />
-                      <div style={{ flex: 1 }}>
-                        <strong>{st.name}</strong>
-                        <span className="font-mono bag-qty-pill" style={{ color: st.color }}>
-                          Em posse: {count}
+                  <div key={st.id} className="nb-card-sm bag-stone-card-v2">
+                    <div className="bag-stone-header">
+                      <div className="bag-stone-icon-wrap">
+                        <ItemSprite itemSlug={st.itemSlug} alt={st.name} size={40} />
+                      </div>
+                      <div className="bag-stone-meta">
+                        <strong className="bag-stone-name">{st.name}</strong>
+                        <span
+                          className="font-mono bag-qty-pill"
+                          style={{ color: count > 0 ? '#4ADE80' : st.color }}
+                        >
+                          Posse: {count}
                         </span>
                       </div>
                     </div>
+                    <p className="bag-stone-targets">
+                      Evolui: {targetText || 'Espécies especiais'}
+                    </p>
                     <button
                       type="button"
-                      className="nb-btn btn-mini nb-btn-primary"
+                      className="nb-btn btn-mini nb-btn-primary bag-stone-buy-btn"
                       disabled={state.questPoints < st.qpCost}
                       onClick={() => onBuyEvolutionStone(st.id)}
                     >
@@ -118,41 +151,79 @@ export const BagModal: React.FC<BagModalProps> = ({
               })}
             </div>
 
-            <h3 className="subsection-title" style={{ marginTop: 12 }}>
-              Evoluções Disponíveis com suas Espécies ({eligibleEvos.length})
-            </h3>
-            {eligibleEvos.length === 0 ? (
-              <p className="empty-text">
-                Capture Pikachu, Eevee, Growlithe, Kadabra, Haunter, Clefairy e outros para evoluir aqui!
-              </p>
-            ) : (
-              <div className="bag-evo-list">
-                {eligibleEvos.map((rec) => {
+            <div className="bag-evo-section">
+              <div className="bag-evo-header-row">
+                <h3 className="subsection-title" style={{ margin: 0 }}>
+                  {eligibleEvos.length > 0
+                    ? `Evoluções Prontas (${eligibleEvos.length})`
+                    : 'Guia de Evoluções por Pedra (Preview)'}
+                </h3>
+                {eligibleEvos.length === 0 && (
+                  <span className="bag-evo-hint">
+                    Capture uma das espécies abaixo para liberar a evolução
+                  </span>
+                )}
+              </div>
+
+              <div className="bag-evo-preview-grid">
+                {previewEvos.map((rec) => {
                   const from = getPokemonById(rec.fromId);
                   const to = getPokemonById(rec.toId);
+                  const isCaptured = (state.capturedSpecies[rec.fromId] || 0) > 0;
                   const stock = state.stones?.[rec.stoneId] || 0;
+                  const stoneDef = EVOLUTION_STONES.find((s) => s.id === rec.stoneId);
+
                   return (
-                    <div key={`${rec.fromId}-${rec.toId}`} className="nb-card-sm bag-evo-row">
-                      <div className="bag-evo-pair">
-                        <PokemonSprite pokemonId={from.id} name={from.name} size={34} />
-                        <strong>{from.name}</strong>
-                        <span style={{ color: '#38BDF8' }}>→</span>
-                        <PokemonSprite pokemonId={to.id} name={to.name} size={34} />
-                        <strong>{to.name}</strong>
+                    <div
+                      key={`${rec.fromId}-${rec.toId}`}
+                      className={`nb-card-sm bag-evo-recipe-card ${
+                        isCaptured ? 'ready' : 'preview'
+                      }`}
+                    >
+                      <div className="bag-evo-chain">
+                        <div className={`bag-evo-poke ${!isCaptured ? 'dex-silhouette' : ''}`}>
+                          <PokemonSprite pokemonId={from.id} name={from.name} size={34} />
+                        </div>
+                        <span className="bag-evo-op">+</span>
+                        {stoneDef && (
+                          <ItemSprite
+                            itemSlug={stoneDef.itemSlug}
+                            alt={stoneDef.name}
+                            size={22}
+                          />
+                        )}
+                        <ArrowRight className="icon-xs" style={{ color: '#38BDF8' }} />
+                        <div className={`bag-evo-poke ${!isCaptured ? 'dex-silhouette' : ''}`}>
+                          <PokemonSprite pokemonId={to.id} name={to.name} size={34} />
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        className="nb-btn btn-mini nb-btn-accent"
-                        disabled={stock < 1}
-                        onClick={() => onUseEvolutionStoneWithStock(rec.stoneId, rec.fromId, rec.toId)}
-                      >
-                        {stock > 0 ? `Usar ${rec.stoneName}` : `Requer 1x ${rec.stoneName}`}
-                      </button>
+
+                      <div className="bag-evo-info">
+                        <strong>
+                          {from.name} → {to.name}
+                        </strong>
+                        <span>{rec.stoneName}</span>
+                      </div>
+
+                      {isCaptured ? (
+                        <button
+                          type="button"
+                          className="nb-btn btn-mini nb-btn-primary"
+                          disabled={stock < 1}
+                          onClick={() =>
+                            onUseEvolutionStoneWithStock(rec.stoneId, rec.fromId, rec.toId)
+                          }
+                        >
+                          {stock > 0 ? 'Evoluir' : 'Sem Pedra'}
+                        </button>
+                      ) : (
+                        <span className="bag-evo-locked-pill font-mono">Capturar</span>
+                      )}
                     </div>
                   );
                 })}
               </div>
-            )}
+            </div>
           </div>
         )}
 
@@ -161,7 +232,7 @@ export const BagModal: React.FC<BagModalProps> = ({
             <div className="bag-shards-bar">
               {ELEMENT_SHARDS.map((sh) => (
                 <div key={sh.id} className="nb-card-sm bag-shard-pill">
-                  <ItemSprite itemSlug={sh.itemSlug} fallbackEmoji="🔹" alt={sh.name} size={22} />
+                  <ItemSprite itemSlug={sh.itemSlug} alt={sh.name} size={24} />
                   <div>
                     <span>{sh.name}</span>
                     <strong className="font-mono" style={{ color: sh.color }}>
@@ -172,22 +243,55 @@ export const BagModal: React.FC<BagModalProps> = ({
               ))}
             </div>
 
-            <div className="bag-craft-grid">
+            <div className="bag-craft-grid-2col">
               {CRAFTING_RECIPES.map((rec) => {
                 const shardHave = state.shards?.[rec.shardId] || 0;
                 const shDef = ELEMENT_SHARDS.find((s) => s.id === rec.shardId);
                 const owned = state.ownedHeldItems?.[rec.itemId] || 0;
-                const canCraft = shardHave >= rec.shardCost && state.money >= rec.moneyCost;
+                const shardPct = Math.min(100, Math.round((shardHave / rec.shardCost) * 100));
+                const hasShards = shardHave >= rec.shardCost;
+                const hasMoney = state.money >= rec.moneyCost;
+                const canCraft = hasShards && hasMoney;
+
                 return (
-                  <div key={rec.itemId} className="nb-card-sm bag-craft-card">
-                    <div className="bag-stone-top">
-                      <ItemSprite itemSlug={rec.itemId} fallbackEmoji="🎒" alt={rec.name} size={36} />
-                      <div style={{ flex: 1 }}>
-                        <strong>{rec.name}</strong>
-                        <span className="font-mono bag-qty-pill">Possui: {owned}</span>
+                  <div key={rec.itemId} className="nb-card-sm bag-craft-card-v2">
+                    <div className="bag-craft-top">
+                      <div className="bag-stone-icon-wrap">
+                        <ItemSprite itemSlug={rec.itemId} alt={rec.name} size={38} />
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div className="bag-craft-title-row">
+                          <strong>{rec.name}</strong>
+                          <span className="font-mono bag-qty-pill">Possui: {owned}</span>
+                        </div>
                         <p className="shop-item-desc">{rec.description}</p>
                       </div>
                     </div>
+
+                    <div className="bag-craft-mat-row">
+                      <span
+                        className="font-mono"
+                        style={{ color: hasShards ? '#4ADE80' : '#FCA5A5' }}
+                      >
+                        {shDef?.name}: {shardHave}/{rec.shardCost}
+                      </span>
+                      <span
+                        className="font-mono"
+                        style={{ color: hasMoney ? '#FACC15' : '#FCA5A5' }}
+                      >
+                        ₽{formatNumber(rec.moneyCost)}
+                      </span>
+                    </div>
+                    <div className="bag-craft-progress">
+                      <div
+                        className="bag-craft-progress-fill"
+                        style={{
+                          width: `${shardPct}%`,
+                          background: hasShards ? '#22C55E' : '#EF4444',
+                        }}
+                      />
+                    </div>
+
                     <button
                       type="button"
                       className={`nb-btn btn-mini ${canCraft ? 'nb-btn-primary' : ''}`}
@@ -196,9 +300,7 @@ export const BagModal: React.FC<BagModalProps> = ({
                         onCraftHeldItem(rec.itemId, rec.shardId, rec.shardCost, rec.moneyCost)
                       }
                     >
-                      <span>
-                        Forjar ({rec.shardCost} {shDef?.name} + ₽{formatNumber(rec.moneyCost)})
-                      </span>
+                      Forjar Item
                     </button>
                   </div>
                 );
@@ -209,14 +311,22 @@ export const BagModal: React.FC<BagModalProps> = ({
 
         {tab === 'vitamins' && (
           <div className="bag-tab-body">
-            <div className="bag-stones-grid">
-              <div className="nb-card-sm bag-stone-card">
-                <div className="bag-stone-top">
-                  <ItemSprite itemSlug="rare-candy" fallbackEmoji="🍬" alt="Rare Candy" size={34} />
-                  <div>
-                    <strong>Rare Candy</strong>
-                    <span className="font-mono bag-qty-pill">Em posse: {state.rareCandies || 0}</span>
-                    <p className="shop-item-desc">Sobe +1 nível instantâneo no Parceiro.</p>
+            <div className="bag-craft-grid-2col">
+              <div className="nb-card-sm bag-craft-card-v2">
+                <div className="bag-craft-top">
+                  <div className="bag-stone-icon-wrap">
+                    <ItemSprite itemSlug="rare-candy" alt="Rare Candy" size={40} />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div className="bag-craft-title-row">
+                      <strong>Rare Candy</strong>
+                      <span className="font-mono bag-qty-pill">
+                        Posse: {state.rareCandies || 0}
+                      </span>
+                    </div>
+                    <p className="shop-item-desc">
+                      Sobe +1 nível instantâneo no Parceiro ativo.
+                    </p>
                   </div>
                 </div>
                 <button
@@ -229,28 +339,42 @@ export const BagModal: React.FC<BagModalProps> = ({
                 </button>
               </div>
 
-              <div className="nb-card-sm bag-stone-card">
-                <div className="bag-stone-top">
-                  <ItemSprite itemSlug="protein" fallbackEmoji="💪" alt="Protein" size={34} />
-                  <div>
-                    <strong>Protein</strong>
-                    <span className="font-mono bag-qty-pill">
-                      Aplicado: {state.vitamins?.protein || 0} (+{(state.vitamins?.protein || 0) * 10}% Clique)
-                    </span>
-                    <p className="shop-item-desc">Comprado na Torre de Batalha por Battle Points.</p>
+              <div className="nb-card-sm bag-craft-card-v2">
+                <div className="bag-craft-top">
+                  <div className="bag-stone-icon-wrap">
+                    <ItemSprite itemSlug="protein" alt="Protein" size={40} />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div className="bag-craft-title-row">
+                      <strong>Protein</strong>
+                      <span className="font-mono bag-qty-pill" style={{ color: '#F87171' }}>
+                        Aplicado: {state.vitamins?.protein || 0} (+
+                        {(state.vitamins?.protein || 0) * 10}% Clique)
+                      </span>
+                    </div>
+                    <p className="shop-item-desc">
+                      Comprado na Torre de Batalha com Battle Points.
+                    </p>
                   </div>
                 </div>
               </div>
 
-              <div className="nb-card-sm bag-stone-card">
-                <div className="bag-stone-top">
-                  <ItemSprite itemSlug="carbos" fallbackEmoji="⚡" alt="Carbos" size={34} />
-                  <div>
-                    <strong>Carbos</strong>
-                    <span className="font-mono bag-qty-pill">
-                      Aplicado: {state.vitamins?.carbos || 0} (+{(state.vitamins?.carbos || 0) * 10}% DPS)
-                    </span>
-                    <p className="shop-item-desc">Comprado na Torre de Batalha por Battle Points.</p>
+              <div className="nb-card-sm bag-craft-card-v2">
+                <div className="bag-craft-top">
+                  <div className="bag-stone-icon-wrap">
+                    <ItemSprite itemSlug="carbos" alt="Carbos" size={40} />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div className="bag-craft-title-row">
+                      <strong>Carbos</strong>
+                      <span className="font-mono bag-qty-pill" style={{ color: '#FACC15' }}>
+                        Aplicado: {state.vitamins?.carbos || 0} (+
+                        {(state.vitamins?.carbos || 0) * 10}% DPS)
+                      </span>
+                    </div>
+                    <p className="shop-item-desc">
+                      Comprado na Torre de Batalha com Battle Points.
+                    </p>
                   </div>
                 </div>
               </div>
