@@ -60,7 +60,9 @@ export const PokemonSprite: React.FC<PokemonSpriteProps> = ({
 
   let src = localStatic;
 
-  if (animated && fallbackLevel === 0) {
+  if (pokemonId >= 10000 && !shiny && !back && fallbackLevel === 0) {
+    src = localStatic;
+  } else if (animated && fallbackLevel === 0 && pokemonId <= 649) {
     if (back) {
       src = shiny
         ? `${baseAnim}/back/shiny/${pokemonId}.gif`

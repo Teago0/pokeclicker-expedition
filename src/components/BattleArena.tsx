@@ -619,6 +619,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                   )}
                   <div className={`partner-sprite-layer ${megaActive ? 'partner-mega-flip' : ''}`}>
                     <PokemonSprite
+                      key={megaActive ? `mega-${partnerDisplayId}` : `base-${partnerDisplayId}`}
                       pokemonId={partnerDisplayId}
                       name={partnerDisplayName}
                       shiny={partnerShiny}

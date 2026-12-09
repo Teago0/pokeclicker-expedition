@@ -2093,8 +2093,8 @@ export function App() {
     const durationMs = adminMode
       ? 365 * 86_400_000
       : (30 + (combat.megaDurationBonusSec || 0)) * 1000;
+    // Transform sprite while opaque black orb covers the Pokemon (~300ms), before orb shatters (1500ms)
     window.setTimeout(() => {
-      setMegaTransforming(false);
       const endAt = Date.now() + durationMs;
       megaActiveUntilRef.current = endAt;
       setMegaActiveUntil(endAt);
@@ -2105,6 +2105,9 @@ export function App() {
           ? prev.achievements
           : [...prev.achievements, 'mega-evolve-1'],
       }));
+    }, 300);
+    window.setTimeout(() => {
+      setMegaTransforming(false);
       showToast(
         adminMode
           ? `🧬 ${previewMegaStone.megaName} ativado em Modo Infinito (ADM)!`
