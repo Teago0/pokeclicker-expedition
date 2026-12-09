@@ -192,6 +192,7 @@ export function App() {
       state.achievements,
       state.equippedPokeball,
       state.currentRouteIndex,
+      state.affectionHearts,
       activeBuffs,
       activeSkills,
       paralyzedSlotIndex,
@@ -253,6 +254,9 @@ export function App() {
   } | null>(null);
   const [combatLogs, setCombatLogs] = useState<CombatLogEntry[]>([]);
   const [feverPct, setFeverPct] = useState<number>(0);
+  const [signatureCharge, setSignatureCharge] = useState<number>(0);
+  const signatureChargeRef = useRef(0);
+  signatureChargeRef.current = signatureCharge;
   const [feverActiveUntil, setFeverActiveUntil] = useState<number>(0);
   const feverActiveUntilRef = useRef<number>(0);
   feverActiveUntilRef.current = feverActiveUntil;
@@ -1248,6 +1252,8 @@ export function App() {
         },
       }));
 
+      setSignatureCharge((prev) => Math.min(100, prev + 8));
+
       if (now > feverActiveUntilRef.current) {
         setFeverPct((prev) => {
           const next = prev + 2.5;
@@ -1288,6 +1294,50 @@ export function App() {
     },
     [comboMult, handleEnemyDefeated, isSuperEffective, partnerColor]
   );
+
+  const handleTriggerSignatureMove = useCallback(() => {
+    if (signatureChargeRef.current < 100) return;
+    const curCombat = combatRef.current;
+    const curEnemy = enemyRef.current;
+    const typeMult = isSuperEffective ? curCombat.superEffectiveMult : 1;
+    const dmg = Math.max(10, Math.round(curCombat.clickDamage * 8 * typeMult));
+
+    setSignatureCharge(0);
+    playEvolveSound(stateRef.current.settings.soundEnabled, stateRef.current.settings.volume);
+    setScreenShake(true);
+    if (shakeTimeoutRef.current) window.clearTimeout(shakeTimeoutRef.current);
+    shakeTimeoutRef.current = window.setTimeout(() => setScreenShake(false), 260);
+
+    const dmgId = fxIdRef.current++;
+    setFloatingDamages((prev) => [
+      ...prev.slice(-6),
+      { id: dmgId, x: 64, y: 42, amount: dmg, isCrit: true, isSuperEffective },
+    ]);
+    window.setTimeout(() => {
+      setFloatingDamages((prev) => prev.filter((item) => item.id !== dmgId));
+    }, 800);
+
+    pushCombatLog(`${partnerInfo.name} usou Golpe Assinatura! -${formatNumber(dmg)}`, 'evo');
+
+    const nextHp = curEnemy.enemyHp - dmg;
+    if (nextHp <= 0) {
+      handleEnemyDefeated(curEnemy.spawnEntry, curEnemy.isShiny, curEnemy.gymStageIndex);
+    } else {
+      setEnemyHp(nextHp);
+    }
+  }, [handleEnemyDefeated, isSuperEffective, partnerInfo.name, pushCombatLog]);
+
+  const handlePetPartner = useCallback(() => {
+    const curHearts = stateRef.current.affectionHearts || 0;
+    if (curHearts >= 5) {
+      showToast(`${partnerInfo.name} está com Afeto Máximo (5/5 ♥)! +25% XP & +15% Crítico`, false);
+      return;
+    }
+    playCatchSound(stateRef.current.settings.soundEnabled, stateRef.current.settings.volume);
+    const nextH = curHearts + 1;
+    setState((prev) => ({ ...prev, affectionHearts: nextH }));
+    showToast(`♥ Afeto de ${partnerInfo.name}: ${nextH}/5! (+${nextH * 5}% XP, +${nextH * 3}% Crítico)`, false);
+  }, [partnerInfo.name, showToast]);
 
   const handleAttackClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.parentElement?.getBoundingClientRect();
@@ -1332,6 +1382,8 @@ export function App() {
         handleTriggerTacticalBall();
       } else if (e.key === '3') {
         handleTriggerPayDay();
+      } else if (e.key === 'q' || e.key === 'Q') {
+        handleTriggerSignatureMove();
       } else if (e.key === 'ArrowLeft') {
         handleSelectRoute(stateRef.current.currentRouteIndex - 1);
       } else if (e.key === 'ArrowRight') {
@@ -2070,6 +2122,7 @@ export function App() {
             paralyzedSlotIndex={paralyzedSlotIndex}
             onOpenPokedex={() => setShowPokedex(true)}
             onOpenSummary={(pid) => setSummaryPokemonId(pid)}
+            onPetPartner={handlePetPartner}
             onUseRareCandy={handleUseRareCandy}
             onUnlockSquadSlot={handleUnlockSquadSlot}
             onEquipHeldItem={handleEquipHeldItem}
@@ -2124,6 +2177,7 @@ export function App() {
             combatLogs={combatLogs}
             feverPct={feverPct}
             feverActiveUntil={feverActiveUntil}
+            signatureCharge={signatureCharge}
             mysteryGiftReady={mysteryGiftReady}
             spawnKey={spawnKey}
             dpsPulseTick={dpsPulseTick}
@@ -2142,6 +2196,7 @@ export function App() {
             onTriggerXAttack={handleTriggerXAttack}
             onTriggerTacticalBall={handleTriggerTacticalBall}
             onTriggerPayDay={handleTriggerPayDay}
+            onTriggerSignatureMove={handleTriggerSignatureMove}
           />
         </div>
 

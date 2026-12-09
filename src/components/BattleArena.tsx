@@ -75,6 +75,7 @@ interface BattleArenaProps {
   combatLogs: CombatLogEntry[];
   feverPct: number;
   feverActiveUntil: number;
+  signatureCharge?: number;
   mysteryGiftReady: boolean;
   spawnKey: number;
   dpsPulseTick: number;
@@ -89,6 +90,7 @@ interface BattleArenaProps {
   onTriggerXAttack: () => void;
   onTriggerTacticalBall: () => void;
   onTriggerPayDay: () => void;
+  onTriggerSignatureMove?: () => void;
 }
 
 export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
@@ -122,6 +124,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
   combatLogs,
   feverPct,
   feverActiveUntil,
+  signatureCharge = 0,
   mysteryGiftReady,
   spawnKey,
   dpsPulseTick,
@@ -136,6 +139,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
   onTriggerXAttack,
   onTriggerTacticalBall,
   onTriggerPayDay,
+  onTriggerSignatureMove,
 }) => {
   const enemyInfo = getPokemonById(spawnEntry.pokemonId);
   const partnerInfo = getPokemonById(partnerId);
@@ -425,7 +429,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
           <div className="arena-overlay">
             {/* Top Row: GBA Status Box + Combo/Buffs */}
             <div className="enemy-header">
-              <div className="gba-status-box">
+              <div className="gba-status-box gen5-hp-plate">
                 <div className="gba-status-top">
                   <div className="gba-name-group">
                     {alreadyCaught && <PokeballIcon variant="poke" size={14} />}
@@ -640,117 +644,165 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
           </div>
         </div>
 
-        {/* Fixed-Height Footer: Classic 4-Button Nintendo DS / Switch Battle Command Deck */}
-        <div className="arena-footer">
-          <div className="ds-command-deck">
-            <button
-              type="button"
-              className={`ds-cmd-btn ds-cmd-fight ${xAttackActive ? 'skill-active' : ''}`}
-              disabled={xAttackCd > 0}
-              onClick={onTriggerXAttack}
-            >
-              {xAttackCd > 0 && (
-                <span
-                  className="ds-cmd-cd-fill"
-                  style={{ width: `${Math.min(100, (xAttackCd / 45) * 100)}%` }}
-                />
-              )}
-              <kbd className="skill-keycap font-mono">1</kbd>
-              <ItemSprite itemSlug="x-attack" alt="X-Attack" size={20} />
-              <div className="ds-cmd-text">
-                <strong>X-ATTACK</strong>
-                <span>
-                  {xAttackActive
-                    ? '2x Dano ON!'
-                    : xAttackCd > 0
-                    ? `CD ${xAttackCd}s`
-                    : '2x Dano'}
-                </span>
+        {/* Fixed-Height Footer: Authentic Pokémon DS Split (Dialogue + Signature Move Left | 4 Glossy Buttons Right) */}
+        <div className="arena-footer ds-battle-footer">
+          <div className="ds-split-console">
+            {/* Left: Classic Double-Beveled White Pokémon Battle Box + PP Signature Move */}
+            <div className="ds-dialogue-column">
+              <div
+                className={`ds-white-dialogue-box font-display ${
+                  captureBanner?.isShiny ? 'shiny' : ''
+                }`}
+              >
+                <div className="ds-dialogue-text-row">
+                  <span>{statusText}</span>
+                  {mysteryGiftReady && (
+                    <button
+                      type="button"
+                      className="nb-btn nb-btn-primary btn-mini challenge-pulse"
+                      onClick={onClaimMysteryGift}
+                      style={{ flexShrink: 0 }}
+                    >
+                      Presente!
+                    </button>
+                  )}
+                </div>
+                <div className="ds-dialogue-sub-meta font-mono">
+                  <span>
+                    Drop: ₽{formatNumber(Math.round(spawnEntry.rewardMoney * combat.moneyMultiplier * routeRewardFactor))} • +{formatNumber(Math.round(spawnEntry.rewardXp * combat.xpMultiplier * routeRewardFactor))} XP
+                  </span>
+                  {catchChainCount > 0 && (
+                    <span className="radar-chain-pill">
+                      Radar x{catchChainCount}
+                    </span>
+                  )}
+                </div>
               </div>
-            </button>
 
-            <button
-              type="button"
-              className={`ds-cmd-btn ds-cmd-bag ${
-                activeSkills.tacticalBallArmed ? 'skill-active' : ''
-              }`}
-              disabled={tacticalBallCd > 0 || activeSkills.tacticalBallArmed}
-              onClick={onTriggerTacticalBall}
-            >
-              {tacticalBallCd > 0 && (
+              {/* Signature Move PP Gauge ([Q] Key) */}
+              <button
+                type="button"
+                className={`ds-signature-bar ${signatureCharge >= 100 ? 'ready challenge-pulse' : ''}`}
+                disabled={signatureCharge < 100}
+                onClick={onTriggerSignatureMove}
+                title="Carregue clicando e pressione [Q] para usar o Golpe Assinatura (8× Dano)!"
+              >
                 <span
-                  className="ds-cmd-cd-fill"
-                  style={{ width: `${Math.min(100, (tacticalBallCd / 60) * 100)}%` }}
+                  className="ds-signature-fill"
+                  style={{ width: `${Math.min(100, signatureCharge)}%` }}
                 />
-              )}
-              <kbd className="skill-keycap font-mono">2</kbd>
-              <PokeballIcon variant="ultra" size={19} />
-              <div className="ds-cmd-text">
-                <strong>ULTRA TÁTICA</strong>
-                <span>
-                  {activeSkills.tacticalBallArmed
-                    ? 'Armada!'
-                    : tacticalBallCd > 0
-                    ? `CD ${tacticalBallCd}s`
-                    : '+Captura'}
+                <span className="ds-signature-label font-mono">
+                  <kbd className="ds-kbd-inline">Q</kbd>
+                  {signatureCharge >= 100
+                    ? `GOLPE ASSINATURA (${partnerInfo.name}) — PRONTO!`
+                    : `PP Golpe Especial: ${Math.floor(signatureCharge)}%`}
                 </span>
-              </div>
-            </button>
+              </button>
+            </div>
 
-            <button
-              type="button"
-              className={`ds-cmd-btn ds-cmd-team ${payDayActive ? 'skill-active' : ''}`}
-              disabled={payDayCd > 0}
-              onClick={onTriggerPayDay}
-            >
-              {payDayCd > 0 && (
-                <span
-                  className="ds-cmd-cd-fill"
-                  style={{ width: `${Math.min(100, (payDayCd / 75) * 100)}%` }}
-                />
-              )}
-              <kbd className="skill-keycap font-mono">3</kbd>
-              <ItemSprite itemSlug="amulet-coin" alt="Pay Day" size={20} />
-              <div className="ds-cmd-text">
-                <strong>PAY DAY</strong>
-                <span>
-                  {payDayActive
-                    ? '3x ₽ ON!'
-                    : payDayCd > 0
-                    ? `CD ${payDayCd}s`
-                    : '3x Pokédollars'}
-                </span>
-              </div>
-            </button>
+            {/* Right: Classic 4 Tactile Glossy DS Command Buttons */}
+            <div className="ds-command-deck ds-glossy-2x2">
+              <button
+                type="button"
+                className={`ds-cmd-btn ds-cmd-fight ${xAttackActive ? 'skill-active' : ''}`}
+                disabled={xAttackCd > 0}
+                onClick={onTriggerXAttack}
+              >
+                {xAttackCd > 0 && (
+                  <span
+                    className="ds-cmd-cd-fill"
+                    style={{ width: `${Math.min(100, (xAttackCd / 45) * 100)}%` }}
+                  />
+                )}
+                <kbd className="skill-keycap font-mono">1</kbd>
+                <ItemSprite itemSlug="x-attack" alt="X-Attack" size={20} />
+                <div className="ds-cmd-text">
+                  <strong>LUTAR • X-ATK</strong>
+                  <span>
+                    {xAttackActive ? '2x Dano ON!' : xAttackCd > 0 ? `CD ${xAttackCd}s` : '2x Dano'}
+                  </span>
+                </div>
+              </button>
 
-            <button
-              type="button"
-              className="ds-cmd-btn ds-cmd-run"
-              onClick={() => {
-                if (nextRouteUnlocked && nextRoute) {
-                  onSelectRoute(state.currentRouteIndex + 1);
-                } else {
-                  onToggleAutoAdvance();
-                }
-              }}
-            >
-              <Map className="icon-sm" />
-              <div className="ds-cmd-text">
-                <strong>{nextRouteUnlocked ? 'AVANÇAR' : 'MODO ROTA'}</strong>
-                <span>
-                  {nextRouteUnlocked && nextRoute
-                    ? nextRoute.isGym
-                      ? `Ginásio ${nextRoute.gymLeader}`
-                      : nextRoute.shortLabel
-                    : state.settings.autoAdvanceRoute
-                    ? 'Auto: Ligado'
-                    : 'Farmando'}
-                </span>
-              </div>
-            </button>
+              <button
+                type="button"
+                className={`ds-cmd-btn ds-cmd-bag ${
+                  activeSkills.tacticalBallArmed ? 'skill-active' : ''
+                }`}
+                disabled={tacticalBallCd > 0 || activeSkills.tacticalBallArmed}
+                onClick={onTriggerTacticalBall}
+              >
+                {tacticalBallCd > 0 && (
+                  <span
+                    className="ds-cmd-cd-fill"
+                    style={{ width: `${Math.min(100, (tacticalBallCd / 60) * 100)}%` }}
+                  />
+                )}
+                <kbd className="skill-keycap font-mono">2</kbd>
+                <PokeballIcon variant="ultra" size={19} />
+                <div className="ds-cmd-text">
+                  <strong>BOLSA • ULTRA</strong>
+                  <span>
+                    {activeSkills.tacticalBallArmed
+                      ? 'Armada!'
+                      : tacticalBallCd > 0
+                      ? `CD ${tacticalBallCd}s`
+                      : '+Captura'}
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className={`ds-cmd-btn ds-cmd-team ${payDayActive ? 'skill-active' : ''}`}
+                disabled={payDayCd > 0}
+                onClick={onTriggerPayDay}
+              >
+                {payDayCd > 0 && (
+                  <span
+                    className="ds-cmd-cd-fill"
+                    style={{ width: `${Math.min(100, (payDayCd / 75) * 100)}%` }}
+                  />
+                )}
+                <kbd className="skill-keycap font-mono">3</kbd>
+                <ItemSprite itemSlug="amulet-coin" alt="Pay Day" size={20} />
+                <div className="ds-cmd-text">
+                  <strong>TIME • PAY DAY</strong>
+                  <span>
+                    {payDayActive ? '3x ₽ ON!' : payDayCd > 0 ? `CD ${payDayCd}s` : '3x Pokédollars'}
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className="ds-cmd-btn ds-cmd-run"
+                onClick={() => {
+                  if (nextRouteUnlocked && nextRoute) {
+                    onSelectRoute(state.currentRouteIndex + 1);
+                  } else {
+                    onToggleAutoAdvance();
+                  }
+                }}
+              >
+                <Map className="icon-sm" />
+                <div className="ds-cmd-text">
+                  <strong>{nextRouteUnlocked ? 'AVANÇAR' : 'ROTA'}</strong>
+                  <span>
+                    {nextRouteUnlocked && nextRoute
+                      ? nextRoute.isGym
+                        ? `Ginásio ${nextRoute.gymLeader}`
+                        : nextRoute.shortLabel
+                      : state.settings.autoAdvanceRoute
+                      ? 'Auto: Ligado'
+                      : 'Farmando'}
+                  </span>
+                </div>
+              </button>
+            </div>
           </div>
 
-          {/* Poké-Fever Meter + Drop Preview + Combo */}
+          {/* Poké-Fever + Combo Bar */}
           <div className="arena-meta-row">
             <div className="fever-meter-wrap" title="Carregue até 100% para ativar FEVER TIME (3x Dano + 2x ₽)!">
               <span className="font-mono fever-lbl" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -764,15 +816,6 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                 />
               </div>
             </div>
-
-            <span className="reward-preview font-mono">
-              Drop: ₽{formatNumber(
-                Math.round(spawnEntry.rewardMoney * combat.moneyMultiplier * routeRewardFactor)
-              )}{' '}
-              • +{formatNumber(
-                Math.round(spawnEntry.rewardXp * combat.xpMultiplier * routeRewardFactor)
-              )} XP
-            </span>
 
             <div className="dps-rhythm-wrap" title="Multiplicador de Combo por cliques rápidos">
               <span className="font-mono dps-rhythm-label">
@@ -788,27 +831,6 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                 />
               </div>
             </div>
-          </div>
-
-          {/* Permanent Fixed-Height GBA Battle Dialogue Box */}
-          <div
-            className={`fixed-status-bar gba-dialogue-box font-display ${
-              captureBanner?.isShiny ? 'shiny' : ''
-            }`}
-          >
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {statusText}
-            </span>
-            {mysteryGiftReady ? (
-              <button
-                type="button"
-                className="nb-btn nb-btn-primary btn-mini challenge-pulse"
-                onClick={onClaimMysteryGift}
-                style={{ marginLeft: 8, flexShrink: 0 }}
-              >
-                🎁 Abrir Presente!
-              </button>
-            ) : null}
           </div>
         </div>
       </div>

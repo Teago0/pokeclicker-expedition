@@ -65,6 +65,7 @@ export function createInitialState(): GameState {
   return {
     saveVersion: CURRENT_SAVE_VERSION,
     freeSpinReadyAt: 0,
+    affectionHearts: 0,
     starter: null,
     activePartnerId: null,
     starterLevel: 1,
@@ -515,13 +516,15 @@ export function computeCombatStats(
   }
   const shinyMultiplier = 1 + shinyBonusTotal;
 
-  // Shop upgrades
-  let critChance = 0.05 + skillCritChance + syn.critBonus * synMult;
+  // Shop upgrades + Partner Affection Hearts (+3% crit, +5% XP per heart)
+  const affection = Math.min(5, Math.max(0, state.affectionHearts || 0));
+  let critChance = 0.05 + skillCritChance + syn.critBonus * synMult + affection * 0.03;
   let critMultiplier = (hasGolpeDevastador ? 5.0 : 2.2) + skillCritMult;
   let shinyChance = (1 / 512) * skillShinyMult * (1 + berryAuras.shinyBonus); // Realistic 1/512 base
   let moneyMultiplier =
     1 * skillMoneyMult * heldAmuletMult * (1 + (syn.moneyMult - 1) * synMult) * (1 + berryAuras.moneyBonus);
-  let xpMultiplier = 1 * skillXpMult * (1 + (syn.xpMult - 1) * synMult);
+  let xpMultiplier =
+    1 * skillXpMult * (1 + (syn.xpMult - 1) * synMult) * (1 + affection * 0.05);
   let clickUpgradeMult = 1 * proteinMult * (1 + (syn.clickMult - 1) * synMult);
   let clickDpsRatio = 0;
   let dpsUpgradeMult = 1 * carbosMult * (1 + (syn.dpsMult - 1) * synMult) * (1 + berryAuras.dpsBonus);
@@ -875,6 +878,7 @@ export function sanitizeState(state: GameState): GameState {
     ...state,
     saveVersion: CURRENT_SAVE_VERSION,
     freeSpinReadyAt: nonNegNum(state.freeSpinReadyAt, 0),
+    affectionHearts: Math.min(5, Math.floor(nonNegNum(state.affectionHearts, 0))),
     starterLevel: Math.max(1, Math.floor(nonNegNum(state.starterLevel, 1, 1))),
     starterXp: nonNegNum(state.starterXp, 0),
     partnerTrainLevel: Math.max(1, Math.floor(nonNegNum(state.partnerTrainLevel, 1, 1))),

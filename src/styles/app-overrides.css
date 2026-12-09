@@ -1388,3 +1388,302 @@ body,
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 }
+
+/* =========================================================
+   9. AUTHENTIC POKÉMON GEN 5 / DS / SWITCH GAME LOOK
+   ========================================================= */
+
+/* Partner Petting & Affection Hearts */
+.partner-pet-btn {
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.partner-pet-btn:hover {
+  transform: scale(1.03);
+  box-shadow: 0 0 14px rgba(244, 114, 182, 0.35);
+}
+
+.partner-affection-pill {
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  z-index: 4;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid rgba(244, 114, 182, 0.7);
+  color: #f472b6;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+/* Gen 5 Metallic Silver/Slate Enemy HP Plate (Image 6 Reference) */
+.gba-status-box.gen5-hp-plate {
+  width: 266px;
+  padding: 8px 12px 9px;
+  border-radius: 10px 14px 10px 14px;
+  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 64%, #cbd5e1 100%);
+  border: 2.5px solid #1e293b;
+  border-left: 5px solid #ef4444;
+  box-shadow: 0 6px 0 rgba(15, 23, 42, 0.45), inset 0 1px 0 #ffffff;
+  color: #0f172a;
+}
+
+.gen5-hp-plate .gba-enemy-name {
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.gen5-hp-plate .gba-lv {
+  background: #1e293b;
+  color: #facc15;
+  border: 1px solid #0f172a;
+  font-size: 11.5px;
+  padding: 1px 7px;
+}
+
+.gen5-hp-plate .gba-hp-row {
+  background: #1e293b;
+  border-radius: 999px;
+  padding: 2px 3px;
+  margin: 5px 0;
+  border: 1.5px solid #0f172a;
+}
+
+.gen5-hp-plate .gba-hp-label {
+  background: transparent;
+  color: #facc15;
+  padding: 0 5px;
+  font-size: 10.5px;
+}
+
+.gen5-hp-plate .gba-hp-track {
+  background: #090d16;
+  border: none;
+  height: 8px;
+}
+
+.gen5-hp-plate .gba-hp-nums {
+  color: #1e293b;
+  font-weight: 800;
+  font-size: 11.5px;
+}
+
+.gen5-hp-plate .gba-inline-catch {
+  color: #0369a1;
+  font-weight: 800;
+}
+
+/* Authentic DS Split Battle Console (Dialogue Left | Glossy 2x2 Right) */
+.ds-battle-footer {
+  padding: 8px 10px 6px;
+}
+
+.ds-split-console {
+  display: grid;
+  grid-template-columns: 1.05fr 1.2fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+@media (max-width: 760px) {
+  .ds-split-console {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ds-dialogue-column {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ds-white-dialogue-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  color: #0f172a;
+  border: 2.5px solid #334155;
+  box-shadow: inset 0 0 0 2px #cbd5e1, 0 3px 0 rgba(15, 23, 42, 0.35);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.ds-white-dialogue-box.shiny {
+  border-color: #eab308;
+  background: linear-gradient(180deg, #fefce8 0%, #fef9c3 100%);
+}
+
+.ds-dialogue-text-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  line-height: 1.25;
+}
+
+.ds-dialogue-sub-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: #475569;
+  font-weight: 700;
+}
+
+.radar-chain-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  border: 1px solid #93c5fd;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+/* Signature Move PP Gauge */
+.ds-signature-bar {
+  position: relative;
+  height: 28px;
+  width: 100%;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-inset);
+  color: var(--text-secondary);
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+}
+
+.ds-signature-bar:disabled {
+  cursor: default;
+}
+
+.ds-signature-bar.ready {
+  border-color: #facc15;
+  color: #0f172a;
+}
+
+.ds-signature-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #3b82f6 0%, #38bdf8 65%, #facc15 100%);
+  opacity: 0.35;
+  transition: width 160ms ease;
+}
+
+.ds-signature-bar.ready .ds-signature-fill {
+  opacity: 1;
+  background: linear-gradient(90deg, #facc15 0%, #fde047 100%);
+}
+
+.ds-signature-label {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-kbd-inline {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.75);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 10px;
+}
+
+/* Classic 4 Glossy Tactile DS Command Buttons (Image 6 Reference) */
+.ds-glossy-2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ds-glossy-2x2 .ds-cmd-btn {
+  padding: 7px 28px 7px 10px;
+  border-radius: 10px;
+  border: 2px solid rgba(15, 23, 42, 0.85);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 3px 0 rgba(15, 23, 42, 0.65);
+  color: #ffffff;
+}
+
+.ds-glossy-2x2 .ds-cmd-fight {
+  background: linear-gradient(180deg, #f43f5e 0%, #e11d48 52%, #be123c 100%);
+}
+
+.ds-glossy-2x2 .ds-cmd-bag {
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 52%, #b45309 100%);
+}
+
+.ds-glossy-2x2 .ds-cmd-team {
+  background: linear-gradient(180deg, #22c55e 0%, #16a34a 52%, #15803d 100%);
+}
+
+.ds-glossy-2x2 .ds-cmd-run {
+  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 52%, #1d4ed8 100%);
+}
+
+.ds-glossy-2x2 .ds-cmd-text strong,
+.ds-glossy-2x2 .ds-cmd-text span {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.ds-glossy-2x2 .skill-keycap {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+}
+
+/* Switch Summary & Legends: Z-A Holographic Pokédex Polish (Images 9 & 10) */
+.summary-top-banner {
+  background: linear-gradient(90deg, #0ea5e9 0%, #2563eb 60%, #1e3a8a 100%);
+  border-bottom: 2px solid #7dd3fc;
+}
+
+.za-holo-stage {
+  background: linear-gradient(
+      125deg,
+      rgba(56, 189, 248, 0.14) 0%,
+      transparent 40%,
+      rgba(56, 189, 248, 0.08) 65%,
+      transparent 100%
+    ),
+    radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.22), rgba(11, 25, 44, 0.96) 72%);
+  border: 1.5px solid #38bdf8;
+}
+
+.za-dex-tile.selected {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 0 0 2.5px #84cc16, 0 6px 16px rgba(132, 204, 22, 0.35);
+}
+
+.za-dex-tile.selected .za-tile-num,
+.za-dex-tile.selected .za-tile-name {
+  color: #0f172a;
+}

@@ -364,6 +364,7 @@ export interface HallOfFameEntry {
 export interface GameState {
   saveVersion?: number;
   freeSpinReadyAt?: number;
+  affectionHearts?: number;
   starter: StarterId | null;
   activePartnerId: number | null;
   starterLevel: number;

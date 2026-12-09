@@ -54,6 +54,7 @@ interface TeamColumnProps {
   paralyzedSlotIndex?: number | null;
   onOpenPokedex: () => void;
   onOpenSummary: (pokemonId: number) => void;
+  onPetPartner?: () => void;
   onUseRareCandy: () => void;
   onUnlockSquadSlot: (nextSlotNumber: number) => void;
   onEquipHeldItem: (pokemonId: number, itemId: HeldItemId | null) => void;
@@ -77,6 +78,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
   paralyzedSlotIndex = null,
   onOpenPokedex,
   onOpenSummary,
+  onPetPartner,
   onUseRareCandy,
   onUnlockSquadSlot,
   onEquipHeldItem,
@@ -171,9 +173,12 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
         </div>
 
         <div className="partner-box">
-          <div
-            className="partner-sprite-wrap"
+          <button
+            type="button"
+            className="partner-sprite-wrap partner-pet-btn"
             style={{ borderColor: TYPE_COLORS[partnerInfo.types[0]] }}
+            onClick={onPetPartner}
+            title={`Fazer carinho em ${partnerInfo.name} (+XP & +Crítico! Afeto ${state.affectionHearts || 0}/5)`}
           >
             <div className="partner-pokeball-bg" aria-hidden="true" />
             <PokemonSprite
@@ -183,7 +188,10 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
               animated={true}
               size={74}
             />
-          </div>
+            <span className="partner-affection-pill font-mono" aria-label="Afeto">
+              ♥ {state.affectionHearts || 0}/5
+            </span>
+          </button>
 
           <div className="partner-details">
             <div className="partner-name-row">
@@ -276,7 +284,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
             className={`switch-seg-btn ${tab === 'team' ? 'active' : ''}`}
             onClick={() => setTab('team')}
           >
-            <BookOpen className="icon-xs" />
+            <BookOpen className="icon-xs" style={tab === 'team' ? undefined : { color: '#38BDF8' }} />
             <span>Time</span>
           </button>
           <button
@@ -284,7 +292,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
             onClick={() => setTab('berries')}
             title="Fazenda de Berries"
           >
-            <Sprout className="icon-xs" />
+            <Sprout className="icon-xs" style={tab === 'berries' ? undefined : { color: '#4ADE80' }} />
             <span>Berries</span>
           </button>
           <button
@@ -292,7 +300,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
             onClick={() => setTab('daycare')}
             title={readyEggsCount > 0 ? `${readyEggsCount} ovo(s) na incubadora` : 'Incubadora de Ovos'}
           >
-            <Egg className="icon-xs" />
+            <Egg className="icon-xs" style={tab === 'daycare' ? undefined : { color: '#FACC15' }} />
             <span>Ovos</span>
             {readyEggsCount > 0 && (
               <span className="tab-notif-dot" aria-label={`${readyEggsCount} ovos`} />
@@ -303,7 +311,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
             onClick={() => setTab('quests')}
             title={readyQuestsCount > 0 ? `${readyQuestsCount} missão(ões) ativa(s)` : 'Missões'}
           >
-            <ScrollText className="icon-xs" />
+            <ScrollText className="icon-xs" style={tab === 'quests' ? undefined : { color: '#F472B6' }} />
             <span>Missões</span>
             {readyQuestsCount > 0 && (
               <span className="tab-notif-dot" aria-label={`${readyQuestsCount} missões`} />
@@ -313,7 +321,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
             className={`switch-seg-btn ${tab === 'research' ? 'active' : ''}`}
             onClick={() => setTab('research')}
           >
-            <FlaskConical className="icon-xs" />
+            <FlaskConical className="icon-xs" style={tab === 'research' ? undefined : { color: '#A78BFA' }} />
             <span>Lab</span>
           </button>
         </div>
