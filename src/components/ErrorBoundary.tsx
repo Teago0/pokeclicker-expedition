@@ -36,7 +36,7 @@ export class ErrorBoundary extends React.Component<
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `pokeclicker-kanto-recovery-${Date.now()}.txt`;
+      a.download = `pokeclicker-expedition-recovery-${Date.now()}.txt`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {

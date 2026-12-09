@@ -247,7 +247,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
               type="button"
               className={`nb-btn btn-mini ${nextRouteUnlocked ? 'challenge-pulse' : ''}`}
               onClick={onOpenMap}
-              title="Abrir Mapa de Kanto"
+              title="Abrir Mapa Mundial"
             >
               <Map className="icon-xs" />
               <span>Mapa</span>

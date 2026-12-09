@@ -699,7 +699,7 @@ export const SKILL_TREE_NODES: SkillNode[] = [
     id: 'e-1',
     branch: 'east',
     tier: 'minor',
-    name: 'Sinergia Kanto',
+    name: 'Sinergia de Equipe',
     shortName: 'Sinergia',
     description: '+50% de DPS global da equipe por nível.',
     icon: '⚡',
