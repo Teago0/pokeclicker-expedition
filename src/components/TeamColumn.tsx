@@ -409,8 +409,9 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
                 }
                 const info = getPokemonById(pid);
                 const primaryColor = TYPE_COLORS[info.types[0]];
-                const sLvl = state.squadLevels[pid] || 1;
-                const sXp = state.squadXp?.[pid] || 0;
+                const isPartner = pid === partnerId;
+                const sLvl = isPartner ? state.starterLevel : (state.squadLevels[pid] || 1);
+                const sXp = isPartner ? state.starterXp : (state.squadXp?.[pid] || 0);
                 const sXpNeed = getSquadXpForNextLevel(sLvl);
                 const sXpPct = Math.min(100, Math.round((sXp / sXpNeed) * 100));
                 const shiny = (state.shinySpecies[pid] || 0) > 0;
@@ -422,7 +423,6 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
                   shiny
                 );
                 const heldId = state.equippedHeldItems?.[pid] || null;
-                const isPartner = state.activePartnerId === pid;
                 const isParalyzed = paralyzedSlotIndex === idx;
 
                 return (

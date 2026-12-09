@@ -399,7 +399,17 @@ export function getSquadMemberPower(
 }
 
 export function getSquadXpForNextLevel(level: number): number {
-  return Math.floor(65 * Math.pow(1.25, Math.max(0, level - 1)));
+  return Math.floor(70 * Math.pow(1.26, Math.max(0, level - 1)));
+}
+
+export function syncPartnerSquadState(state: GameState): GameState {
+  const pid = state.activePartnerId;
+  if (!pid || !state.squad.includes(pid)) return state;
+  return {
+    ...state,
+    squadLevels: { ...state.squadLevels, [pid]: state.starterLevel },
+    squadXp: { ...state.squadXp, [pid]: state.starterXp },
+  };
 }
 
 export function getMaxSquadSlots(state: GameState): number {
@@ -873,7 +883,7 @@ export function sanitizeState(state: GameState): GameState {
     ? Array.from(new Set(state.squad.filter((id) => typeof id === 'number' && id >= 1 && id <= 151)))
     : [];
 
-  return {
+  const sanitized: GameState = {
     ...initial,
     ...state,
     saveVersion: CURRENT_SAVE_VERSION,
@@ -921,6 +931,7 @@ export function sanitizeState(state: GameState): GameState {
     },
     lastSavedAt: nonNegNum(state.lastSavedAt, Date.now()),
   };
+  return syncPartnerSquadState(sanitized);
 }
 
 export function loadGameState(): GameState {

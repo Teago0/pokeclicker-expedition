@@ -67,6 +67,7 @@ import {
   getSquadXpForNextLevel,
   loadGameState,
   saveGameState,
+  syncPartnerSquadState,
 } from './utils/gameMath';
 import {
   playBadgeFanfare,
@@ -668,6 +669,27 @@ export function App() {
 
         for (let i = 0; i < nextSquad.length; i++) {
           const pid = nextSquad[i];
+          if (pid === prev.activePartnerId || (nextActivePartner !== null && pid === nextActivePartner)) {
+            if (
+              prev.starter &&
+              evolvedNow &&
+              nextActivePartner !== null &&
+              pid !== nextActivePartner &&
+              !nextSquad.includes(nextActivePartner)
+            ) {
+              nextSquad[i] = nextActivePartner;
+              nextSquadLevels[nextActivePartner] = xpRes.level;
+              nextSquadXp[nextActivePartner] = xpRes.xp;
+              nextHeld[nextActivePartner] = nextHeld[pid] || null;
+              if (!nextEvolvedIds.includes(nextActivePartner)) nextEvolvedIds.push(nextActivePartner);
+              nextCaptured[nextActivePartner] = (nextCaptured[nextActivePartner] || 0) + 1;
+              nextSeen[nextActivePartner] = 1;
+            } else {
+              nextSquadLevels[pid] = xpRes.level;
+              nextSquadXp[pid] = xpRes.xp;
+            }
+            continue;
+          }
           const heldLucky = nextHeld[pid] === 'lucky-egg' ? 1.5 : 1;
           let sLvl = nextSquadLevels[pid] || 1;
           let sXp = (nextSquadXp[pid] || 0) + Math.round(gainedXp * heldLucky * 0.5);
@@ -1605,15 +1627,29 @@ export function App() {
     const evolvedNow = nextStage > prevStage;
 
     setState((prev) => {
+      const curPid =
+        prev.activePartnerId ||
+        (prev.starter ? getStarterEvolutionId(prev.starter, nextLvl) : null);
       const nextPartner =
         prev.starter && evolvedNow
           ? getStarterEvolutionId(prev.starter, nextLvl)
-          : prev.activePartnerId;
+          : curPid;
+      const nextSquad =
+        evolvedNow && curPid && nextPartner && curPid !== nextPartner && prev.squad.includes(curPid)
+          ? prev.squad.map((id) => (id === curPid ? nextPartner : id))
+          : prev.squad;
       return {
         ...prev,
         rareCandies: Math.max(0, (prev.rareCandies || 0) - 1),
         starterLevel: nextLvl,
         activePartnerId: nextPartner,
+        squad: nextSquad,
+        squadLevels: nextPartner
+          ? { ...prev.squadLevels, [nextPartner]: nextLvl }
+          : prev.squadLevels,
+        squadXp: nextPartner
+          ? { ...(prev.squadXp || {}), [nextPartner]: prev.starterXp }
+          : prev.squadXp,
       };
     });
 
@@ -1646,11 +1682,14 @@ export function App() {
     }
 
     setState((prev) => {
+      const isPartner = prev.activePartnerId === pokemonId;
       if (!willEvolve) {
         return {
           ...prev,
           money: prev.money - cost,
           squadLevels: { ...prev.squadLevels, [pokemonId]: nextLvl },
+          starterLevel: isPartner ? nextLvl : prev.starterLevel,
+          starterXp: isPartner ? 0 : prev.starterXp,
         };
       }
       const nextSquad = prev.squad.map((id) => (id === pokemonId ? evo.toId : id));
@@ -1668,7 +1707,9 @@ export function App() {
         squadXp: nextXp,
         equippedHeldItems: nextHeld,
         evolvedSquadIds: nextEvolved,
-        activePartnerId: prev.activePartnerId === pokemonId ? evo.toId : prev.activePartnerId,
+        activePartnerId: isPartner ? evo.toId : prev.activePartnerId,
+        starterLevel: isPartner ? nextLvl : prev.starterLevel,
+        starterXp: isPartner ? 0 : prev.starterXp,
         seenSpecies: { ...prev.seenSpecies, [evo.toId]: 1 },
         capturedSpecies: {
           ...prev.capturedSpecies,
@@ -1812,12 +1853,31 @@ export function App() {
     const xpPreview = applyXpToPartner(state.starterLevel, state.starterXp, 20 * count);
     setState((prev) => {
       const xpRes = applyXpToPartner(prev.starterLevel, prev.starterXp, 20 * count);
+      const curPid =
+        prev.activePartnerId ||
+        (prev.starter ? getStarterEvolutionId(prev.starter, xpRes.level) : null);
+      const nextPid =
+        prev.starter && xpRes.evolved
+          ? getStarterEvolutionId(prev.starter, xpRes.level)
+          : curPid;
+      const nextSquad =
+        xpRes.evolved && curPid && nextPid && curPid !== nextPid && prev.squad.includes(curPid)
+          ? prev.squad.map((id) => (id === curPid ? nextPid : id))
+          : prev.squad;
       return {
         ...prev,
         money: prev.money - totalCost,
         partnerTrainLevel: prev.partnerTrainLevel + count,
         starterLevel: xpRes.level,
         starterXp: xpRes.xp,
+        activePartnerId: nextPid,
+        squad: nextSquad,
+        squadLevels: nextPid
+          ? { ...prev.squadLevels, [nextPid]: xpRes.level }
+          : prev.squadLevels,
+        squadXp: nextPid
+          ? { ...(prev.squadXp || {}), [nextPid]: xpRes.xp }
+          : prev.squadXp,
       };
     });
     if (xpPreview.evolved) {
@@ -2263,7 +2323,7 @@ export function App() {
           state={state}
           onClose={() => setShowPokedex(false)}
           onSelectPartner={(id) => {
-            setState((prev) => ({ ...prev, activePartnerId: id }));
+            setState((prev) => syncPartnerSquadState({ ...prev, activePartnerId: id }));
             setShowPokedex(false);
             showToast(`${getPokemonById(id).name} definido como Parceiro ativo!`, false);
           }}
@@ -2348,7 +2408,7 @@ export function App() {
           onEquipHeldItem={handleEquipHeldItem}
           onRemoveFromSquad={handleToggleSquadMember}
           onSetPartner={(id) => {
-            setState((prev) => ({ ...prev, activePartnerId: id }));
+            setState((prev) => syncPartnerSquadState({ ...prev, activePartnerId: id }));
             showToast(`${getPokemonById(id).name} definido como Parceiro ativo!`, false);
           }}
         />

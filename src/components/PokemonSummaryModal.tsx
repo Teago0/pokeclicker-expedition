@@ -50,8 +50,9 @@ export const PokemonSummaryModal: React.FC<PokemonSummaryModalProps> = ({
   const activeId = squadIds.includes(selectedId) ? selectedId : squadIds[0];
   const info = getPokemonById(activeId);
   const primaryColor = TYPE_COLORS[info.types[0]];
-  const lvl = state.squadLevels[activeId] || 1;
-  const xp = state.squadXp?.[activeId] || 0;
+  const isActivePartner = state.activePartnerId === activeId;
+  const lvl = isActivePartner ? state.starterLevel : (state.squadLevels[activeId] || 1);
+  const xp = isActivePartner ? state.starterXp : (state.squadXp?.[activeId] || 0);
   const xpNeed = getSquadXpForNextLevel(lvl);
   const xpPct = Math.min(100, Math.round((xp / xpNeed) * 100));
   const shiny = (state.shinySpecies[activeId] || 0) > 0;

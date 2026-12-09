@@ -8,10 +8,12 @@ import {
   formatNumber,
   getBulkHelperPurchase,
   getBulkPartnerTrainPurchase,
+  getSquadXpForNextLevel,
   importSaveString,
   loadGameState,
   sanitizeState,
   saveGameState,
+  syncPartnerSquadState,
   SAVE_KEY,
   BACKUP_SAVE_KEY,
   CURRENT_SAVE_VERSION,
@@ -205,5 +207,22 @@ describe('O(1) Geometric Bulk Purchases (P-04)', () => {
     expect(res.count).toBe(10);
     expect(res.totalCost).toBeGreaterThan(500);
     expect(res.baseDpsGain).toBeGreaterThanOrEqual(40);
+  });
+});
+
+describe('Partner & Squad XP Synchronization', () => {
+  it('uses identical XP curve (70 base at Lv.1) and syncs Partner with Squad slot', () => {
+    expect(getSquadXpForNextLevel(1)).toBe(70);
+    const base = createInitialState();
+    base.activePartnerId = 4;
+    base.squad = [4];
+    base.starterLevel = 3;
+    base.starterXp = 42;
+    base.squadLevels = { 4: 1 };
+    base.squadXp = { 4: 4 };
+
+    const synced = syncPartnerSquadState(base);
+    expect(synced.squadLevels[4]).toBe(3);
+    expect(synced.squadXp[4]).toBe(42);
   });
 });
