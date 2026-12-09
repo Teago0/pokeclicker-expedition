@@ -79,6 +79,7 @@ interface BattleArenaProps {
   megaCharge?: number;
   megaActiveUntil?: number;
   megaTransforming?: boolean;
+  megaDetransforming?: boolean;
   adminMode?: boolean;
   activeMegaName?: string;
   activeMegaPokemonId?: number;
@@ -137,6 +138,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
   megaCharge = 0,
   megaActiveUntil = 0,
   megaTransforming = false,
+  megaDetransforming = false,
   adminMode = false,
   activeMegaName,
   activeMegaPokemonId,
@@ -609,7 +611,13 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                       <span className="mega-shard s6" />
                     </div>
                   )}
-                  <div className={megaActive ? 'partner-mega-flip' : undefined}>
+                  {megaDetransforming && (
+                    <div className="mega-detransform-fx" aria-hidden="true">
+                      <div className="mega-detransform-ring" />
+                      <div className="mega-detransform-flash" />
+                    </div>
+                  )}
+                  <div className={`partner-sprite-layer ${megaActive ? 'partner-mega-flip' : ''}`}>
                     <PokemonSprite
                       pokemonId={partnerDisplayId}
                       name={partnerDisplayName}

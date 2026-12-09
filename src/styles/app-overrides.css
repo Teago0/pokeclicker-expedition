@@ -1972,3 +1972,87 @@ body,
     opacity: 0;
   }
 }
+
+
+/* =========================================================
+   MEGA LAYER ORDER, FULL-COVERAGE ORB & DETRANSFORM FX
+   ========================================================= */
+.partner-sprite-layer {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+}
+
+.partner-mega-flip {
+  transform: scaleX(-1);
+}
+
+.mega-orb-shatter {
+  inset: -26px !important;
+  z-index: 35 !important;
+}
+
+.mega-orb-shockwave {
+  width: 184px !important;
+  height: 184px !important;
+}
+
+.mega-orb-core {
+  width: 158px !important;
+  height: 158px !important;
+  background: radial-gradient(circle at 36% 32%, #27272a 0%, #09090b 48%, #020204 100%) !important;
+}
+
+.mega-detransform-fx {
+  position: absolute;
+  inset: -20px;
+  z-index: 34;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.mega-detransform-ring {
+  width: 156px;
+  height: 156px;
+  border-radius: 999px;
+  border: 3px solid #38bdf8;
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.85), inset 0 0 18px rgba(226, 232, 240, 0.55);
+  animation: megaDetransformImplode 0.72s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.mega-detransform-flash {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(224, 242, 254, 0.85) 0%, rgba(56, 189, 248, 0.3) 55%, transparent 75%);
+  animation: megaDetransformFlash 0.72s ease-out forwards;
+}
+
+@keyframes megaDetransformImplode {
+  0% {
+    transform: scale(1.25);
+    opacity: 0.95;
+  }
+  70% {
+    transform: scale(0.35);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.05);
+    opacity: 0;
+  }
+}
+
+@keyframes megaDetransformFlash {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}

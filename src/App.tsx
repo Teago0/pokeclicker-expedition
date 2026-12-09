@@ -180,6 +180,7 @@ export function App() {
   const megaActiveUntilRef = useRef<number>(0);
   megaActiveUntilRef.current = megaActiveUntil;
   const [megaTransforming, setMegaTransforming] = useState<boolean>(false);
+  const [megaDetransforming, setMegaDetransforming] = useState<boolean>(false);
   const [adminMode, setAdminMode] = useState<boolean>(false);
 
   const previewPartnerId =
@@ -193,6 +194,16 @@ export function App() {
     previewMegaStone && (state.ownedMegaStones || []).includes(previewMegaStone.id)
   );
   const isMegaActive = nowClock < megaActiveUntil && hasOwnedMegaStone;
+  const prevMegaActiveRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (prevMegaActiveRef.current && !isMegaActive && !megaTransforming) {
+      setMegaDetransforming(true);
+      const t = window.setTimeout(() => setMegaDetransforming(false), 750);
+      prevMegaActiveRef.current = isMegaActive;
+      return () => window.clearTimeout(t);
+    }
+    prevMegaActiveRef.current = isMegaActive;
+  }, [isMegaActive, megaTransforming]);
   const megaMultiplier = isMegaActive && previewMegaStone ? previewMegaStone.damageMult : 1;
 
   const combat = useMemo(
@@ -2070,6 +2081,8 @@ export function App() {
       megaActiveUntilRef.current = 0;
       setMegaActiveUntil(0);
       setMegaGauge(100);
+      setMegaDetransforming(true);
+      window.setTimeout(() => setMegaDetransforming(false), 750);
       showToast(`🧬 ${previewMegaStone.megaName} desativado (Modo ADM).`, false);
       return;
     }
@@ -2423,6 +2436,7 @@ export function App() {
             megaCharge={megaGauge}
             megaActiveUntil={megaActiveUntil}
             megaTransforming={megaTransforming}
+            megaDetransforming={megaDetransforming}
             adminMode={adminMode}
             activeMegaName={previewMegaStone?.megaName}
             activeMegaPokemonId={previewMegaStone?.megaPokemonId}
