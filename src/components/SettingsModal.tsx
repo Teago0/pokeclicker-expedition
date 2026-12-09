@@ -111,9 +111,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="switch-theme-cards">
                   {(
                     [
-                      ['rotom-dark', 'Azul Switch Oficial', '#0B192C', '#38BDF8', Monitor],
+                      ['rotom-dark', 'Menu DS Escuro', '#30363F', '#D92B20', Monitor],
                       ['oled-night', 'Modo Noturno OLED', '#050811', '#84CC16', Moon],
-                      ['light', 'PokéGear Clássico', '#E2E8F0', '#EF4444', Sun],
+                      ['light', 'Menu Clássico Creme', '#FFF8E7', '#D92B20', Sun],
                     ] as const
                   ).map(([themeId, label, bgPreview, accent, Icon]) => {
                     const active = state.settings.theme === themeId;

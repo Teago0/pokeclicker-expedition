@@ -156,7 +156,7 @@ export function createInitialState(): GameState {
       trainerAvatarId: 25,
     },
     settings: {
-      theme: 'rotom-dark',
+      theme: 'light',
       timeOfDay: 'auto',
       autoAdvanceRoute: false,
       showCaptureToasts: true,
@@ -217,7 +217,7 @@ export function getHelperCost(
   currentLevel: number,
   discount = 0
 ): number {
-  const raw = helper.baseCost * Math.pow(1.15, currentLevel);
+  const raw = helper.baseCost * Math.pow(1.19, currentLevel);
   return Math.max(1, Math.floor(raw * (1 - discount)));
 }
 
@@ -283,7 +283,7 @@ export function getBulkHelperPurchase(
 ): { count: number; totalCost: number; baseDpsGain: number } {
   const { count, totalCost } = geometricBulk(
     helper.baseCost,
-    1.15,
+    1.19,
     currentLevel,
     money,
     mode,
@@ -424,12 +424,40 @@ export function getSquadMemberPower(
     }
   }
   const base =
-    8 * speciesMult * evoMult * shinyMult * heldMult * Math.pow(1.22, Math.max(0, level - 1));
+    8 * speciesMult * evoMult * shinyMult * heldMult * Math.pow(1.17, Math.max(0, level - 1));
   return Math.round(base);
 }
 
 export function getSquadXpForNextLevel(level: number): number {
   return Math.floor(70 * Math.pow(1.26, Math.max(0, level - 1)));
+}
+
+/**
+ * Equipa um held item respeitando a quantidade possuída: se todas as cópias
+ * já estiverem equipadas em outros Pokémon, o item é movido (não duplicado).
+ * Sem cópia possuída, o estado não muda.
+ */
+export function equipHeldItem(
+  state: GameState,
+  pokemonId: number,
+  itemId: string | null
+): GameState {
+  const equipped = { ...(state.equippedHeldItems || {}) };
+  if (!itemId) {
+    equipped[pokemonId] = null;
+    return { ...state, equippedHeldItems: equipped };
+  }
+  const owned = state.ownedHeldItems?.[itemId] || 0;
+  if (owned <= 0) return state;
+  const holders = Object.entries(equipped)
+    .filter(([, v]) => v === itemId)
+    .map(([k]) => Number(k));
+  if (!holders.includes(pokemonId) && holders.length >= owned) {
+    // Move a cópia do primeiro portador para o novo Pokémon.
+    equipped[holders[0]] = null;
+  }
+  equipped[pokemonId] = itemId as GameState['equippedHeldItems'][number];
+  return { ...state, equippedHeldItems: equipped };
 }
 
 export function syncPartnerSquadState(state: GameState): GameState {
@@ -465,7 +493,7 @@ export function computeCombatStats(
   if (state.starterLevel >= 36) evolutionMultiplier = 4;
   else if (state.starterLevel >= 16) evolutionMultiplier = 2;
 
-  const badgeMultiplier = Math.pow(1.4, state.badges.length);
+  const badgeMultiplier = Math.pow(1.28, state.badges.length);
   const trainerRank = getTrainerRank(state.achievements.length);
   const achievementMultiplier = (1 + state.achievements.length * 0.02) * trainerRank.multiplier;
   const eggAttackMult = 1 + state.hatchedAttackBonus;
@@ -913,6 +941,23 @@ function nonNegNum(val: unknown, fallback: number, min = 0): number {
   return typeof val === 'number' && Number.isFinite(val) && val >= min ? val : fallback;
 }
 
+function sanitizeNumMap(
+  map: Record<string, number> | undefined,
+  min = 0
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!map || typeof map !== 'object') return out;
+  for (const [k, v] of Object.entries(map)) {
+    if (typeof v === 'number' && Number.isFinite(v) && v >= min) out[k] = v;
+  }
+  return out;
+}
+
+function dedupeStrings(list: unknown): string[] {
+  if (!Array.isArray(list)) return [];
+  return Array.from(new Set(list.filter((x): x is string => typeof x === 'string')));
+}
+
 export function sanitizeState(state: GameState): GameState {
   const initial = createInitialState();
   const validThemes = new Set(['light', 'rotom-dark', 'oled-night']);
@@ -930,7 +975,7 @@ export function sanitizeState(state: GameState): GameState {
   );
 
   const uniqueSquad = Array.isArray(state.squad)
-    ? Array.from(new Set(state.squad.filter((id) => typeof id === 'number' && id >= 1 && id <= 151)))
+    ? Array.from(new Set(state.squad.filter((id) => Number.isInteger(id) && id >= 1 && id <= 386)))
     : [];
 
   const sanitized: GameState = {
@@ -957,27 +1002,51 @@ export function sanitizeState(state: GameState): GameState {
     currentRouteIndex,
     unlockedRouteIndex,
     squad: uniqueSquad,
-    badges: Array.isArray(state.badges) ? state.badges : [],
+    activePartnerId:
+      typeof state.activePartnerId === 'number' &&
+      Number.isInteger(state.activePartnerId) &&
+      state.activePartnerId >= 1 &&
+      state.activePartnerId <= 386
+        ? state.activePartnerId
+        : null,
+    squadLevels: sanitizeNumMap(state.squadLevels, 1),
+    squadXp: sanitizeNumMap(state.squadXp),
+    helpers: sanitizeNumMap(state.helpers),
+    capturedSpecies: sanitizeNumMap(state.capturedSpecies),
+    shinySpecies: sanitizeNumMap(state.shinySpecies),
+    seenSpecies: sanitizeNumMap(state.seenSpecies),
+    defeatedSpecies: sanitizeNumMap(state.defeatedSpecies),
+    routeKills: sanitizeNumMap(state.routeKills),
+    ownedHeldItems: sanitizeNumMap(state.ownedHeldItems),
+    badges: dedupeStrings(state.badges),
     ownedPokeballs:
       Array.isArray(state.ownedPokeballs) && state.ownedPokeballs.length > 0
         ? state.ownedPokeballs
         : ['pokeball'],
-    purchasedUpgrades: Array.isArray(state.purchasedUpgrades) ? state.purchasedUpgrades : [],
-    ownedMegaStones: Array.isArray(state.ownedMegaStones) ? state.ownedMegaStones : [],
+    purchasedUpgrades: dedupeStrings(state.purchasedUpgrades),
+    ownedMegaStones: dedupeStrings(state.ownedMegaStones),
     claimedRegionStarters:
       Array.isArray(state.claimedRegionStarters) && state.claimedRegionStarters.length > 0
         ? state.claimedRegionStarters
         : ['kanto'],
-    evolvedSquadIds: Array.isArray(state.evolvedSquadIds) ? state.evolvedSquadIds : [],
-    completedResearch: Array.isArray(state.completedResearch) ? state.completedResearch : [],
+    evolvedSquadIds: Array.isArray(state.evolvedSquadIds)
+      ? Array.from(
+          new Set(
+            state.evolvedSquadIds.filter(
+              (id) => Number.isInteger(id) && id >= 1 && id <= 386
+            )
+          )
+        )
+      : [],
+    completedResearch: dedupeStrings(state.completedResearch),
     incubatingEggs: Array.isArray(state.incubatingEggs) ? state.incubatingEggs : [],
     activeExpeditions: Array.isArray(state.activeExpeditions) ? state.activeExpeditions : [],
     hallOfFame: Array.isArray(state.hallOfFame) ? state.hallOfFame : [],
-    achievements: Array.isArray(state.achievements) ? state.achievements : [],
+    achievements: dedupeStrings(state.achievements),
     settings: {
       ...initial.settings,
       ...(state.settings || {}),
-      theme: validThemes.has(state.settings?.theme) ? state.settings.theme : 'rotom-dark',
+      theme: validThemes.has(state.settings?.theme) ? state.settings.theme : 'light',
       timeOfDay: validTime.has(state.settings?.timeOfDay) ? state.settings.timeOfDay : 'auto',
       numberNotation: validNotation.has(state.settings?.numberNotation || '')
         ? state.settings.numberNotation

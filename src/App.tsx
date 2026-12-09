@@ -60,6 +60,7 @@ import {
   calculateOfflineProgress,
   calculateRebirthPoints,
   computeCombatStats,
+  equipHeldItem,
   createInitialState,
   createStateAfterRebirth,
   evaluateAchievements,
@@ -1703,10 +1704,7 @@ export function App() {
   };
 
   const handleEquipHeldItem = (pokemonId: number, itemId: HeldItemId | null) => {
-    setState((prev) => ({
-      ...prev,
-      equippedHeldItems: { ...prev.equippedHeldItems, [pokemonId]: itemId },
-    }));
+    setState((prev) => equipHeldItem(prev, pokemonId, itemId));
   };
 
   const handleStartResearch = (researchId: string) => {

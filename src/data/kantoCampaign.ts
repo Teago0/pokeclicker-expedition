@@ -29,7 +29,7 @@ const G = (
   levelLabel,
 });
 
-export const KANTO_ROUTES: RouteData[] = [
+const RAW_ROUTES: RouteData[] = [
   {
     id: 'route-1',
     order: 1,
@@ -612,6 +612,78 @@ export const KANTO_ROUTES: RouteData[] = [
   },
   ...JOHTO_HOENN_ROUTES,
 ];
+
+/**
+ * Curva de balanceamento (2026-12-09, orientada pelo simulador):
+ * - Ordens 4-10: HP reduzido para suavizar os paredões de Cerulean/Vermilion,
+ *   mantendo recompensas (farm inicial rende mais por HP).
+ * - A partir da ordem 14 o HP cresce ~29%/área acima da tabela original,
+ *   enquanto dinheiro/XP crescem bem mais devagar (expoentes 0.40/0.22),
+ *   para o late game não colapsar para TTK ~0.
+ */
+export function getRouteBalanceScale(order: number): {
+  hp: number;
+  money: number;
+  xp: number;
+} {
+  const earlyHp: Record<number, number> = {
+    4: 0.7,
+    5: 0.35,
+    6: 0.4,
+    7: 0.28,
+    8: 0.4,
+    9: 0.38,
+    10: 0.5,
+    11: 0.8,
+    12: 0.65,
+    13: 0.9,
+  };
+  let hp: number;
+  if (order <= 3) hp = 1;
+  else if (order <= 13) hp = earlyHp[order];
+  else hp = 0.9 * Math.pow(1.29, order - 13);
+  const money = order <= 10 ? 1 : Math.pow(hp, 0.4);
+  const xp = order <= 10 ? 1 : Math.pow(hp, 0.22);
+  return { hp, money, xp };
+}
+
+export const KANTO_ROUTES: RouteData[] = RAW_ROUTES.map((route) => {
+  const scale = getRouteBalanceScale(route.order);
+  if (scale.hp === 1 && scale.money === 1 && scale.xp === 1) return route;
+  // Ginásios já têm HP total muito maior que uma rota; escala mais suave
+  // evita ginásio impossível contra o timer de 30s no late game.
+  // Correção por segmento: a tabela original tem saltos bruscos em Hoenn
+  // (ordens 55+) e Johto fica trivial com o poder acumulado de Kanto.
+  const segmentHp =
+    route.order >= 63
+      ? 0.12
+      : route.order >= 55
+        ? 0.35
+        : route.order >= 46
+          ? 3
+          : route.order >= 28
+            ? 10
+            : 1;
+  const hpScale =
+    (route.isGym && route.order > 13 ? Math.pow(scale.hp, 0.8) : scale.hp) *
+    segmentHp;
+  // Rotas tardias pedem mais abates: duração vem de jogar a rota, não de um
+  // único paredão de HP (e rende mais capturas/XP no caminho).
+  const requiredKillsToUnlockNext =
+    !route.isGym && route.order >= 28 && route.order < 63
+      ? Math.round(route.requiredKillsToUnlockNext * 2.5)
+      : route.requiredKillsToUnlockNext;
+  return {
+    ...route,
+    requiredKillsToUnlockNext,
+    spawns: route.spawns.map((spawn) => ({
+      ...spawn,
+      hp: Math.max(1, Math.round(spawn.hp * hpScale)),
+      rewardMoney: Math.max(1, Math.round(spawn.rewardMoney * scale.money)),
+      rewardXp: Math.max(1, Math.round(spawn.rewardXp * scale.xp)),
+    })),
+  };
+});
 
 export function getPokemonLocations(pokemonId: number): string[] {
   const locs: string[] = [];

@@ -724,7 +724,7 @@ export const JOHTO_HOENN_ROUTES: RouteData[] = [
     theme: 'elite-four',
     accentColor: '#10B981',
     isGym: false,
-    requiredKillsToUnlockNext: 999,
+    requiredKillsToUnlockNext: 30,
     spawns: [
       R(384, 5.5e27, 6.5e26, 8.0e25, 198),
       R(385, 4.2e27, 5.0e26, 6.2e25, 196),

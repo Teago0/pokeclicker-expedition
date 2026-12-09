@@ -259,11 +259,11 @@ export const TEAM_HELPERS: TeamHelper[] = [
 
 export function getHelperMilestoneMultiplier(level: number): number {
   let mult = 1;
-  if (level >= 10) mult *= 2;
-  if (level >= 25) mult *= 2;
-  if (level >= 50) mult *= 2;
-  if (level >= 100) mult *= 2;
-  if (level >= 150) mult *= 2;
+  if (level >= 10) mult *= 1.6;
+  if (level >= 25) mult *= 1.6;
+  if (level >= 50) mult *= 1.6;
+  if (level >= 100) mult *= 1.6;
+  if (level >= 150) mult *= 1.6;
   return mult;
 }
 
@@ -475,12 +475,12 @@ export const SPECIAL_UPGRADES: SpecialUpgrade[] = [
   {
     id: 'fire-stone-upg',
     name: 'Brasa Sagrada',
-    description: 'Dobra o DPS de toda a equipe (2x DPS).',
+    description: 'Aumenta o DPS de toda a equipe em 1,8x.',
     cost: 250000,
     icon: '🔥',
     itemSlug: 'fire-stone',
     effectType: 'dps_boost',
-    value: 2,
+    value: 1.8,
     minRouteOrder: 5,
   },
   {
@@ -497,12 +497,12 @@ export const SPECIAL_UPGRADES: SpecialUpgrade[] = [
   {
     id: 'thunder-stone-upg',
     name: 'Gerador Relâmpago',
-    description: 'Aumenta o DPS global da equipe em 2.5x!',
+    description: 'Aumenta o DPS global da equipe em 2x!',
     cost: 4500000,
     icon: '⚡',
     itemSlug: 'thunder-stone',
     effectType: 'dps_boost',
-    value: 2.5,
+    value: 2,
     minRouteOrder: 8,
   },
   {
@@ -541,67 +541,67 @@ export const SPECIAL_UPGRADES: SpecialUpgrade[] = [
   {
     id: 'dragon-fang',
     name: 'Presa do Dragão',
-    description: 'Multiplica todo o DPS da equipe em 3.5x!',
+    description: 'Multiplica todo o DPS da equipe em 2,5x!',
     cost: 35000000000,
     icon: '🐉',
     itemSlug: 'dragon-fang',
     effectType: 'dps_boost',
-    value: 3.5,
+    value: 2.5,
     minRouteOrder: 18,
   },
   {
     id: 'sacred-ash',
     name: 'Cinzas Sagradas',
-    description: 'Multiplica DPS em 5x e adiciona +6% do DPS ao clique!',
+    description: 'Multiplica DPS em 3x e adiciona +6% do DPS ao clique!',
     cost: 950000000000,
     icon: '🪶',
     itemSlug: 'sacred-ash',
     effectType: 'dps_boost',
-    value: 5,
+    value: 3,
     minRouteOrder: 21,
   },
   {
     id: 'kings-rock-upg',
     name: 'Rocha do Rei (Johto)',
-    description: 'Multiplica DPS em 6x e dobra novamente os Pokédollars (₽)!',
+    description: 'Multiplica DPS em 3,5x e dobra novamente os Pokédollars (₽)!',
     cost: 28000000000000,
     icon: '👑',
     itemSlug: 'kings-rock',
     effectType: 'dps_boost',
-    value: 6,
+    value: 3.5,
     minRouteOrder: 28,
   },
   {
     id: 'rainbow-wing-upg',
     name: 'Asa Arco-Íris',
-    description: 'Multiplica o dano de clique em 5x e chance de Crítico em +12%!',
+    description: 'Multiplica o dano de clique em 3x e chance de Crítico em +12%!',
     cost: 420000000000000,
     icon: '🌈',
     itemSlug: 'silver-wing',
     effectType: 'click_boost',
-    value: 5,
+    value: 3,
     minRouteOrder: 36,
   },
   {
     id: 'meteorite-upg',
     name: 'Meteorito de Hoenn',
-    description: 'Multiplica DPS global em 10x para enfrentar o Alto Escalão de Hoenn!',
+    description: 'Multiplica DPS global em 5x para enfrentar o Alto Escalão de Hoenn!',
     cost: 12000000000000000,
     icon: '☄️',
     itemSlug: 'hard-stone',
     effectType: 'dps_boost',
-    value: 10,
+    value: 5,
     minRouteOrder: 46,
   },
   {
     id: 'jade-orb-upg',
     name: 'Orbe de Jade',
-    description: 'Poder ancestral de Rayquaza: 15x DPS e 4x Pokédollars!',
+    description: 'Poder ancestral de Rayquaza: 7x DPS e 4x Pokédollars!',
     cost: 450000000000000000,
     icon: '🟢',
     itemSlug: 'life-orb',
     effectType: 'dps_boost',
-    value: 15,
+    value: 7,
     minRouteOrder: 58,
   },
 ];

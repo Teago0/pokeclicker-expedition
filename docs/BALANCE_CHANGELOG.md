@@ -21,3 +21,42 @@ Todas as alterações numéricas foram orientadas pelo simulador determinístico
 - **Paredes > 3× média (5 cliques/s):** reduzidas de **3** para **0**.
 - **Tempo total de campanha (5 cliques/s):** `57 min -> 49 min` sem nenhum gargalo de >3× a média de rota.
 - **Compatibilidade com saves antigos:** 100% preservada (alteração apenas em tabelas de campanha, sem modificar schema ou fórmulas de save).
+
+## Rebalanceamento Muse (2026-12-09)
+
+Baseline: `docs/balance/muse-before.md`. Resultado: `docs/balance/muse-after.md`.
+Backup do código anterior: branch `backup/pre-muse-2026-12-09`.
+
+### Diagnóstico
+- 5 cliques/s terminava 63/63 áreas em **47 min**, com paredões nas rotas 4–10
+  (TTK de rota até 18,8s; Cerulean/Vermilion perto do timer de 30s após ~5 min
+  de farm cada) e colapso de dificuldade depois de Celadon (TTK < 1s, Johto e
+  Hoenn inteiras em poucos minutos, TTK final ~0s).
+- Causas: `badgeMultiplier = 1.4^insígnias`, milestones de helper 2x repetidos
+  (até 32x), upgrades de DPS multiplicativos (produto ~157.500x), poder de
+  squad `1.22^nível` e recompensas que acompanhavam o HP.
+
+### Mudanças
+- Escala de campanha por ordem de rota (`getRouteBalanceScale` em
+  `src/data/kantoCampaign.ts`): HP reduzido nas ordens 4–13 (paredões), HP
+  crescendo ~29%/área a partir da ordem 14 com dinheiro/XP bem mais lentos
+  (expoentes 0,40/0,22), correção por segmento (Johto x10, Hoenn inicial x3,
+  Hoenn final x0,35, rota final x0,12) e escala mais suave para ginásios
+  (expoente 0,8) para não estourar o timer.
+- Rotas tardias (ordens 28–62) pedem 2,5x mais abates; rota final
+  999 → 30 abates.
+- Multiplicadores suavizados: insígnias 1,4 → 1,28 por insígnia; milestones
+  de helper 2x → 1,6x; custo de helper 1,15 → 1,19 por nível; poder de squad
+  1,22 → 1,17 por nível; upgrades de DPS 2/2,5/3,5/5/6/10/15x →
+  1,8/2/2,5/3/3,5/5/7x; Asa Arco-Íris 5x → 3x de clique.
+
+### Resultado (simulador)
+- **Padrão (5 cliques/s): 47 → 91 min** (1,52h), 63/63 áreas.
+- Casual (2/s): 72 → 178 min. Ativo (8/s): 38 → 67 min. Todos completam.
+- Paredes (>3x média): 7 → 4, e a maior duração de área caiu de 330s para
+  317s sem nenhum ginásio impossível (TTK de ginásio dentro do timer).
+- TTK de rota no late game (ordens 28+): mediana ~2s (antes ~0,25s), sem
+  colapso sustentado abaixo de 0,5s.
+- Compatibilidade de save: mesma chave/schema; apenas tabelas e fórmulas.
+  Jogadores existentes ficam relativamente mais fracos no late game (é o
+  objetivo do rebalanceamento), sem perda de progresso.

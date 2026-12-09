@@ -1,0 +1,728 @@
+/* ==========================================================================
+   POKÉMON MENU LANGUAGE (camada final, sem @layer de propósito)
+   Referências do jogador: menus clássicos creme com borda dupla e cursor ▶,
+   painéis angulares escuros do DS, grade de comandos de batalha colorida e
+   telas modernas azuis de summary/Pokédex.
+   Este arquivo é importado DEPOIS de app-overrides.css (também sem layer),
+   então vence pela ordem da cascata. Remover o import reverte o visual.
+   ========================================================================== */
+
+:root {
+  --menu-ink: #20242b;
+  --menu-paper: #fff8e7;
+  --menu-paper-2: #f1e6c8;
+  --menu-red: #d92b20;
+  --menu-blue: #2456a6;
+  --menu-blue-deep: #173a73;
+  --menu-yellow: #ffcb05;
+  --menu-green: #2e9e4f;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --font-display: 'Silkscreen', 'Chakra Petch', 'Outfit', system-ui, sans-serif;
+  --font-pixel: 'Silkscreen', 'Chakra Petch', ui-monospace, monospace;
+}
+
+/* --- Temas remapeados: clássico creme / DS escuro / OLED ------------------ */
+[data-theme='light'] {
+  --surface-page: #dfe9d8;
+  --surface-page-grad:
+    repeating-linear-gradient(45deg, rgba(32, 36, 43, 0.045) 0 10px, transparent 10px 20px),
+    linear-gradient(180deg, #bfe3f2 0%, #e8f0d8 42%, #d9e8c4 100%);
+  --surface-panel: #fff8e7;
+  --surface-card: #fffdf4;
+  --surface-elevated: #ffffff;
+  --surface-inset: #efe3c2;
+  --surface-hover: #f7ecc9;
+  --border-subtle: #9a8c66;
+  --border-strong: #20242b;
+  --text-primary: #20242b;
+  --text-secondary: #3d4450;
+  --text-muted: #59616e;
+  --text-inverse: #fff8e7;
+  --accent-primary: #ffcb05;
+  --accent-primary-ink: #20242b;
+  --accent-select: #2456a6;
+  --accent-select-ink: #ffffff;
+  --accent-select-bar: #d92b20;
+  --accent-success: #1e7a38;
+  --accent-danger: #c01f16;
+  --accent-info: #1d5fa8;
+  --shadow-card: 4px 4px 0 rgba(32, 36, 43, 0.85);
+  --modal-backdrop: rgba(23, 32, 44, 0.55);
+}
+
+:root:not([data-theme='light']):not([data-theme='oled-night']),
+[data-theme='rotom-dark'] {
+  --surface-page: #22262d;
+  --surface-page-grad:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 10px, transparent 10px 20px),
+    linear-gradient(180deg, #2b3038 0%, #1d2127 100%);
+  --surface-panel: #30363f;
+  --surface-card: #3a414c;
+  --surface-elevated: #454e5b;
+  --surface-inset: #22262d;
+  --surface-hover: #4a5464;
+  --border-subtle: #14171c;
+  --border-strong: #0c0e12;
+  --text-primary: #f7f2df;
+  --text-secondary: #ddd6c2;
+  --text-muted: #bdb59e;
+  --text-inverse: #20242b;
+  --accent-select: #1d5fa8;
+  --accent-select-ink: #ffffff;
+  --accent-select-bar: #d92b20;
+  --shadow-card: 4px 4px 0 rgba(0, 0, 0, 0.55);
+}
+
+[data-theme='oled-night'] {
+  --surface-page: #000000;
+  --surface-page-grad:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 10px, transparent 10px 20px),
+    #000000;
+  --surface-panel: #14171c;
+  --surface-card: #1d2127;
+  --surface-elevated: #262c34;
+  --surface-inset: #0a0c0f;
+  --surface-hover: #2e353f;
+  --border-subtle: #3a414c;
+  --border-strong: #59616e;
+  --text-primary: #f7f2df;
+  --text-secondary: #ddd6c2;
+  --text-muted: #b3ab97;
+  --accent-select: #1d5fa8;
+  --accent-select-ink: #ffffff;
+  --accent-select-bar: #d92b20;
+  --shadow-card: 4px 4px 0 rgba(0, 0, 0, 0.8);
+}
+
+/* --- Tipografia de menu --------------------------------------------------- */
+.font-display,
+.panel-title,
+.header-title,
+.route-name,
+.subsection-title,
+.modal-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+.panel-title,
+.subsection-title {
+  text-transform: uppercase;
+}
+
+/* --- Painéis: caixa de diálogo com borda dupla ---------------------------- */
+.nb-card,
+.panel-card {
+  background: var(--surface-panel);
+  border: 3px solid var(--menu-ink);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 2px var(--surface-panel),
+    inset 0 0 0 4px rgba(32, 36, 43, 0.28),
+    var(--shadow-card);
+  color: var(--text-primary);
+}
+
+[data-theme='rotom-dark'] .nb-card,
+[data-theme='rotom-dark'] .panel-card,
+[data-theme='oled-night'] .nb-card,
+[data-theme='oled-night'] .panel-card {
+  border-color: #0c0e12;
+  box-shadow:
+    inset 0 0 0 2px var(--surface-panel),
+    inset 0 0 0 4px rgba(247, 242, 223, 0.22),
+    var(--shadow-card);
+}
+
+.nb-card-sm {
+  background: var(--surface-card);
+  border: 2px solid var(--border-strong);
+  border-radius: 5px;
+  box-shadow: 2px 2px 0 rgba(32, 36, 43, 0.45);
+  color: var(--text-primary);
+}
+
+.panel-header {
+  border-bottom: 3px double var(--border-strong);
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+
+/* --- Header: faixa vermelha de Pokébola + botões angulares DS ------------- */
+.poke-topbar {
+  background:
+    linear-gradient(180deg, var(--menu-red) 0 7px, transparent 7px),
+    var(--surface-panel);
+  border: 3px solid var(--menu-ink);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 2px var(--surface-panel),
+    var(--shadow-card);
+  padding-top: 12px;
+}
+
+[data-theme='rotom-dark'] .poke-topbar,
+[data-theme='oled-night'] .poke-topbar {
+  border-color: #0c0e12;
+}
+
+.kanto-edition-badge {
+  border: 2px solid var(--menu-ink);
+  border-radius: 3px;
+  font-family: var(--font-display);
+  box-shadow: 2px 2px 0 rgba(32, 36, 43, 0.7);
+}
+
+.poke-resource-strip {
+  background: var(--surface-inset);
+  border: 2.5px solid var(--menu-ink);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px rgba(32, 36, 43, 0.18);
+}
+
+[data-theme='light'] .poke-res-currency {
+  color: #8a6100;
+}
+
+.poke-nav-btn,
+.poke-icon-btn {
+  border: 2.5px solid var(--menu-ink);
+  border-radius: 4px 12px 4px 4px;
+  background: linear-gradient(180deg, var(--surface-elevated), var(--surface-card));
+  box-shadow: 0 3px 0 var(--menu-ink);
+  font-weight: 800;
+}
+
+.poke-nav-btn:hover,
+.poke-icon-btn:hover {
+  background: linear-gradient(180deg, var(--surface-hover), var(--surface-card));
+  border-color: var(--menu-ink);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 var(--menu-ink);
+}
+
+.poke-nav-btn:active,
+.poke-icon-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--menu-ink);
+}
+
+.poke-nav-btn--gold {
+  background: linear-gradient(180deg, #ffe45e, var(--menu-yellow));
+  border-color: var(--menu-ink);
+  color: #20242b;
+}
+
+/* --- Botões genéricos chunky ---------------------------------------------- */
+.nb-btn {
+  border: 2.5px solid var(--menu-ink);
+  border-radius: 4px 10px 4px 4px;
+  background: linear-gradient(180deg, var(--surface-elevated), var(--surface-card));
+  box-shadow: 0 3px 0 var(--menu-ink);
+  font-weight: 800;
+}
+
+.nb-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--surface-hover), var(--surface-card));
+  border-color: var(--menu-ink);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 var(--menu-ink);
+}
+
+.nb-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--menu-ink);
+}
+
+.nb-btn-primary {
+  background: linear-gradient(180deg, #ffe45e, var(--menu-yellow));
+  border-color: var(--menu-ink);
+  color: #20242b;
+  box-shadow: 0 3px 0 var(--menu-ink);
+}
+
+.nb-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #fff3a0, #ffd83d);
+  border-color: var(--menu-ink);
+  color: #20242b;
+}
+
+.nb-btn-red {
+  background: linear-gradient(180deg, #f0523f, var(--menu-red));
+  border-color: var(--menu-ink);
+  color: #ffffff;
+  box-shadow: 0 3px 0 var(--menu-ink);
+}
+
+/* Foco visível de teclado em tudo que é interativo */
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--menu-yellow);
+  outline-offset: 2px;
+}
+
+/* --- Abas de menu DS com cursor ▶ ------------------------------------------ */
+.switch-seg-tabs,
+.shop-tabs {
+  background: var(--surface-inset);
+  border: 2.5px solid var(--menu-ink);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px rgba(32, 36, 43, 0.15);
+  gap: 5px;
+  padding: 5px;
+}
+
+.switch-seg-btn,
+.shop-tab {
+  border: 2px solid transparent;
+  border-radius: 3px 10px 3px 3px;
+  color: var(--text-secondary);
+  font-weight: 800;
+}
+
+.switch-seg-btn:hover:not(.active),
+.shop-tab:hover:not(.active) {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}
+
+.switch-seg-btn.active,
+.shop-tab.active {
+  background: linear-gradient(180deg, #2f6fc4, var(--menu-blue) 55%, var(--menu-blue-deep));
+  color: #ffffff;
+  border: 2px solid var(--menu-ink);
+  border-radius: 3px 10px 3px 3px;
+  box-shadow: 0 3px 0 var(--menu-ink), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.switch-seg-btn.active::before,
+.shop-tab.active::before {
+  content: '▶';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  font-size: 8px;
+  line-height: 1;
+  color: var(--menu-yellow);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+.switch-seg-btn.active svg,
+.shop-tab.active svg {
+  color: #ffffff;
+}
+
+/* --- Time / parceiro -------------------------------------------------------- */
+.partner-sprite-wrap {
+  border: 3px solid var(--menu-ink);
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 50% 78%, rgba(46, 158, 79, 0.35), transparent 62%),
+    var(--surface-inset);
+  box-shadow: inset 0 0 0 2px rgba(32, 36, 43, 0.15);
+}
+
+.badge-case-box {
+  background: var(--surface-inset);
+  border: 2.5px solid var(--menu-ink);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px rgba(32, 36, 43, 0.15);
+}
+
+.gym-badge-mini {
+  border: 2px solid var(--border-strong);
+  background: var(--surface-card);
+}
+
+.za-party-card {
+  border: 2.5px solid var(--menu-ink) !important;
+  border-radius: 5px 12px 5px 5px !important;
+  box-shadow: 2px 3px 0 rgba(32, 36, 43, 0.55);
+}
+
+.za-party-card.filled {
+  background: linear-gradient(180deg, var(--surface-elevated), var(--surface-card)) !important;
+  color: var(--text-primary);
+}
+
+.za-party-card.empty,
+.za-party-card.locked {
+  background: var(--surface-inset) !important;
+  color: var(--text-muted);
+}
+
+.za-party-card.selected {
+  outline: 3px solid var(--menu-yellow);
+  outline-offset: 1px;
+  position: relative;
+}
+
+.za-party-card.selected::before {
+  content: '▶';
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  z-index: 3;
+  font-size: 10px;
+  color: var(--menu-red);
+  text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+[data-theme='light'] .za-card-dps-line {
+  color: #8a6100;
+}
+
+[data-theme='light'] .za-card-inspect-hint {
+  color: #1d5fa8;
+}
+
+/* --- Barras HP/XP/rota com cara de jogo ------------------------------------ */
+.progress-track,
+.za-card-xp-track,
+.poke-route-progress-track,
+.gba-hp-track {
+  border-radius: 3px;
+  background: #20242b;
+  border: 2px solid var(--menu-ink);
+  overflow: hidden;
+}
+
+.progress-fill,
+.za-card-xp-fill,
+.poke-route-progress-fill,
+.gba-hp-fill {
+  border-radius: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.22) 0 6px,
+    transparent 6px 12px
+  );
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.za-card-xp-track {
+  height: 7px;
+}
+
+.poke-route-progress-track {
+  height: 11px;
+}
+
+/* Placa de HP do inimigo: caixa clássica creme */
+.gba-status-box.gen5-hp-plate {
+  background: linear-gradient(180deg, #fffdf4, #f1e6c8);
+  border: 3px solid var(--menu-ink);
+  border-left: 7px solid var(--menu-red);
+  border-radius: 5px 14px 5px 5px;
+  box-shadow:
+    inset 0 0 0 2px rgba(32, 36, 43, 0.18),
+    4px 4px 0 rgba(32, 36, 43, 0.55);
+  color: #20242b;
+}
+
+.gen5-hp-plate .gba-enemy-name {
+  font-family: var(--font-display);
+  color: #20242b;
+}
+
+.gen5-hp-plate .gba-hp-row {
+  background: #20242b;
+  border: 2px solid var(--menu-ink);
+  border-radius: 3px;
+}
+
+.gen5-hp-plate .gba-hp-track {
+  border: none;
+  height: 9px;
+}
+
+.gen5-hp-plate .gba-lv {
+  border-radius: 3px;
+  font-family: var(--font-display);
+}
+
+.enemy-type-chip,
+.type-pill,
+.badge-pill {
+  border: 2px solid rgba(32, 36, 43, 0.75);
+  border-radius: 3px 9px 3px 3px;
+  font-weight: 800;
+}
+
+/* --- Arena + console de batalha --------------------------------------------- */
+.battle-stage-card {
+  border: 3px solid var(--menu-ink) !important;
+  border-radius: 6px !important;
+  box-shadow:
+    inset 0 0 0 2px rgba(32, 36, 43, 0.25),
+    var(--shadow-card) !important;
+}
+
+.ds-white-dialogue-box {
+  background: linear-gradient(180deg, #fffdf4, #f7efdb);
+  color: #20242b;
+  border: 3px solid var(--menu-ink);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 2px #fffdf4,
+    inset 0 0 0 4px rgba(32, 36, 43, 0.3),
+    3px 3px 0 rgba(32, 36, 43, 0.55);
+}
+
+.ds-dialogue-text-row::before {
+  content: '▶';
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--menu-red);
+}
+
+.ds-glossy-2x2 .ds-cmd-btn {
+  border: 3px solid var(--menu-ink);
+  border-radius: 5px 14px 5px 5px;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.22),
+    0 4px 0 var(--menu-ink);
+  min-height: 52px;
+}
+
+.ds-glossy-2x2 .ds-cmd-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.22),
+    0 5px 0 var(--menu-ink);
+}
+
+.ds-glossy-2x2 .ds-cmd-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.3),
+    0 1px 0 var(--menu-ink);
+}
+
+.ds-cmd-text strong {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  font-size: 13px;
+}
+
+.skill-keycap {
+  border: 2px solid rgba(32, 36, 43, 0.8);
+  border-radius: 3px;
+  font-family: var(--font-display);
+}
+
+.ds-signature-bar {
+  border: 2.5px solid var(--menu-ink);
+  border-radius: 5px;
+  background: var(--surface-inset);
+  box-shadow: 0 3px 0 rgba(32, 36, 43, 0.6);
+}
+
+/* --- Loja ------------------------------------------------------------------- */
+.shop-item-card {
+  background: var(--surface-card);
+  border: 2.5px solid var(--menu-ink);
+  border-radius: 5px 12px 5px 5px;
+  box-shadow: 3px 3px 0 rgba(32, 36, 43, 0.45);
+}
+
+.shop-item-card:hover:not(.locked-card) {
+  border-color: var(--menu-ink);
+  box-shadow: 3px 3px 0 rgba(32, 36, 43, 0.45), 0 0 0 2px var(--menu-yellow);
+}
+
+.upgrade-icon-box {
+  border: 2.5px solid var(--menu-ink);
+  border-radius: 5px;
+  background: var(--surface-inset);
+  box-shadow: inset 0 0 0 2px rgba(32, 36, 43, 0.12);
+}
+
+.bulk-buy-bar {
+  background: var(--surface-inset);
+  border: 2.5px solid var(--menu-ink);
+  border-radius: 5px;
+}
+
+.bulk-btn {
+  border-radius: 3px 8px 3px 3px;
+}
+
+/* --- Modais: caixa de diálogo grande ---------------------------------------- */
+.modal-backdrop {
+  backdrop-filter: none;
+}
+
+.modal-box {
+  background: var(--surface-panel);
+  border: 3px solid var(--menu-ink);
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 2px var(--surface-panel),
+    inset 0 0 0 4px rgba(32, 36, 43, 0.28),
+    6px 6px 0 rgba(0, 0, 0, 0.5);
+  color: var(--text-primary);
+}
+
+[data-theme='rotom-dark'] .modal-box,
+[data-theme='oled-night'] .modal-box {
+  border-color: #0c0e12;
+}
+
+.za-dex-tile {
+  border: 2.5px solid var(--border-strong);
+  border-radius: 5px 11px 5px 5px;
+}
+
+.za-dex-tile.selected {
+  border-color: var(--menu-ink);
+  box-shadow: 0 0 0 3px var(--menu-yellow), 3px 3px 0 rgba(32, 36, 43, 0.55);
+  position: relative;
+}
+
+.za-dex-tile.selected::before {
+  content: '▶';
+  position: absolute;
+  left: 3px;
+  top: 2px;
+  z-index: 3;
+  font-size: 10px;
+  color: var(--menu-red);
+}
+
+/* --- Navegação mobile -------------------------------------------------------- */
+.mobile-bottom-nav {
+  background: var(--surface-panel) !important;
+  border-top: 3px solid var(--menu-ink) !important;
+  box-shadow: 0 -3px 0 rgba(32, 36, 43, 0.35);
+}
+
+.mobile-bottom-nav button {
+  border-radius: 4px 10px 4px 4px;
+  font-weight: 800;
+}
+
+@media (max-width: 760px) {
+  .nb-card,
+  .panel-card {
+    box-shadow:
+      inset 0 0 0 2px var(--surface-panel),
+      inset 0 0 0 4px rgba(32, 36, 43, 0.28),
+      3px 3px 0 rgba(32, 36, 43, 0.7);
+  }
+
+  .ds-cmd-text strong {
+    font-size: 12px;
+  }
+}
+
+/* --- Correções de contraste de superfícies hardcoded antigas --------------- */
+.panel-title {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.welcome-intro-text,
+.welcome-guide-card p {
+  color: var(--text-secondary);
+}
+
+.welcome-guide-card {
+  background: var(--surface-card);
+  border: 2.5px solid var(--menu-ink);
+  border-radius: 5px 11px 5px 5px;
+  box-shadow: 2px 2px 0 rgba(32, 36, 43, 0.45);
+}
+
+.welcome-card-head {
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  text-transform: uppercase;
+}
+
+.welcome-guide-card code {
+  background: var(--menu-yellow);
+  color: #20242b;
+  border: 1.5px solid var(--menu-ink);
+  font-weight: 800;
+}
+
+.welcome-hero-banner {
+  background: linear-gradient(90deg, rgba(255, 203, 5, 0.35), rgba(36, 86, 166, 0.16));
+  border: 2.5px solid var(--menu-ink);
+  border-radius: 5px 11px 5px 5px;
+}
+
+.welcome-tip {
+  color: var(--text-muted);
+}
+
+.poke-lock-card {
+  background: var(--surface-inset) !important;
+  border: 2.5px solid var(--menu-ink) !important;
+  border-radius: 5px 12px 5px 5px !important;
+  box-shadow: 3px 3px 0 rgba(32, 36, 43, 0.45);
+  color: var(--text-primary);
+}
+
+.poke-lock-info strong,
+.poke-lock-desc {
+  color: var(--text-primary) !important;
+}
+
+.poke-lock-desc {
+  color: var(--text-secondary) !important;
+}
+
+.za-party-card.empty small,
+.za-party-card.locked small {
+  color: var(--accent-info);
+  font-weight: 800;
+}
+
+[data-theme='light'] .shop-item-stat,
+[data-theme='light'] .level-tag {
+  color: #8a6100;
+}
+
+.tour-card {
+  background: var(--surface-panel);
+  color: var(--text-primary);
+}
+
+.tour-title {
+  color: var(--text-primary);
+}
+
+.tour-text {
+  color: var(--text-secondary);
+}
+
+.tour-badge {
+  color: #8a6100;
+}
+
+[data-theme='rotom-dark'] .tour-badge,
+[data-theme='oled-night'] .tour-badge {
+  color: var(--menu-yellow);
+}
+
+.poke-req-pill {
+  background: var(--surface-card) !important;
+  border: 2px solid var(--menu-ink) !important;
+  color: var(--text-primary) !important;
+  border-radius: 3px !important;
+}
+
+.ds-cmd-text strong {
+  font-size: 12px;
+  letter-spacing: 0;
+  line-height: 1.15;
+}

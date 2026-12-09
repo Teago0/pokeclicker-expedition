@@ -269,3 +269,66 @@ describe('Gen 1-3 Expansion & Mega Evolution', () => {
     expect(resolvePartnerEvolution(252, 16)).toEqual({ evolved: true, fromId: 252, toId: 253 });
   });
 });
+
+describe('Regressões 2026-12-09 (save, held items, balanceamento)', () => {
+  it('preserva squad de Johto/Hoenn (ids 152-386) ao sanitizar o save', () => {
+    const base = createInitialState();
+    base.squad = [4, 152, 252, 386, 999, 4];
+    base.activePartnerId = 252;
+    const clean = sanitizeState(base);
+    expect(clean.squad).toEqual([4, 152, 252, 386]);
+    expect(clean.activePartnerId).toBe(252);
+  });
+
+  it('remove duplicatas que inflavam multiplicadores (badges/upgrades/conquistas)', () => {
+    const base = createInitialState();
+    base.badges = ['pewter-gym', 'pewter-gym', 'cerulean-gym'];
+    base.purchasedUpgrades = ['fire-stone-upg', 'fire-stone-upg'];
+    base.achievements = ['clicks-100', 'clicks-100'];
+    base.squadLevels = { 4: Number.NaN, 25: -3, 152: 40 };
+    const clean = sanitizeState(base);
+    expect(clean.badges).toEqual(['pewter-gym', 'cerulean-gym']);
+    expect(clean.purchasedUpgrades).toEqual(['fire-stone-upg']);
+    expect(clean.achievements).toEqual(['clicks-100']);
+    expect(clean.squadLevels).toEqual({ 152: 40 });
+    // badgeMultiplier usa badges.length: sem duplicatas, 2 insígnias = 1.28^2
+    expect(computeCombatStats(clean).badgeMultiplier).toBeCloseTo(1.28 ** 2, 6);
+  });
+
+  it('held item único é movido entre Pokémon, nunca duplicado', async () => {
+    const { equipHeldItem } = await import('../src/utils/gameMath');
+    const base = createInitialState();
+    base.ownedHeldItems = { 'amulet-coin': 1 };
+    const a = equipHeldItem(base, 4, 'amulet-coin');
+    const b = equipHeldItem(a, 25, 'amulet-coin');
+    expect(b.equippedHeldItems[4]).toBeNull();
+    expect(b.equippedHeldItems[25]).toBe('amulet-coin');
+    // Sem cópia possuída, nada muda
+    const c = equipHeldItem(base, 4, 'choice-band');
+    expect(c).toBe(base);
+  });
+
+  it('curva de balanceamento suaviza o início e sustenta o late game', async () => {
+    const { getRouteBalanceScale } = await import('../src/data/kantoCampaign');
+    // Paredões antigos (Ponte Nugget/Cerulean/Vermilion) com HP reduzido
+    expect(getRouteBalanceScale(5).hp).toBeLessThan(0.5);
+    expect(getRouteBalanceScale(6).hp).toBeLessThan(0.5);
+    expect(getRouteBalanceScale(8).hp).toBeLessThan(0.5);
+    // Late game: HP cresce muito mais rápido que recompensas
+    const late = getRouteBalanceScale(60);
+    expect(late.hp).toBeGreaterThan(1000);
+    expect(late.money).toBeLessThan(late.hp / 10);
+    expect(late.xp).toBeLessThan(late.money);
+    // Rota final não pede mais 999 abates
+    const final = KANTO_ROUTES[KANTO_ROUTES.length - 1];
+    expect(final.requiredKillsToUnlockNext).toBeLessThanOrEqual(40);
+    // Nenhum spawn com HP/recompensa inválidos após a escala
+    for (const route of KANTO_ROUTES) {
+      for (const spawn of route.spawns) {
+        expect(spawn.hp).toBeGreaterThan(0);
+        expect(Number.isFinite(spawn.hp)).toBe(true);
+        expect(spawn.rewardMoney).toBeGreaterThan(0);
+      }
+    }
+  });
+});

@@ -231,7 +231,7 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = React.memo(({
               <div className="nb-card-sm info-tip-card">
                 <strong>Dica de Progresso:</strong>
                 <p>
-                  Cada aliado da aba <strong>Equipe</strong> dobra sua produção (2x) nos
+                  Cada aliado da aba <strong>Equipe</strong> aumenta sua produção (1,6x) nos
                   marcos de nível <strong>10, 25, 50, 100 e 150</strong>!
                 </p>
               </div>
