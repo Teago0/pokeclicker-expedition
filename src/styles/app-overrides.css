@@ -117,7 +117,10 @@ body,
    2. TOP HEADER BAR (Unified Console HUD)
    ========================================================= */
 .app-header {
-  padding: 8px 12px 0;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto 10px;
+  padding: 6px 16px 0;
 }
 
 .poke-topbar {
@@ -412,8 +415,8 @@ body,
 .za-party-grid-3x2 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 
 /* STRICT UNIFORM SLOT GEOMETRY FOR ALL 6 SLOTS */
@@ -422,9 +425,9 @@ body,
 .za-party-card.empty,
 .za-party-card.locked {
   position: relative;
-  height: 100px;
-  min-height: 100px;
-  max-height: 100px;
+  height: 92px;
+  min-height: 92px;
+  max-height: 92px;
   width: 100%;
   padding: 5px 4px;
   border-radius: 12px;
