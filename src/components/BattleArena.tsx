@@ -625,7 +625,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                       shiny={partnerShiny}
                       back={true}
                       animated={true}
-                      size={megaActive ? 156 : 146}
+                      size={megaActive ? 204 : 146}
                       className={`partner-arena-sprite ${megaActive ? 'mega-sprite-glow' : ''}`}
                     />
                   </div>

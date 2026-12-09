@@ -2056,3 +2056,9 @@ body,
     opacity: 0;
   }
 }
+
+.mega-evolved-aura .partner-arena-sprite.mega-sprite-glow {
+  width: 204px !important;
+  height: 204px !important;
+  margin-bottom: -14px;
+}

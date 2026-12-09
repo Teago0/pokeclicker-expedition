@@ -2375,6 +2375,8 @@ export function App() {
             state={state}
             combat={combat}
             paralyzedSlotIndex={paralyzedSlotIndex}
+            activeMegaPokemonId={isMegaActive ? previewMegaStone?.megaPokemonId : undefined}
+            activeMegaName={isMegaActive ? previewMegaStone?.megaName : undefined}
             onOpenPokedex={() => setShowPokedex(true)}
             onOpenSummary={(pid) => setSummaryPokemonId(pid)}
             onPetPartner={handlePetPartner}

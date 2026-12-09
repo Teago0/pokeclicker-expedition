@@ -52,6 +52,8 @@ interface TeamColumnProps {
   state: GameState;
   combat: ComputedCombatStats;
   paralyzedSlotIndex?: number | null;
+  activeMegaPokemonId?: number;
+  activeMegaName?: string;
   onOpenPokedex: () => void;
   onOpenSummary: (pokemonId: number) => void;
   onPetPartner?: () => void;
@@ -76,6 +78,8 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
   state,
   combat,
   paralyzedSlotIndex = null,
+  activeMegaPokemonId,
+  activeMegaName,
   onOpenPokedex,
   onOpenSummary,
   onPetPartner,
@@ -185,8 +189,8 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
           >
             <div className="partner-pokeball-bg" aria-hidden="true" />
             <PokemonSprite
-              pokemonId={partnerInfo.id}
-              name={partnerInfo.name}
+              pokemonId={activeMegaPokemonId || partnerInfo.id}
+              name={activeMegaName || partnerInfo.name}
               shiny={partnerShiny}
               animated={true}
               size={74}
@@ -198,7 +202,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
 
           <div className="partner-details">
             <div className="partner-name-row">
-              <strong className="font-display partner-name">{partnerInfo.name}</strong>
+              <strong className="font-display partner-name">{activeMegaName || partnerInfo.name}</strong>
               {partnerInfo.types.map((t) => (
                 <span
                   key={t}
