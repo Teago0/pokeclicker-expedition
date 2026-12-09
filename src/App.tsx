@@ -2046,6 +2046,7 @@ export function App() {
         clickDamage={combat.clickDamage}
         totalDps={combat.totalDps}
         badgesCount={state.badges.filter((b) => !b.includes('champion')).length}
+        questPoints={state.questPoints}
         pokedexCount={uniqueDexCount}
         masterPoints={state.masterPoints}
         towerUnlocked={state.badges.includes('cerulean-gym')}

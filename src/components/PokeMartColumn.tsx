@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Backpack, Disc, Lock, Sparkles, Swords, Users } from 'lucide-react';
+import { Disc, Lock, Sparkles, Swords, Users } from 'lucide-react';
 import { getPokemonById, getStarterEvolutionId } from '../data/kantoPokedex';
 import {
   POKEBALL_TIERS,
@@ -48,6 +48,7 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = React.memo(({
   const [tab, setTab] = useState<ShopTab>('train');
   const [buyMode, setBuyMode] = useState<BuyAmountMode>(1);
   const [showPurchased, setShowPurchased] = useState(false);
+  void onOpenBag;
 
   const trainBulk = getBulkPartnerTrainPurchase(
     state.partnerTrainLevel,
@@ -69,35 +70,7 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = React.memo(({
             <PokeMartSignIcon size={22} />
             <h2 className="font-display panel-title">PokéMart &amp; Treino</h2>
           </div>
-          <button
-            type="button"
-            className="nb-btn btn-mini"
-            onClick={onOpenBag}
-            title="Abrir Mochila (Pedras & Crafting)"
-          >
-            <Backpack className="icon-xs" style={{ color: '#FACC15' }} />
-            <span>Mochila</span>
-          </button>
         </div>
-
-        {/* Contextual Bulk Buy Multiplier Bar (Treino & Equipe only) */}
-        {(tab === 'train' || tab === 'team') && (
-          <div className="bulk-buy-bar">
-            <span className="bulk-label font-mono">QTD:</span>
-            {([1, 10, 25, 'MAX'] as BuyAmountMode[]).map((m) => (
-              <button
-                key={String(m)}
-                type="button"
-                className={`nb-btn bulk-btn font-mono ${
-                  buyMode === m ? 'nb-btn-primary' : ''
-                }`}
-                onClick={() => setBuyMode(m)}
-              >
-                {m === 'MAX' ? 'MAX' : `${m}x`}
-              </button>
-            ))}
-          </div>
-        )}
 
         {/* Shop Tabs */}
         <div className="shop-tabs">
@@ -129,6 +102,29 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = React.memo(({
             <Sparkles className="icon-xs" />
             <span>Melhorias</span>
           </button>
+        </div>
+
+        {/* Contextual Bulk Buy Multiplier Bar (below tabs, zero layout shift) */}
+        <div
+          className={`bulk-buy-bar ${
+            tab === 'train' || tab === 'team' ? '' : 'bulk-buy-bar-hidden'
+          }`}
+          aria-hidden={!(tab === 'train' || tab === 'team')}
+        >
+          <span className="bulk-label font-mono">QTD:</span>
+          {([1, 10, 25, 'MAX'] as BuyAmountMode[]).map((m) => (
+            <button
+              key={String(m)}
+              type="button"
+              tabIndex={tab === 'train' || tab === 'team' ? 0 : -1}
+              className={`nb-btn bulk-btn font-mono ${
+                buyMode === m ? 'nb-btn-primary' : ''
+              }`}
+              onClick={() => setBuyMode(m)}
+            >
+              {m === 'MAX' ? 'MAX' : `${m}x`}
+            </button>
+          ))}
         </div>
 
         <div className="shop-list">
@@ -237,7 +233,7 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = React.memo(({
               })()}
 
               <div className="nb-card-sm info-tip-card">
-                <strong>Dica Cookie Clicker:</strong>
+                <strong>Dica de Progresso:</strong>
                 <p>
                   Cada aliado da aba <strong>Equipe</strong> dobra sua produção (2x) nos
                   marcos de nível <strong>10, 25, 50, 100 e 150</strong>!
@@ -284,7 +280,7 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = React.memo(({
                       </div>
                       <div className="shop-item-info">
                         <div className="shop-item-title-row">
-                          <strong>{unlocked ? helper.name : 'Aliado Bloqueado'}</strong>
+                          <strong>{unlocked ? helper.name : `${helper.name} (Bloqueado)`}</strong>
                           <span className="font-pixel level-tag">
                             Lv.{level} {curMult > 1 ? `(${curMult}x)` : ''}
                           </span>

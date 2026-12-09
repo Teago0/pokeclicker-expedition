@@ -102,7 +102,7 @@ export const LuckyWheelModal: React.FC<LuckyWheelModalProps> = ({
 
               {/* 6 SVG Prize Wedges (each 60deg, starting from top -90deg) */}
               {WHEEL_SLICES.map((slice, idx) => {
-                const shortLabels = ['🔥 3x', '💰 ₽', '📜 +20QP', '🥚 Ovo', '✨ Shiny', '💎 Mega₽'];
+                const shortLabels = ['3x Dano', 'Chuva ₽', '+20 QP', 'Ovo Raro', 'Shiny', 'Mega ₽'];
                 const startDeg = idx * 60 - 90;
                 const endDeg = startDeg + 60;
                 const midDeg = startDeg + 30;
@@ -114,7 +114,9 @@ export const LuckyWheelModal: React.FC<LuckyWheelModalProps> = ({
                 const labelRadius = 68;
                 const lx = 120 + labelRadius * Math.cos((midDeg * Math.PI) / 180);
                 const ly = 120 + labelRadius * Math.sin((midDeg * Math.PI) / 180);
-                const textRotate = midDeg + 90;
+                const normDeg = ((midDeg % 360) + 360) % 360;
+                const isBottomHalf = normDeg > 0 && normDeg < 180;
+                const textRotate = isBottomHalf ? midDeg - 90 : midDeg + 90;
 
                 return (
                   <g key={slice.id}>

@@ -1,32 +1,24 @@
-# React + TypeScript + Vite
+# PokéClicker: Kanto Expedition
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Jogo incremental (clicker/idle) ambientado em Kanto, desenvolvido com **React 19 + TypeScript + Vite**, estética inspirada nos menus de Pokémon Switch / Legends: Z-A / Nintendo DS, e sistema completo de Pokédex (1–151), Time de Elite, Berries, Ovos, Expedições, Mochila & Forja, Torre de Batalha e Árvore de Talentos (Rebirth).
 
-Currently, two official plugins are available:
+## Scripts Principais
+- `npm run dev` — Servidor de desenvolvimento Vite (`http://localhost:5173/pokeclicker-kanto/`)
+- `npm run build` — Verificação TypeScript (`tsc -b`) + build de produção com lazy chunks
+- `npm run lint` — Análise estática com `oxlint`
+- `npm test` — Suíte de testes unitários e regressão com `vitest`
+- `npm run sim -- after` — Simulador determinístico de balanceamento (`scripts/simulate-balance.ts`)
+- `node scripts/fetch-sprites.mjs` — Sincroniza os sprites estáticos de Pokémon (1–151) e itens para `public/sprites/`
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Arquitetura & Pastas
+- `src/styles/` — Design System modular em `@layer` (`layers.css`, `tokens.css`, `themes.css`, `components.css`, `app-overrides.css`) com 3 temas (`rotom-dark`, `oled-night`, `light`)
+- `src/components/ui/` — Componentes base (`Button`, `Card`, `Modal`, `Tag`, `ProgressBar`, `ScrollArea`, `LockedState`)
+- `src/utils/gameMath.ts` — Matemática pura de combate, compras em massa `O(1)`, evolução, Rebirth, sanitização e persistência (`pokeclicker_kanto_save_v5` + backup automático)
+- `src/hooks/useNow.ts` — Relógio compartilhado de 1s via `useSyncExternalStore`
+- `docs/` — Auditoria de UI (`docs/ui-audit/`), baseline de performance (`docs/perf/BASELINE.md`), especificação de Rebirth (`docs/REBIRTH.md`) e curvas de balanceamento (`docs/balance/`, `docs/BALANCE_CHANGELOG.md`)
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Atalhos de Teclado
+- `Espaço` / `Enter`: Atacar
+- `1` / `2` / `3`: Skills (X-Attack / Ultra Tática / Pay Day)
+- `←` / `→`: Navegar entre rotas desbloqueadas
+- `P`: Abrir Pokédex | `M`: Abrir Mapa de Kanto

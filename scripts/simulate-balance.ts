@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { KANTO_ROUTES } from '../src/data/kantoCampaign';
+import { getXpForNextLevel } from '../src/data/kantoPokedex';
 import { TEAM_HELPERS, SPECIAL_UPGRADES } from '../src/data/shopAndSkills';
 import {
   createInitialState,
@@ -33,6 +34,16 @@ interface RouteSimResult {
   moneyAtClear: number;
   partnerLevel: number;
   autoAttackUnlocked: boolean;
+}
+
+function addPartnerXp(level: number, xp: number, gain: number): { level: number; xp: number } {
+  let l = level;
+  let x = xp + gain;
+  while (x >= getXpForNextLevel(l)) {
+    x -= getXpForNextLevel(l);
+    l += 1;
+  }
+  return { level: l, xp: x };
 }
 
 function simulateRun(clicksPerSec: number): {
@@ -83,9 +94,10 @@ function simulateRun(clicksPerSec: number): {
         state = {
           ...state,
           money: state.money + gymReward,
-          starterXp: state.starterXp + gymXp,
-          defeatedGyms: [...state.defeatedGyms, route.id],
-          highestRouteOrder: Math.max(state.highestRouteOrder, route.order + 1),
+          starterLevel: addPartnerXp(state.starterLevel, state.starterXp, gymXp).level,
+          starterXp: addPartnerXp(state.starterLevel, state.starterXp, gymXp).xp,
+          badges: route.badgeName ? [...state.badges, route.id] : state.badges,
+          unlockedRouteIndex: Math.max(state.unlockedRouteIndex, currentRouteIdx + 1),
         };
         results.push({
           order: route.order,
@@ -124,9 +136,18 @@ function simulateRun(clicksPerSec: number): {
           prevRoute.spawns.reduce((s, e) => s + e.rewardMoney, 0) /
           prevRoute.spawns.length;
         const killsPerSec = prevEffDps / Math.max(1, prevAvgHp);
+        const prevXp = addPartnerXp(
+          state.starterLevel,
+          state.starterXp,
+          (prevRoute.spawns.reduce((s, e) => s + e.rewardXp, 0) / prevRoute.spawns.length) *
+            killsPerSec *
+            dt
+        );
         state = {
           ...state,
           money: state.money + prevAvgReward * killsPerSec * dt,
+          starterLevel: prevXp.level,
+          starterXp: prevXp.xp,
         };
         gymAttemptTimer += dt;
         if (gymAttemptTimer > 3600) {
@@ -159,10 +180,23 @@ function simulateRun(clicksPerSec: number): {
       // Normal route: deal damage for 1s
       const killsThisSec = Math.min(20, effectiveDps / Math.max(1, avgHp));
       routeKills += killsThisSec;
+      const xpRes = addPartnerXp(
+        state.starterLevel,
+        state.starterXp,
+        avgXp * killsThisSec * dt
+      );
+      const nextSquad = [...state.squad];
+      for (const s of route.spawns) {
+        if (nextSquad.length < getMaxSquadSlots(state) && !nextSquad.includes(s.pokemonId)) {
+          nextSquad.push(s.pokemonId);
+        }
+      }
       state = {
         ...state,
         money: state.money + avgReward * killsThisSec * dt,
-        starterXp: state.starterXp + avgXp * killsThisSec * dt,
+        starterLevel: xpRes.level,
+        starterXp: xpRes.xp,
+        squad: nextSquad,
       };
 
       if (routeKills >= route.requiredKillsToUnlockNext) {
@@ -193,7 +227,7 @@ function simulateRun(clicksPerSec: number): {
         routeStartTime = timeSec;
         state = {
           ...state,
-          highestRouteOrder: Math.max(state.highestRouteOrder, route.order + 1),
+          unlockedRouteIndex: Math.max(state.unlockedRouteIndex, currentRouteIdx + 1),
         };
       }
     }
@@ -256,7 +290,7 @@ function simulateRun(clicksPerSec: number): {
       }
 
       for (const helper of TEAM_HELPERS) {
-        if (state.highestRouteOrder >= helper.unlockRouteOrder) {
+        if (state.unlockedRouteIndex + 1 >= helper.unlockRouteOrder) {
           const lvl = state.helpers[helper.id] || 0;
           const hCost = getHelperCost(helper, lvl, combat.shopDiscount);
           if (state.money >= hCost && hCost <= state.money * 0.5) {
@@ -274,7 +308,7 @@ function simulateRun(clicksPerSec: number): {
       for (const upg of SPECIAL_UPGRADES) {
         if (
           !state.purchasedUpgrades.includes(upg.id) &&
-          (!upg.minRouteOrder || state.highestRouteOrder >= upg.minRouteOrder) &&
+          (!upg.minRouteOrder || state.unlockedRouteIndex + 1 >= upg.minRouteOrder) &&
           state.money >= upg.cost
         ) {
           state = {

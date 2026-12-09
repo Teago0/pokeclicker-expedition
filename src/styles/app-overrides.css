@@ -1,0 +1,119 @@
+@media (min-width: 1100px) {
+  .main-grid {
+    max-width: 1680px;
+    width: 100%;
+    grid-template-columns: minmax(300px, 22vw) minmax(0, 1fr) minmax(320px, 24vw);
+  }
+}
+
+  /* Prevent horizontal overflow across all viewports */
+  html,
+  body,
+  #root,
+  .app-shell {
+    max-width: 100vw;
+    overflow-x: hidden;
+    font-family: var(--font-sans);
+  }
+
+  /* Fix 1: Melhorias white box leak -> theme-aware inset */
+  .upgrade-icon-box {
+    background: var(--surface-inset);
+    border: 1.5px solid var(--border-strong);
+    color: var(--text-primary);
+  }
+
+  /* Fix 2: Equipe silhouettes visible on dark navy */
+  .dex-silhouette img {
+    filter: brightness(0) invert(1) opacity(0.28);
+  }
+  [data-theme='light'] .dex-silhouette img {
+    filter: brightness(0) opacity(0.35);
+  }
+
+  /* Fix 3: Left 5-tab active clarity & no text truncation */
+  .switch-seg-tabs.left-tabs-5 .switch-seg-btn {
+    font-size: var(--text-xs);
+    min-height: 36px;
+    padding: 6px 4px;
+    transition: background var(--dur-fast), color var(--dur-fast);
+  }
+  .switch-seg-tabs.left-tabs-5 .switch-seg-btn.active {
+    background: var(--accent-select);
+    color: var(--accent-select-ink);
+    box-shadow: inset 0 -3px 0 var(--accent-select-bar);
+  }
+  .switch-seg-tabs.left-tabs-5 .switch-seg-btn:not(.active):focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: -2px;
+  }
+
+  /* Fix 4: Kanto Minimap hero aspect ratio without black sidebars */
+  .kanto-minimap-wrap {
+    background: #7fb1f5;
+    border: 2px solid var(--border-strong);
+  }
+  .kanto-minimap-svg {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 380 / 136;
+  }
+
+  /* Fix 5: QTD bar zero layout shift */
+  .bulk-buy-bar-hidden {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Fix 6: Skill keycap badge */
+  .ds-cmd-btn {
+    position: relative;
+  }
+  .skill-keycap {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #fff;
+    font-size: 11px;
+    line-height: 14px;
+    text-align: center;
+    font-weight: 700;
+  }
+
+  /* Fix 7: Minimum 12px informative font floor */
+  .dex-name,
+  .owned-tag,
+  .level-tag,
+  .shop-tab,
+  .bulk-label,
+  .bulk-btn,
+  .switch-footer-bar,
+  .reward-preview,
+  .fever-lbl,
+  .dps-rhythm-label {
+    font-size: var(--text-xs);
+  }
+
+  /* Fix 8: Mobile 390x844 / 360x640 cleanup */
+  @media (max-width: 700px) {
+    .switch-footer-bar {
+      display: none;
+    }
+    .col-slot.mobile-active,
+    .panel-column,
+    .battle-stage-card {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+  .mobile-bottom-nav {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}

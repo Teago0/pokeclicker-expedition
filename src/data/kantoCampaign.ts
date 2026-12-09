@@ -14,6 +14,20 @@ const S = (
   levelLabel,
 });
 
+const G = (
+  pokemonId: number,
+  hp: number,
+  rewardMoney: number,
+  rewardXp: number,
+  levelLabel?: number
+): RouteSpawnEntry => ({
+  pokemonId,
+  hp,
+  rewardMoney,
+  rewardXp,
+  levelLabel,
+});
+
 export const KANTO_ROUTES: RouteData[] = [
   {
     id: 'route-1',
@@ -62,7 +76,7 @@ export const KANTO_ROUTES: RouteData[] = [
     badgeIcon: '🪨',
     requiredKillsToUnlockNext: 1,
     timerSeconds: 30,
-    spawns: [S(74, 3500, 320, 160, 12), S(95, 9000, 950, 380, 14)],
+    spawns: [G(74, 1800, 320, 160, 12), G(95, 4200, 950, 380, 14)],
   },
   {
     id: 'mt-moon',
@@ -92,14 +106,14 @@ export const KANTO_ROUTES: RouteData[] = [
     theme: 'grass',
     accentColor: '#EAB308',
     isGym: false,
-    requiredKillsToUnlockNext: 25,
+    requiredKillsToUnlockNext: 15,
     spawns: [
-      S(23, 7200, 460, 210),
-      S(27, 7600, 490, 225),
-      S(43, 8100, 520, 240),
-      S(69, 8200, 530, 245),
-      S(63, 10800, 740, 330),
-      S(52, 8800, 620, 270),
+      S(23, 5600, 460, 210),
+      S(27, 6000, 490, 225),
+      S(43, 6400, 520, 240),
+      S(69, 6500, 530, 245),
+      S(63, 8200, 740, 330),
+      S(52, 6800, 620, 270),
     ],
   },
   {
@@ -117,7 +131,7 @@ export const KANTO_ROUTES: RouteData[] = [
     badgeIcon: '💧',
     requiredKillsToUnlockNext: 1,
     timerSeconds: 30,
-    spawns: [S(120, 45000, 3800, 1100, 18), S(121, 120000, 10500, 2800, 21)],
+    spawns: [G(120, 34000, 3800, 1100, 18), G(121, 86000, 10500, 2800, 21)],
   },
   {
     id: 'vermilion-ss-anne',
@@ -128,7 +142,7 @@ export const KANTO_ROUTES: RouteData[] = [
     theme: 'water',
     accentColor: '#0EA5E9',
     isGym: false,
-    requiredKillsToUnlockNext: 25,
+    requiredKillsToUnlockNext: 18,
     spawns: [
       S(56, 52000, 3600, 1100),
       S(58, 62000, 4400, 1350),
@@ -157,9 +171,9 @@ export const KANTO_ROUTES: RouteData[] = [
     requiredKillsToUnlockNext: 1,
     timerSeconds: 30,
     spawns: [
-      S(100, 380000, 28000, 6500, 21),
-      S(25, 560000, 42000, 9800, 18),
-      S(26, 1100000, 95000, 21000, 24),
+      G(100, 300000, 28000, 6500, 21),
+      G(25, 450000, 42000, 9800, 18),
+      G(26, 850000, 95000, 21000, 24),
     ],
   },
   {

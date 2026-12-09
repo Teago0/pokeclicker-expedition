@@ -3,8 +3,11 @@ import {
   Award,
   Backpack,
   BookOpen,
+  Compass,
   Crown,
+  Disc3,
   HelpCircle,
+  Medal,
   MousePointerClick,
   Settings,
   Volume2,
@@ -19,6 +22,7 @@ interface HeaderBarProps {
   clickDamage: number;
   totalDps: number;
   badgesCount: number;
+  questPoints?: number;
   pokedexCount: number;
   masterPoints: number;
   towerUnlocked: boolean;
@@ -40,6 +44,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
   clickDamage,
   totalDps,
   badgesCount,
+  questPoints = 0,
   pokedexCount,
   masterPoints,
   towerUnlocked,
@@ -98,9 +103,19 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
 
           <div className="header-divider" aria-hidden="true" />
 
-          <div className="nb-card-sm header-stat-pill hide-sm" title="Insígnias de Kanto">
-            <span>🏅</span>
+          <button
+            type="button"
+            onClick={onOpenAchievements}
+            className="nb-btn header-action-btn hide-sm"
+            title="Insígnias de Kanto & Conquistas"
+          >
+            <Medal className="icon-xs" style={{ color: '#FACC15' }} />
             <span className="font-pixel stat-pill-text">{badgesCount}/8</span>
+          </button>
+
+          <div className="nb-card-sm header-stat-pill hide-md" title="Quest Points (QP)">
+            <Compass className="icon-xs" style={{ color: '#38BDF8' }} />
+            <span className="font-pixel stat-pill-text">{formatNumber(questPoints)} QP</span>
           </div>
 
           <button
@@ -130,7 +145,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
               className={`nb-btn header-action-btn ${freeSpinReady ? 'challenge-pulse' : ''}`}
               title="Poké-Roleta da Sorte"
             >
-              <span>🎡</span>
+              <Disc3 className="icon-xs" style={{ color: '#38BDF8' }} />
               <span className="hide-sm">Roleta</span>
             </button>
 

@@ -667,7 +667,8 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                   style={{ width: `${Math.min(100, (xAttackCd / 45) * 100)}%` }}
                 />
               )}
-              <ItemSprite itemSlug="x-attack" fallbackEmoji="⚔️" alt="X-Attack" size={20} />
+              <kbd className="skill-keycap font-mono">1</kbd>
+              <ItemSprite itemSlug="x-attack" alt="X-Attack" size={20} />
               <div className="ds-cmd-text">
                 <strong>X-ATTACK</strong>
                 <span>
@@ -694,6 +695,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                   style={{ width: `${Math.min(100, (tacticalBallCd / 60) * 100)}%` }}
                 />
               )}
+              <kbd className="skill-keycap font-mono">2</kbd>
               <PokeballIcon variant="ultra" size={19} />
               <div className="ds-cmd-text">
                 <strong>ULTRA TÁTICA</strong>
@@ -719,7 +721,8 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                   style={{ width: `${Math.min(100, (payDayCd / 75) * 100)}%` }}
                 />
               )}
-              <ItemSprite itemSlug="amulet-coin" fallbackEmoji="🪙" alt="Pay Day" size={20} />
+              <kbd className="skill-keycap font-mono">3</kbd>
+              <ItemSprite itemSlug="amulet-coin" alt="Pay Day" size={20} />
               <div className="ds-cmd-text">
                 <strong>PAY DAY</strong>
                 <span>
@@ -759,11 +762,12 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
             </button>
           </div>
 
-          {/* Poké-Fever Meter + DPS Rhythm */}
+          {/* Poké-Fever Meter + Drop Preview + Combo */}
           <div className="arena-meta-row">
             <div className="fever-meter-wrap" title="Carregue até 100% para ativar FEVER TIME (3x Dano + 2x ₽)!">
-              <span className="font-mono fever-lbl">
-                {feverOn ? `🔥 FEVER ${feverSecs}s` : `🔥 ${Math.min(100, Math.round(feverPct))}%`}
+              <span className="font-mono fever-lbl" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <Flame className="icon-xs" style={{ color: '#F97316' }} />
+                {feverOn ? `FEVER ${feverSecs}s` : `FEVER ${Math.min(100, Math.round(feverPct))}%`}
               </span>
               <div className="fever-track">
                 <div
@@ -774,7 +778,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
             </div>
 
             <span className="reward-preview font-mono">
-              ₽{formatNumber(
+              Drop: ₽{formatNumber(
                 Math.round(spawnEntry.rewardMoney * combat.moneyMultiplier * routeRewardFactor)
               )}{' '}
               • +{formatNumber(
@@ -782,15 +786,16 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
               )} XP
             </span>
 
-            <div className="dps-rhythm-wrap">
-              <span className="font-mono dps-rhythm-label">DPS</span>
+            <div className="dps-rhythm-wrap" title="Multiplicador de Combo por cliques rápidos">
+              <span className="font-mono dps-rhythm-label">
+                COMBO x{comboMult.toFixed(1)}
+              </span>
               <div className="dps-rhythm-bar">
                 <div
                   key={dpsPulseTick}
                   className="dps-rhythm-fill"
                   style={{
-                    animation:
-                      combat.totalDps > 0 ? 'dps-tick 1s linear infinite' : 'none',
+                    width: `${Math.min(100, ((comboMult - 1) / 3) * 100)}%`,
                   }}
                 />
               </div>
