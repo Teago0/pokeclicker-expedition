@@ -60,7 +60,20 @@ export const PokemonSprite: React.FC<PokemonSpriteProps> = ({
 
   let src = localStatic;
 
-  if (pokemonId >= 10000 && !shiny && !back && fallbackLevel === 0) {
+  const baseShowdown =
+    'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown';
+
+  if (pokemonId >= 10000 && animated && fallbackLevel === 0) {
+    if (back) {
+      src = shiny
+        ? `${baseShowdown}/back/shiny/${pokemonId}.gif`
+        : `${baseShowdown}/back/${pokemonId}.gif`;
+    } else {
+      src = shiny
+        ? `${baseShowdown}/shiny/${pokemonId}.gif`
+        : `${baseShowdown}/${pokemonId}.gif`;
+    }
+  } else if (pokemonId >= 10000 && fallbackLevel >= 1) {
     src = localStatic;
   } else if (animated && fallbackLevel === 0 && pokemonId <= 649) {
     if (back) {
