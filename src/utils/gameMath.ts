@@ -1146,6 +1146,16 @@ export function formatNumber(
     return `${mantissa.toFixed(2).replace('.', ',')}e${exp}`;
   }
 
+  if (n >= 1e36) {
+    const exp = Math.floor(Math.log10(n));
+    const mantissa = n / Math.pow(10, exp);
+    return `${mantissa.toFixed(2).replace('.', ',')}e${exp}`;
+  }
+  if (n >= 1e33) return `${formatCompactDecimal(n / 1e33)}Dc`;
+  if (n >= 1e30) return `${formatCompactDecimal(n / 1e30)}No`;
+  if (n >= 1e27) return `${formatCompactDecimal(n / 1e27)}Oc`;
+  if (n >= 1e24) return `${formatCompactDecimal(n / 1e24)}Sp`;
+  if (n >= 1e21) return `${formatCompactDecimal(n / 1e21)}Sx`;
   if (n >= 1e18) return `${formatCompactDecimal(n / 1e18)}Qi`;
   if (n >= 1e15) return `${formatCompactDecimal(n / 1e15)}Qa`;
   if (n >= 1e12) return `${formatCompactDecimal(n / 1e12)}T`;

@@ -100,6 +100,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
   const [showDpsBreakdown, setShowDpsBreakdown] = useState(false);
   const [pickingItemFor, setPickingItemFor] = useState<number | null>(null);
   const [selectedSeed, setSelectedSeed] = useState<BerryId>('oran');
+  const [badgeRegion, setBadgeRegion] = useState<'kanto' | 'johto' | 'hoenn'>('kanto');
 
   const partnerId =
     state.activePartnerId ||
@@ -118,6 +119,8 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
     .filter((id) => state.capturedSpecies[id] > 0);
 
   const gymRoutes = KANTO_ROUTES.filter((r) => r.isGym && !r.isEliteFour);
+  const earnedGymCount = gymRoutes.filter((g) => state.badges.includes(g.id)).length;
+  const visibleGymRoutes = gymRoutes.filter((g) => (g.region || 'kanto') === badgeRegion);
   const readyEggsCount = state.incubatingEggs.filter(
     (e) => e.progress >= e.requiredKills
   ).length;
@@ -252,12 +255,27 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
         </div>
 
         <div className="badges-bar badge-case-box">
-          <span className="badges-label">
-            <ShieldCheck className="icon-xs" /> Caixa de Insígnias (
-            {state.badges.filter((b) => !b.includes('champion')).length}/8)
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 4 }}>
+            <span className="badges-label" style={{ marginBottom: 0 }}>
+              <ShieldCheck className="icon-xs" /> Insígnias ({earnedGymCount}/{gymRoutes.length})
+            </span>
+            <div style={{ display: 'flex', gap: 3 }}>
+              {(['kanto', 'johto', 'hoenn'] as const).map((reg) => (
+                <button
+                  key={reg}
+                  type="button"
+                  onClick={() => setBadgeRegion(reg)}
+                  className={`nb-btn btn-mini ${badgeRegion === reg ? 'nb-btn-primary' : ''}`}
+                  style={{ padding: '1px 6px', fontSize: '0.62rem', height: 18 }}
+                  title={`Ver Insígnias de ${reg.toUpperCase()}`}
+                >
+                  {reg === 'kanto' ? 'K' : reg === 'johto' ? 'J' : 'H'}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="badges-grid-8 badge-case-slots">
-            {gymRoutes.map((gym) => {
+            {visibleGymRoutes.map((gym) => {
               const earned = state.badges.includes(gym.id);
               return (
                 <div
@@ -459,14 +477,14 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
                         name={info.name}
                         shiny={shiny}
                         animated={true}
-                        size={44}
+                        size={32}
                       />
                     </div>
 
                     <div className="za-card-footer">
                       <span className="za-card-name font-display">{info.name}</span>
                       <span className="za-card-dps-line font-mono">
-                        {isParalyzed ? '⚡ PRZ' : `⚡ ${formatNumber(pwr)} DPS`}
+                        {isParalyzed ? '⚡ PRZ' : `⚡ ${formatNumber(pwr)}/s`}
                       </span>
                       <span className="za-card-inspect-hint">Inspecionar</span>
                     </div>

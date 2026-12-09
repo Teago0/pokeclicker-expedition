@@ -1804,3 +1804,77 @@ body,
     opacity: 0;
   }
 }
+
+
+/* =========================================================
+   RESPONSIVE HUD, HEADER & UNIFORM PARTY CARDS (1280px–1366px+)
+   ========================================================= */
+.za-party-card,
+.za-party-card.filled,
+.za-party-card.empty,
+.za-party-card.locked {
+  height: 106px !important;
+  min-height: 106px !important;
+  max-height: 106px !important;
+  padding: 5px 5px !important;
+}
+
+.za-card-sprite {
+  height: 32px !important;
+  flex-shrink: 0;
+}
+
+.za-card-sprite img {
+  max-width: 32px !important;
+  max-height: 32px !important;
+}
+
+.za-card-dps-line {
+  font-size: 10.5px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.za-card-xp-label {
+  font-size: 9.5px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1460px) {
+  .poke-topbar {
+    padding: 5px 10px !important;
+    gap: 8px !important;
+  }
+  .poke-resource-strip {
+    gap: 8px !important;
+    padding: 4px 10px !important;
+  }
+  .poke-res-val {
+    font-size: 12px !important;
+  }
+  .poke-menu-dock {
+    gap: 5px !important;
+  }
+  .poke-nav-btn {
+    padding: 0 8px !important;
+    font-size: 12px !important;
+    gap: 4px !important;
+  }
+}
+
+@media (max-width: 1260px) {
+  .poke-topbar {
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    row-gap: 6px !important;
+  }
+  .poke-resource-strip {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+}
