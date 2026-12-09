@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import type { GameState } from '../types/game';
 import { formatNumber } from '../utils/gameMath';
+import { useNow } from '../hooks/useNow';
 
 export interface WheelReward {
   id: string;
@@ -36,7 +37,7 @@ export const LuckyWheelModal: React.FC<LuckyWheelModalProps> = ({
   const [rotation, setRotation] = useState(0);
   const [resultText, setResultText] = useState<string | null>(null);
 
-  const now = Date.now();
+  const now = useNow();
   const isFreeReady = now >= freeSpinReadyAt;
   const cdSecs = Math.max(0, Math.ceil((freeSpinReadyAt - now) / 1000));
 

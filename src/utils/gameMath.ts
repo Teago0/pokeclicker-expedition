@@ -194,6 +194,57 @@ export function getHelperCost(
 
 export type BuyAmountMode = 1 | 10 | 25 | 'MAX';
 
+function geometricBulk(
+  baseAtZero: number,
+  rate: number,
+  currentLevelOffset: number,
+  money: number,
+  mode: BuyAmountMode,
+  discount: number,
+  maxCap = 250
+): { count: number; totalCost: number } {
+  const firstExact = baseAtZero * Math.pow(rate, Math.max(0, currentLevelOffset)) * (1 - discount);
+  const firstCost = Math.max(1, Math.floor(firstExact));
+
+  if (mode === 'MAX') {
+    if (money < firstCost) {
+      return { count: 1, totalCost: firstCost };
+    }
+    const rawCount = Math.floor(
+      Math.log(1 + (money * (rate - 1)) / Math.max(1, firstExact)) / Math.log(rate)
+    );
+    let count = Math.min(maxCap, Math.max(1, rawCount));
+    let totalCost = Math.max(
+      count,
+      Math.floor((firstExact * (Math.pow(rate, count) - 1)) / (rate - 1))
+    );
+    while (totalCost > money && count > 1) {
+      count -= 1;
+      totalCost = Math.max(
+        count,
+        Math.floor((firstExact * (Math.pow(rate, count) - 1)) / (rate - 1))
+      );
+    }
+    return { count, totalCost };
+  }
+
+  const count = mode;
+  const totalCost = Math.max(
+    count,
+    Math.floor((firstExact * (Math.pow(rate, count) - 1)) / (rate - 1))
+  );
+  return { count, totalCost };
+}
+
+export function getBulkPartnerTrainPurchase(
+  trainLevel: number,
+  money: number,
+  mode: BuyAmountMode,
+  discount = 0
+): { count: number; totalCost: number } {
+  return geometricBulk(25, 1.32, Math.max(0, trainLevel - 1), money, mode, discount, 200);
+}
+
 export function getBulkHelperPurchase(
   helper: TeamHelper,
   currentLevel: number,
@@ -201,42 +252,24 @@ export function getBulkHelperPurchase(
   mode: BuyAmountMode,
   discount = 0
 ): { count: number; totalCost: number; baseDpsGain: number } {
-  const rate = 1.15;
-  if (mode === 'MAX') {
-    let count = 0;
-    let totalCost = 0;
-    let lvl = currentLevel;
-    while (count < 250) {
-      const nextCost = getHelperCost(helper, lvl, discount);
-      if (totalCost + nextCost > money) break;
-      totalCost += nextCost;
-      lvl += 1;
-      count += 1;
-    }
-    if (count === 0) {
-      return {
-        count: 1,
-        totalCost: getHelperCost(helper, currentLevel, discount),
-        baseDpsGain: helper.baseDps * getHelperMilestoneMultiplier(currentLevel + 1),
-      };
-    }
-    const oldDps = helper.baseDps * currentLevel * getHelperMilestoneMultiplier(currentLevel);
-    const newDps = helper.baseDps * (currentLevel + count) * getHelperMilestoneMultiplier(currentLevel + count);
-    return { count, totalCost, baseDpsGain: Math.max(helper.baseDps, newDps - oldDps) };
-  }
-
-  let totalCost = 0;
-  for (let i = 0; i < mode; i++) {
-    totalCost += getHelperCost(helper, currentLevel + i, discount);
-  }
-  // Exact geometric fallback check
+  const { count, totalCost } = geometricBulk(
+    helper.baseCost,
+    1.15,
+    currentLevel,
+    money,
+    mode,
+    discount,
+    250
+  );
   const oldDps = helper.baseDps * currentLevel * getHelperMilestoneMultiplier(currentLevel);
-  const newDps = helper.baseDps * (currentLevel + mode) * getHelperMilestoneMultiplier(currentLevel + mode);
-  void rate;
+  const newDps =
+    helper.baseDps *
+    (currentLevel + count) *
+    getHelperMilestoneMultiplier(currentLevel + count);
   return {
-    count: mode,
+    count,
     totalCost,
-    baseDpsGain: Math.max(helper.baseDps * mode, newDps - oldDps),
+    baseDpsGain: Math.max(helper.baseDps * count, newDps - oldDps),
   };
 }
 

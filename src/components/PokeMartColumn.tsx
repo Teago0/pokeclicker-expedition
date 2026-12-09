@@ -15,7 +15,7 @@ import {
   formatNumber,
   getAutoClickerUpgradeCost,
   getBulkHelperPurchase,
-  getPartnerTrainCost,
+  getBulkPartnerTrainPurchase,
 } from '../utils/gameMath';
 import { ItemSprite } from './ItemSprite';
 import { PokeballIcon } from './PokeballIcon';
@@ -35,7 +35,7 @@ interface PokeMartColumnProps {
   onBuyUpgrade: (upgradeId: string) => void;
 }
 
-export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
+export const PokeMartColumn: React.FC<PokeMartColumnProps> = React.memo(({
   state,
   combat,
   onOpenBag,
@@ -49,30 +49,12 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
   const [buyMode, setBuyMode] = useState<BuyAmountMode>(1);
   const [showPurchased, setShowPurchased] = useState(false);
 
-  const computeTrainBulk = () => {
-    if (buyMode === 'MAX') {
-      let count = 0;
-      let totalCost = 0;
-      let lvl = state.partnerTrainLevel;
-      while (count < 200) {
-        const nextC = getPartnerTrainCost(lvl, combat.shopDiscount);
-        if (totalCost + nextC > state.money) break;
-        totalCost += nextC;
-        lvl += 1;
-        count += 1;
-      }
-      if (count === 0) {
-        return { count: 1, totalCost: getPartnerTrainCost(state.partnerTrainLevel, combat.shopDiscount) };
-      }
-      return { count, totalCost };
-    }
-    let totalCost = 0;
-    for (let i = 0; i < buyMode; i++) {
-      totalCost += getPartnerTrainCost(state.partnerTrainLevel + i, combat.shopDiscount);
-    }
-    return { count: buyMode, totalCost };
-  };
-  const trainBulk = computeTrainBulk();
+  const trainBulk = getBulkPartnerTrainPurchase(
+    state.partnerTrainLevel,
+    state.money,
+    buyMode,
+    combat.shopDiscount
+  );
   const partnerId =
     state.activePartnerId ||
     (state.starter ? getStarterEvolutionId(state.starter, state.starterLevel) : 4);
@@ -509,4 +491,4 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
       </div>
     </section>
   );
-};
+});

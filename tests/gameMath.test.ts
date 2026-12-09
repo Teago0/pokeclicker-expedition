@@ -6,6 +6,8 @@ import {
   createStateAfterRebirth,
   exportSaveString,
   formatNumber,
+  getBulkHelperPurchase,
+  getBulkPartnerTrainPurchase,
   importSaveString,
   loadGameState,
   sanitizeState,
@@ -178,5 +180,30 @@ describe('Persistence, Migration & Sanitization (L-01 / L-11)', () => {
 
     const loaded = loadGameState();
     expect(loaded.money).toBe(12345);
+  });
+});
+
+describe('O(1) Geometric Bulk Purchases (P-04)', () => {
+  it('computes partner train bulk MAX within budget', () => {
+    const res = getBulkPartnerTrainPurchase(1, 500, 'MAX', 0);
+    expect(res.count).toBeGreaterThan(1);
+    expect(res.totalCost).toBeLessThanOrEqual(500);
+  });
+
+  it('computes helper bulk 10x cost and DPS gain cleanly', () => {
+    const helper = {
+      id: 'pidgey-scout',
+      name: 'Pidgey Batedor',
+      pokemonId: 16,
+      type: 'Voador' as const,
+      baseCost: 50,
+      baseDps: 4,
+      unlockRouteOrder: 1,
+      description: 'Test',
+    };
+    const res = getBulkHelperPurchase(helper, 0, 100000, 10, 0);
+    expect(res.count).toBe(10);
+    expect(res.totalCost).toBeGreaterThan(500);
+    expect(res.baseDpsGain).toBeGreaterThanOrEqual(40);
   });
 });

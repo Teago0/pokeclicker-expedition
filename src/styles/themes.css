@@ -1,0 +1,95 @@
+@layer themes {
+  /* Default: Switch / Rotom Dark Indigo */
+  :root,
+  [data-theme='rotom-dark'] {
+    --surface-page: #0b192c;
+    --surface-page-grad: linear-gradient(155deg, #0b192c 0%, #122847 100%);
+    --surface-panel: #132743;
+    --surface-card: #183256;
+    --surface-elevated: #1e3d68;
+    --surface-inset: #0d1d33;
+    --surface-hover: #24487a;
+
+    --border-subtle: #284b7a;
+    --border-strong: #3b69a8;
+
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --text-inverse: #0b192c;
+
+    --accent-primary: #facc15;
+    --accent-primary-ink: #0f172a;
+    --accent-select: #ffffff;
+    --accent-select-ink: #0f172a;
+    --accent-select-bar: #84cc16;
+    --accent-success: #22c55e;
+    --accent-danger: #ef4444;
+    --accent-info: #38bdf8;
+
+    --shadow-card: 0 6px 20px rgba(3, 10, 22, 0.45);
+    --modal-backdrop: rgba(6, 14, 28, 0.72);
+  }
+
+  /* OLED Night */
+  [data-theme='oled-night'] {
+    --surface-page: #000000;
+    --surface-page-grad: #000000;
+    --surface-panel: #090d14;
+    --surface-card: #101622;
+    --surface-elevated: #172030;
+    --surface-inset: #05070b;
+    --surface-hover: #1f2b40;
+
+    --border-subtle: #1e293b;
+    --border-strong: #334155;
+
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --text-inverse: #020617;
+
+    --accent-primary: #facc15;
+    --accent-primary-ink: #020617;
+    --accent-select: #ffffff;
+    --accent-select-ink: #020617;
+    --accent-select-bar: #38bdf8;
+    --accent-success: #22c55e;
+    --accent-danger: #ef4444;
+    --accent-info: #38bdf8;
+
+    --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.85);
+    --modal-backdrop: rgba(0, 0, 0, 0.8);
+  }
+
+  /* Light (Pokémon DS / Switch Day) */
+  [data-theme='light'] {
+    --surface-page: #eef4fb;
+    --surface-page-grad: linear-gradient(155deg, #eef4fb 0%, #dde9f7 100%);
+    --surface-panel: #ffffff;
+    --surface-card: #f8fbff;
+    --surface-elevated: #eff6ff;
+    --surface-inset: #e2ecf8;
+    --surface-hover: #dbeafe;
+
+    --border-subtle: #bfd3ec;
+    --border-strong: #7fa7d9;
+
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #475569;
+    --text-inverse: #ffffff;
+
+    --accent-primary: #eab308;
+    --accent-primary-ink: #0f172a;
+    --accent-select: #1e3a8a;
+    --accent-select-ink: #ffffff;
+    --accent-select-bar: #16a34a;
+    --accent-success: #16a34a;
+    --accent-danger: #dc2626;
+    --accent-info: #0284c7;
+
+    --shadow-card: 0 4px 14px rgba(15, 23, 42, 0.08);
+    --modal-backdrop: rgba(15, 23, 42, 0.45);
+  }
+}

@@ -13,6 +13,7 @@ import {
   Sprout,
   Swords,
 } from 'lucide-react';
+import { useNow } from '../hooks/useNow';
 import { KANTO_ROUTES } from '../data/kantoCampaign';
 import {
   KANTO_POKEDEX,
@@ -70,7 +71,7 @@ interface TeamColumnProps {
   onClaimExpedition: (uid: string) => void;
 }
 
-export const TeamColumn: React.FC<TeamColumnProps> = ({
+export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
   state,
   combat,
   paralyzedSlotIndex = null,
@@ -92,6 +93,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
   onStartExpedition,
   onClaimExpedition,
 }) => {
+  const nowMs = useNow();
   const [tab, setTab] = useState<LeftTab>('team');
   const [showDpsBreakdown, setShowDpsBreakdown] = useState(false);
   const [pickingItemFor, setPickingItemFor] = useState<number | null>(null);
@@ -612,7 +614,6 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
         {tab === 'berries' && (
           <div className="team-subsection">
             {(() => {
-              const nowMs = Date.now();
               const auras = getBerryAuras(state, nowMs);
               const seedIds = Object.keys(BERRIES) as BerryId[];
               const activeSeedDef = BERRIES[selectedSeed];
@@ -932,7 +933,6 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
               </h3>
             </div>
             {(() => {
-              const nowMs = Date.now();
               const busyIds = new Set((state.activeExpeditions || []).map((e) => e.pokemonId));
               const idlePokemon = KANTO_POKEDEX.filter(
                 (p) =>
@@ -1087,4 +1087,4 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
       </div>
     </section>
   );
-};
+});

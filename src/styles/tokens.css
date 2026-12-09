@@ -1,0 +1,61 @@
+@layer tokens {
+  :root {
+    /* Typography */
+    --font-sans: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Chakra Petch', ui-monospace, SFMono-Regular, monospace;
+
+    /* Type scale (minimum 12px for any informative label) */
+    --text-xs: 0.75rem;   /* 12px */
+    --text-sm: 0.8125rem; /* 13px */
+    --text-base: 0.875rem;/* 14px */
+    --text-md: 1rem;      /* 16px */
+    --text-lg: 1.25rem;   /* 20px */
+
+    /* Spacing scale */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+
+    /* Radii */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --radius-full: 9999px;
+
+    /* Z-index */
+    --z-base: 1;
+    --z-sticky: 20;
+    --z-dropdown: 40;
+    --z-modal: 100;
+    --z-toast: 150;
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-fast: 120ms;
+    --dur-med: 200ms;
+
+    /* Official Pokémon Type Colors */
+    --type-normal: #9ca3af;
+    --type-fogo: #f97316;
+    --type-agua: #3b82f6;
+    --type-planta: #22c55e;
+    --type-eletrico: #eab308;
+    --type-gelo: #38bdf8;
+    --type-lutador: #ef4444;
+    --type-veneno: #a855f7;
+    --type-terra: #d97706;
+    --type-voador: #60a5fa;
+    --type-psiquico: #ec4899;
+    --type-inseto: #84cc16;
+    --type-pedra: #a16207;
+    --type-fantasma: #6366f1;
+    --type-dragao: #4f46e5;
+    --type-aco: #64748b;
+    --type-fada: #f472b6;
+  }
+}

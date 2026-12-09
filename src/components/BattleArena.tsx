@@ -11,6 +11,7 @@ import {
 import { KANTO_ROUTES } from '../data/kantoCampaign';
 import { TYPE_COLORS, getPokemonById } from '../data/kantoPokedex';
 import { GYM_FIELD_EFFECTS } from '../data/systemsData';
+import { useNow } from '../hooks/useNow';
 import type {
   ActiveBuff,
   ActiveSkillCooldowns,
@@ -90,7 +91,7 @@ interface BattleArenaProps {
   onTriggerPayDay: () => void;
 }
 
-export const BattleArena: React.FC<BattleArenaProps> = ({
+export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
   state,
   combat,
   currentRoute,
@@ -144,7 +145,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
   const killsHere = state.routeKills[currentRoute.id] || 0;
   const reqKills = currentRoute.requiredKillsToUnlockNext;
 
-  const now = Date.now();
+  const now = useNow();
   const xAttackActive = activeSkills.xAttackUntil > now;
   const xAttackCd = Math.max(0, Math.ceil((activeSkills.xAttackCdUntil - now) / 1000));
   const tacticalBallCd = Math.max(
@@ -824,4 +825,4 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
       </div>
     </section>
   );
-};
+});

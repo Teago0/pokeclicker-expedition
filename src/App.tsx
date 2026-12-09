@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ShoppingBag, Swords, Users } from 'lucide-react';
+import { useNow } from './hooks/useNow';
 import { KANTO_ROUTES } from './data/kantoCampaign';
 import {
   SQUAD_EVOLUTIONS,
@@ -84,18 +85,44 @@ import {
 } from './components/BattleArena';
 import { PokeMartColumn } from './components/PokeMartColumn';
 import { OfflineModal, StarterModal } from './components/Modals';
-import { PokedexModal } from './components/PokedexModal';
-import { SkillTreeModal } from './components/SkillTreeModal';
-import { BattleTowerModal } from './components/BattleTowerModal';
-import { LuckyWheelModal, type WheelReward } from './components/LuckyWheelModal';
-import { MapModal } from './components/MapModal';
-import { SettingsModal } from './components/SettingsModal';
-import { AchievementsModal } from './components/AchievementsModal';
-import { PokemonSummaryModal } from './components/PokemonSummaryModal';
-import { BagModal } from './components/BagModal';
-import { HallOfFameModal } from './components/HallOfFameModal';
-import { WelcomeModal } from './components/WelcomeModal';
-import { TourOverlay } from './components/TourOverlay';
+import type { WheelReward } from './components/LuckyWheelModal';
+
+const PokedexModal = lazy(() =>
+  import('./components/PokedexModal').then((m) => ({ default: m.PokedexModal }))
+);
+const SkillTreeModal = lazy(() =>
+  import('./components/SkillTreeModal').then((m) => ({ default: m.SkillTreeModal }))
+);
+const BattleTowerModal = lazy(() =>
+  import('./components/BattleTowerModal').then((m) => ({ default: m.BattleTowerModal }))
+);
+const LuckyWheelModal = lazy(() =>
+  import('./components/LuckyWheelModal').then((m) => ({ default: m.LuckyWheelModal }))
+);
+const MapModal = lazy(() =>
+  import('./components/MapModal').then((m) => ({ default: m.MapModal }))
+);
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
+const AchievementsModal = lazy(() =>
+  import('./components/AchievementsModal').then((m) => ({ default: m.AchievementsModal }))
+);
+const PokemonSummaryModal = lazy(() =>
+  import('./components/PokemonSummaryModal').then((m) => ({ default: m.PokemonSummaryModal }))
+);
+const BagModal = lazy(() =>
+  import('./components/BagModal').then((m) => ({ default: m.BagModal }))
+);
+const HallOfFameModal = lazy(() =>
+  import('./components/HallOfFameModal').then((m) => ({ default: m.HallOfFameModal }))
+);
+const WelcomeModal = lazy(() =>
+  import('./components/WelcomeModal').then((m) => ({ default: m.WelcomeModal }))
+);
+const TourOverlay = lazy(() =>
+  import('./components/TourOverlay').then((m) => ({ default: m.TourOverlay }))
+);
 import type { PokeballVariant } from './components/PokeballIcon';
 
 type MobileTab = 'team' | 'arena' | 'mart';
@@ -139,9 +166,36 @@ export function App() {
   const paralyzedSlotRef = useRef<number | null>(null);
   paralyzedSlotRef.current = paralyzedSlotIndex;
 
+  const nowClock = useNow();
+
   const combat = useMemo(
     () => computeCombatStats(state, activeBuffs, activeSkills, paralyzedSlotIndex),
-    [state, activeBuffs, activeSkills, paralyzedSlotIndex]
+    [
+      state.starterLevel,
+      state.partnerTrainLevel,
+      state.autoClickerLevel,
+      state.unlockedSquadSlots,
+      state.badges,
+      state.helpers,
+      state.purchasedUpgrades,
+      state.capturedSpecies,
+      state.shinySpecies,
+      state.squad,
+      state.squadLevels,
+      state.evolvedSquadIds,
+      state.equippedHeldItems,
+      state.vitamins,
+      state.berryPlots,
+      state.completedResearch,
+      state.hatchedAttackBonus,
+      state.skillTree,
+      state.achievements,
+      state.equippedPokeball,
+      state.currentRouteIndex,
+      activeBuffs,
+      activeSkills,
+      paralyzedSlotIndex,
+    ]
   );
   const combatRef = useRef(combat);
   combatRef.current = combat;
@@ -849,14 +903,20 @@ export function App() {
   const playSecondAccRef = useRef(0);
   const regenAccRef = useRef(0);
   const paraTimerRef = useRef(0);
+  const lastTickPerfRef = useRef(0);
 
   useEffect(() => {
     if (!state.starter) return;
     const tickMs = 250;
-    const interval = window.setInterval(() => {
+    lastTickPerfRef.current = performance.now();
+
+    const runGameTick = () => {
+      const nowPerf = performance.now();
+      const dtSec = Math.min(300, Math.max(0.05, (nowPerf - lastTickPerfRef.current) / 1000));
+      lastTickPerfRef.current = nowPerf;
+
       const curCombat = combatRef.current;
       const curRoute = KANTO_ROUTES[stateRef.current.currentRouteIndex] || KANTO_ROUTES[0];
-      const dtSec = tickMs / 1000;
 
       const now = Date.now();
       setActiveBuffs((prev) =>
@@ -910,7 +970,7 @@ export function App() {
       }
 
       playSecondAccRef.current += dtSec;
-      if (playSecondAccRef.current >= 1) {
+      if (playSecondAccRef.current >= 5) {
         const wholeSecs = Math.floor(playSecondAccRef.current);
         playSecondAccRef.current -= wholeSecs;
         setState((s) => ({
@@ -933,9 +993,20 @@ export function App() {
           setEnemyHp(nextHp);
         }
       }
-    }, tickMs);
+    };
 
-    return () => window.clearInterval(interval);
+    const interval = window.setInterval(runGameTick, tickMs);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        runGameTick();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [state.starter, handleEnemyDefeated, showToast, spawnEnemyForRoute]);
 
   useEffect(() => {
@@ -1131,16 +1202,16 @@ export function App() {
 
       const dmgId = fxIdRef.current++;
       setFloatingDamages((prev) => [
-        ...prev.slice(-8),
+        ...prev.slice(-6),
         { id: dmgId, x: xPct, y: yPct, amount: dmg, isCrit, isSuperEffective },
       ]);
       window.setTimeout(() => {
         setFloatingDamages((prev) => prev.filter((item) => item.id !== dmgId));
       }, 800);
 
-      const newParticles: HitParticle[] = Array.from({ length: isCrit ? 9 : 6 }).map(
+      const newParticles: HitParticle[] = Array.from({ length: isCrit ? 7 : 4 }).map(
         (_, i) => {
-          const angle = (Math.PI * 2 * i) / (isCrit ? 9 : 6) + Math.random() * 0.5;
+          const angle = (Math.PI * 2 * i) / (isCrit ? 7 : 4) + Math.random() * 0.5;
           const dist = (isCrit ? 58 : 38) + Math.random() * 20;
           return {
             id: fxIdRef.current++,
@@ -1152,7 +1223,7 @@ export function App() {
           };
         }
       );
-      setParticles((prev) => [...prev.slice(-20), ...newParticles]);
+      setParticles((prev) => [...prev.slice(-12), ...newParticles]);
       const pIds = new Set(newParticles.map((p) => p.id));
       window.setTimeout(() => {
         setParticles((prev) => prev.filter((p) => !pIds.has(p.id)));
@@ -1978,7 +2049,7 @@ export function App() {
         pokedexCount={uniqueDexCount}
         masterPoints={state.masterPoints}
         towerUnlocked={state.badges.includes('cerulean-gym')}
-        freeSpinReady={Date.now() >= freeSpinReadyAt}
+        freeSpinReady={nowClock >= freeSpinReadyAt}
         soundEnabled={state.settings.soundEnabled}
         onToggleSound={() =>
           handleUpdateSettings({ soundEnabled: !state.settings.soundEnabled })
@@ -2125,9 +2196,10 @@ export function App() {
         />
       )}
 
-      {showWelcome && state.starter !== null && !offlineReport && (
-        <WelcomeModal onClose={handleCloseWelcome} />
-      )}
+      <Suspense fallback={null}>
+        {showWelcome && state.starter !== null && !offlineReport && (
+          <WelcomeModal onClose={handleCloseWelcome} />
+        )}
 
       {showTour && state.starter !== null && (
         <TourOverlay onFinish={() => setShowTour(false)} />
@@ -2262,6 +2334,7 @@ export function App() {
           onClose={() => setShowSettings(false)}
         />
       )}
+      </Suspense>
     </div>
   );
 }

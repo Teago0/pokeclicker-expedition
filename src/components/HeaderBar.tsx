@@ -35,7 +35,7 @@ interface HeaderBarProps {
   onOpenWelcome: () => void;
 }
 
-export const HeaderBar: React.FC<HeaderBarProps> = ({
+export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
   money,
   clickDamage,
   totalDps,
@@ -205,4 +205,4 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
       </div>
     </header>
   );
-};
+});
