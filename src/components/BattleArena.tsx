@@ -96,6 +96,9 @@ interface BattleArenaProps {
   onCancelGymPreBattle: () => void;
   onToggleAutoAdvance: () => void;
   onClickSkyEvent: () => void;
+  onDismissSkyEvent?: () => void;
+  onEnemyHoldStart?: () => void;
+  onEnemyHoldEnd?: () => void;
   onTriggerXAttack: () => void;
   onTriggerTacticalBall: () => void;
   onTriggerPayDay: () => void;
@@ -155,6 +158,9 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
   onCancelGymPreBattle,
   onToggleAutoAdvance,
   onClickSkyEvent,
+  onDismissSkyEvent,
+  onEnemyHoldStart,
+  onEnemyHoldEnd,
   onTriggerXAttack,
   onTriggerTacticalBall,
   onTriggerPayDay,
@@ -349,7 +355,23 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
           {skyEvent && (
             <button
               type="button"
-              onClick={onClickSkyEvent}
+              onAnimationEnd={(e) => {
+                if (e.animationName === 'sky-glide') {
+                  onDismissSkyEvent?.();
+                }
+              }}
+              onClick={(e) => {
+                const btnRect = e.currentTarget.getBoundingClientRect();
+                const vpRect = e.currentTarget.parentElement?.getBoundingClientRect();
+                if (
+                  vpRect &&
+                  (btnRect.right <= vpRect.left + 8 || btnRect.left >= vpRect.right - 8)
+                ) {
+                  onDismissSkyEvent?.();
+                  return;
+                }
+                onClickSkyEvent();
+              }}
               className={`golden-orb-btn poke-sky-courier ${
                 skyEvent.kind === 'rocket' ? 'is-meowth' : 'is-mew'
               }`}
@@ -645,6 +667,11 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
               <button
                 type="button"
                 onClick={onAttackClick}
+                onMouseDown={onEnemyHoldStart}
+                onMouseUp={onEnemyHoldEnd}
+                onMouseLeave={onEnemyHoldEnd}
+                onTouchStart={onEnemyHoldStart}
+                onTouchEnd={onEnemyHoldEnd}
                 className={`enemy-click-target gba-enemy-slot ${
                   isShiny ? 'shiny-aura' : ''
                 }`}
@@ -750,7 +777,9 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                   <span className="ds-signature-label font-mono">
                     <kbd className="ds-kbd-inline">Q</kbd>
                     {signatureCharge >= 100
-                      ? `ASSINATURA (${partnerInfo.name})!`
+                      ? partnerHasMegaStone
+                        ? 'GOLPE ESPECIAL!'
+                        : `ASSINATURA (${partnerInfo.name})!`
                       : `PP: ${Math.floor(signatureCharge)}%`}
                   </span>
                 </button>

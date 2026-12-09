@@ -2103,3 +2103,42 @@ body,
   width: 188px !important;
   height: 188px !important;
 }
+
+
+/* =========================================================
+   SKY COURIER OFFSCREEN GUARD & ACCESSIBILITY MODES
+   ========================================================= */
+.arena-viewport {
+  overflow: hidden !important;
+}
+
+@keyframes sky-glide {
+  0% {
+    left: -90px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  94% {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  98%,
+  100% {
+    left: calc(100% + 24px);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+[data-high-contrast='true'] {
+  --text-secondary: #f1f5f9 !important;
+  --text-muted: #e2e8f0 !important;
+  --border-subtle: #60a5fa !important;
+  --border-strong: #93c5fd !important;
+}
+
+[data-reduced-motion='true'] .screen-shake,
+[data-reduced-motion='true'] .challenge-pulse {
+  animation: none !important;
+  transform: none !important;
+}

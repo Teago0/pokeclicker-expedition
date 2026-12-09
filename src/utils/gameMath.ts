@@ -1,5 +1,10 @@
 import { KANTO_ROUTES } from '../data/kantoCampaign';
-import { getPokemonById, getPokemonPowerMultiplier, getPokemonRarity } from '../data/kantoPokedex';
+import {
+  SQUAD_EVOLUTIONS,
+  getPokemonById,
+  getPokemonPowerMultiplier,
+  getPokemonRarity,
+} from '../data/kantoPokedex';
 import {
   HELD_ITEMS,
   POKEBALL_TIERS,
@@ -160,8 +165,29 @@ export function createInitialState(): GameState {
       volume: 0.7,
       numberNotation: 'compact',
       reducedMotion: false,
+      assistAutoClick: false,
+      holdToAttack: true,
+      highContrastText: false,
+      assistAutoCollect: false,
     },
     lastSavedAt: Date.now(),
+  };
+}
+
+export function resolvePartnerEvolution(
+  partnerId: number,
+  newLevel: number
+): { evolved: boolean; fromId: number; toId: number } {
+  let cur = partnerId;
+  let guard = 0;
+  while (guard < 4 && SQUAD_EVOLUTIONS[cur] && newLevel >= SQUAD_EVOLUTIONS[cur].level) {
+    cur = SQUAD_EVOLUTIONS[cur].toId;
+    guard += 1;
+  }
+  return {
+    evolved: cur !== partnerId,
+    fromId: partnerId,
+    toId: cur,
   };
 }
 

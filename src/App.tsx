@@ -71,6 +71,7 @@ import {
   getSquadUpgradeCost,
   getSquadXpForNextLevel,
   loadGameState,
+  resolvePartnerEvolution,
   saveGameState,
   syncPartnerSquadState,
 } from './utils/gameMath';
@@ -389,7 +390,15 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', state.settings.theme);
-  }, [state.settings.theme]);
+    document.documentElement.setAttribute(
+      'data-high-contrast',
+      state.settings.highContrastText ? 'true' : 'false'
+    );
+    document.documentElement.setAttribute(
+      'data-reduced-motion',
+      state.settings.reducedMotion ? 'true' : 'false'
+    );
+  }, [state.settings.theme, state.settings.highContrastText, state.settings.reducedMotion]);
 
   // Combo decay: drops faster after 0.9s idle
   useEffect(() => {
@@ -628,7 +637,11 @@ export function App() {
 
       setState((prev) => {
         const xpRes = applyXpToPartner(prev.starterLevel, prev.starterXp, gainedXp);
-        evolvedNow = xpRes.evolved;
+        const curPartnerId =
+          prev.activePartnerId ||
+          (prev.starter ? getStarterEvolutionId(prev.starter, prev.starterLevel) : 4);
+        const partnerEvo = resolvePartnerEvolution(curPartnerId, xpRes.level);
+        evolvedNow = partnerEvo.evolved;
 
         const nextRouteKills = {
           ...prev.routeKills,
@@ -675,18 +688,14 @@ export function App() {
           }
         }
 
-        let nextActivePartner = prev.activePartnerId;
-        if (prev.starter && evolvedNow) {
-          const oldEvo = getStarterEvolutionId(prev.starter, prev.starterLevel);
-          const newEvo = getStarterEvolutionId(prev.starter, xpRes.level);
+        let nextActivePartner = prev.activePartnerId ?? curPartnerId;
+        if (partnerEvo.evolved) {
           evoCeleb = {
-            fromName: getPokemonById(oldEvo).name,
-            toName: getPokemonById(newEvo).name,
-            toId: newEvo,
+            fromName: getPokemonById(partnerEvo.fromId).name,
+            toName: getPokemonById(partnerEvo.toId).name,
+            toId: partnerEvo.toId,
           };
-          if (!prev.activePartnerId || prev.activePartnerId === oldEvo) {
-            nextActivePartner = newEvo;
-          }
+          nextActivePartner = partnerEvo.toId;
         }
 
         const eggStep = Math.max(1, Math.round(1 * curCombat.eggSpeedMult));
@@ -726,10 +735,9 @@ export function App() {
 
         for (let i = 0; i < nextSquad.length; i++) {
           const pid = nextSquad[i];
-          if (pid === prev.activePartnerId || (nextActivePartner !== null && pid === nextActivePartner)) {
+          if (pid === curPartnerId || (nextActivePartner !== null && pid === nextActivePartner)) {
             if (
-              prev.starter &&
-              evolvedNow &&
+              partnerEvo.evolved &&
               nextActivePartner !== null &&
               pid !== nextActivePartner &&
               !nextSquad.includes(nextActivePartner)
@@ -1147,42 +1155,49 @@ export function App() {
           kind: kinds[Math.floor(Math.random() * kinds.length)],
           yPct: 22 + Math.random() * 24,
           buffType: buffs[Math.floor(Math.random() * buffs.length)],
+          expiresAt: Date.now() + 9400,
         };
         setSkyEvent(ev);
         window.setTimeout(() => {
           setSkyEvent((cur) => (cur && cur.id === ev.id ? null : cur));
-        }, 10000);
+        }, 9500);
       }
     }, 120000);
     return () => window.clearInterval(spawnTimer);
   }, [state.starter]);
 
-  const handleClickSkyEvent = () => {
+  const handleClickSkyEvent = (efficiency = 1) => {
     if (!skyEvent) return;
-    playEventSound(state.settings.soundEnabled, state.settings.volume);
     const now = Date.now();
+    if (skyEvent.expiresAt && now > skyEvent.expiresAt) {
+      setSkyEvent(null);
+      return;
+    }
+    playEventSound(state.settings.soundEnabled, state.settings.volume);
     if (skyEvent.buffType === 'frenzy') {
+      const dur = Math.round(20000 * efficiency);
       const buff: ActiveBuff = {
         id: `buff-${now}`,
         label: '🔥 Frenesi 7x DPS',
         type: 'frenzy',
         multiplier: 7,
-        expiresAt: now + 20000,
+        expiresAt: now + dur,
       };
       setActiveBuffs((prev) => [...prev, buff]);
-      showToast('Frenesi de Batalha: 7x DPS por 20s!', true);
+      showToast(`Frenesi de Batalha: 7x DPS por ${Math.round(dur / 1000)}s!`, true);
     } else if (skyEvent.buffType === 'click_frenzy') {
+      const dur = Math.round(12000 * efficiency);
       const buff: ActiveBuff = {
         id: `buff-${now}`,
         label: '⚡ Clique Extremo 77x',
         type: 'click_frenzy',
         multiplier: 77,
-        expiresAt: now + 12000,
+        expiresAt: now + dur,
       };
       setActiveBuffs((prev) => [...prev, buff]);
-      showToast('Poder de Clique Extremo: 77x por 12s!', true);
+      showToast(`Poder de Clique Extremo: 77x por ${Math.round(dur / 1000)}s!`, true);
     } else {
-      const instantGold = Math.max(500, Math.round(combat.totalDps * 900 * 0.15));
+      const instantGold = Math.max(500, Math.round(combat.totalDps * 900 * 0.15 * efficiency));
       setState((prev) => ({
         ...prev,
         money: prev.money + instantGold,
@@ -1238,7 +1253,7 @@ export function App() {
 
   // Click Attack with Combo Multiplier (supports both mouse click and keyboard)
   const triggerClickAttack = useCallback(
-    (xPct = 50, yPct = 48) => {
+    (xPct = 50, yPct = 48, assistMode = false) => {
       if (!stateRef.current.starter) return;
       const curCombat = combatRef.current;
       const curState = stateRef.current;
@@ -1246,9 +1261,10 @@ export function App() {
 
       const now = Date.now();
       lastClickAtRef.current = now;
+      const comboCap = assistMode ? Math.max(comboMult, 1.4) : 5.0;
       const nextCombo = Math.min(
-        5.0,
-        +(comboMult + 0.03 * curCombat.comboChargeMult).toFixed(2)
+        comboCap,
+        +(comboMult + (assistMode ? 0.015 : 0.03) * curCombat.comboChargeMult).toFixed(2)
       );
       setComboMult(nextCombo);
 
@@ -1262,22 +1278,29 @@ export function App() {
       } else if (fieldEff?.kind === 'sandstorm' && !isCrit) {
         fieldClickMult = 0.85;
       }
-      const dmg = Math.round(
-        curCombat.clickDamage *
-          nextCombo *
-          typeMult *
-          fieldClickMult *
-          (isCrit ? curCombat.critMultiplier : 1)
+      const assistPenalty = assistMode ? 0.85 : 1;
+      const dmg = Math.max(
+        1,
+        Math.round(
+          curCombat.clickDamage *
+            assistPenalty *
+            nextCombo *
+            typeMult *
+            fieldClickMult *
+            (isCrit ? curCombat.critMultiplier : 1)
+        )
       );
 
-      playHitSound(curState.settings.soundEnabled, curState.settings.volume, isCrit);
+      if (!assistMode) {
+        playHitSound(curState.settings.soundEnabled, curState.settings.volume, isCrit);
+      }
 
       setIsHit(false);
       window.requestAnimationFrame(() => setIsHit(true));
       if (hitTimeoutRef.current) window.clearTimeout(hitTimeoutRef.current);
       hitTimeoutRef.current = window.setTimeout(() => setIsHit(false), 230);
 
-      if (isCrit) {
+      if (isCrit && !curState.settings.reducedMotion) {
         setScreenShake(true);
         if (shakeTimeoutRef.current) window.clearTimeout(shakeTimeoutRef.current);
         shakeTimeoutRef.current = window.setTimeout(() => setScreenShake(false), 200);
@@ -1292,25 +1315,28 @@ export function App() {
         setFloatingDamages((prev) => prev.filter((item) => item.id !== dmgId));
       }, 800);
 
-      const newParticles: HitParticle[] = Array.from({ length: isCrit ? 7 : 4 }).map(
-        (_, i) => {
-          const angle = (Math.PI * 2 * i) / (isCrit ? 7 : 4) + Math.random() * 0.5;
-          const dist = (isCrit ? 58 : 38) + Math.random() * 20;
-          return {
-            id: fxIdRef.current++,
-            x: xPct,
-            y: yPct,
-            tx: Math.cos(angle) * dist,
-            ty: Math.sin(angle) * dist,
-            color: isCrit ? '#EF4444' : partnerColor,
-          };
-        }
-      );
-      setParticles((prev) => [...prev.slice(-12), ...newParticles]);
-      const pIds = new Set(newParticles.map((p) => p.id));
-      window.setTimeout(() => {
-        setParticles((prev) => prev.filter((p) => !pIds.has(p.id)));
-      }, 500);
+      if (!curState.settings.reducedMotion) {
+        const pCount = assistMode ? 2 : isCrit ? 7 : 4;
+        const newParticles: HitParticle[] = Array.from({ length: pCount }).map(
+          (_, i) => {
+            const angle = (Math.PI * 2 * i) / pCount + Math.random() * 0.5;
+            const dist = (isCrit ? 58 : 38) + Math.random() * 20;
+            return {
+              id: fxIdRef.current++,
+              x: xPct,
+              y: yPct,
+              tx: Math.cos(angle) * dist,
+              ty: Math.sin(angle) * dist,
+              color: isCrit ? '#EF4444' : partnerColor,
+            };
+          }
+        );
+        setParticles((prev) => [...prev.slice(-12), ...newParticles]);
+        const pIds = new Set(newParticles.map((p) => p.id));
+        window.setTimeout(() => {
+          setParticles((prev) => prev.filter((p) => !pIds.has(p.id)));
+        }, 500);
+      }
 
       setState((prev) => ({
         ...prev,
@@ -1457,6 +1483,7 @@ export function App() {
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
       if (e.code === 'Space' || e.code === 'Enter') {
+        if (e.repeat && !(stateRef.current.settings.holdToAttack ?? true)) return;
         e.preventDefault();
         triggerClickAttack(46 + Math.random() * 8, 44 + Math.random() * 8);
       } else if (e.key === '1') {
@@ -1493,6 +1520,49 @@ export function App() {
     triggerClickAttack,
     handleSelectRoute,
   ]);
+
+  const holdAttackTimerRef = useRef<number | null>(null);
+  const handleEnemyHoldStart = useCallback(() => {
+    if (!(stateRef.current.settings.holdToAttack ?? true)) return;
+    if (holdAttackTimerRef.current) window.clearInterval(holdAttackTimerRef.current);
+    holdAttackTimerRef.current = window.setInterval(() => {
+      triggerClickAttack(66 + Math.random() * 10, 40 + Math.random() * 10, false);
+    }, 240);
+  }, [triggerClickAttack]);
+
+  const handleEnemyHoldEnd = useCallback(() => {
+    if (holdAttackTimerRef.current) {
+      window.clearInterval(holdAttackTimerRef.current);
+      holdAttackTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (holdAttackTimerRef.current) window.clearInterval(holdAttackTimerRef.current);
+    };
+  }, []);
+
+  // Accessibility Auto-Click (2 clicks/s, balanced 85% dmg, combo up to 1.4x)
+  useEffect(() => {
+    if (!state.starter || !state.settings.assistAutoClick) return;
+    if (pendingGymIndex !== null || pendingRegionStarter !== null) return;
+    const id = window.setInterval(() => {
+      triggerClickAttack(66 + Math.random() * 8, 40 + Math.random() * 8, true);
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [state.starter, state.settings.assistAutoClick, pendingGymIndex, pendingRegionStarter, triggerClickAttack]);
+
+  // Accessibility Auto-Collect Sky Bonus & Mystery Gift (after 2.5s at 75% efficiency)
+  useEffect(() => {
+    if (!state.settings.assistAutoCollect) return;
+    if (!skyEvent && !mysteryGiftReady) return;
+    const t = window.setTimeout(() => {
+      if (skyEvent) handleClickSkyEvent(0.75);
+      if (mysteryGiftReady) handleClaimMysteryGift();
+    }, 2500);
+    return () => window.clearTimeout(t);
+  }, [state.settings.assistAutoCollect, skyEvent, mysteryGiftReady]);
 
   // Squad Handlers
   const handleClaimMysteryGift = () => {
@@ -1684,41 +1754,48 @@ export function App() {
 
   const handleUseRareCandy = () => {
     if ((state.rareCandies || 0) < 1 || !state.starter) return;
-    const prevStage = state.starterLevel >= 36 ? 3 : state.starterLevel >= 16 ? 2 : 1;
+    const curPreviewPid =
+      state.activePartnerId ||
+      getStarterEvolutionId(state.starter, state.starterLevel);
     const nextLvl = state.starterLevel + 1;
-    const nextStage = nextLvl >= 36 ? 3 : nextLvl >= 16 ? 2 : 1;
-    const evolvedNow = nextStage > prevStage;
+    const previewEvo = resolvePartnerEvolution(curPreviewPid, nextLvl);
 
     setState((prev) => {
       const curPid =
         prev.activePartnerId ||
-        (prev.starter ? getStarterEvolutionId(prev.starter, nextLvl) : null);
-      const nextPartner =
-        prev.starter && evolvedNow
-          ? getStarterEvolutionId(prev.starter, nextLvl)
-          : curPid;
+        (prev.starter ? getStarterEvolutionId(prev.starter, prev.starterLevel) : 4);
+      const evo = resolvePartnerEvolution(curPid, nextLvl);
+      const nextPartner = evo.toId;
       const nextSquad =
-        evolvedNow && curPid && nextPartner && curPid !== nextPartner && prev.squad.includes(curPid)
+        evo.evolved && curPid !== nextPartner && prev.squad.includes(curPid)
           ? prev.squad.map((id) => (id === curPid ? nextPartner : id))
           : prev.squad;
+      const nextCaptured = evo.evolved
+        ? { ...prev.capturedSpecies, [nextPartner]: (prev.capturedSpecies[nextPartner] || 0) + 1 }
+        : prev.capturedSpecies;
+      const nextSeen = evo.evolved
+        ? { ...prev.seenSpecies, [nextPartner]: 1 }
+        : prev.seenSpecies;
       return {
         ...prev,
         rareCandies: Math.max(0, (prev.rareCandies || 0) - 1),
         starterLevel: nextLvl,
         activePartnerId: nextPartner,
         squad: nextSquad,
-        squadLevels: nextPartner
-          ? { ...prev.squadLevels, [nextPartner]: nextLvl }
-          : prev.squadLevels,
-        squadXp: nextPartner
-          ? { ...(prev.squadXp || {}), [nextPartner]: prev.starterXp }
-          : prev.squadXp,
+        capturedSpecies: nextCaptured,
+        seenSpecies: nextSeen,
+        squadLevels: { ...prev.squadLevels, [nextPartner]: nextLvl },
+        squadXp: { ...(prev.squadXp || {}), [nextPartner]: prev.starterXp },
       };
     });
 
-    if (evolvedNow) {
+    if (previewEvo.evolved) {
       playEvolveSound(state.settings.soundEnabled, state.settings.volume);
-      showToast(`🍬 Rare Candy! Seu Parceiro evoluiu no Nv.${nextLvl}!`, true);
+      const fromName = getPokemonById(previewEvo.fromId).name;
+      const toName = getPokemonById(previewEvo.toId).name;
+      setEvolutionCelebration({ fromName, toName, toId: previewEvo.toId });
+      window.setTimeout(() => setEvolutionCelebration(null), 2800);
+      showToast(`🍬 Rare Candy! ${fromName} evoluiu para ${toName} no Nv.${nextLvl}!`, true);
     } else {
       playEventSound(state.settings.soundEnabled, state.settings.volume);
       showToast(`🍬 Rare Candy usado! Parceiro subiu para Nv.${nextLvl}!`, false);
@@ -1914,19 +1991,28 @@ export function App() {
   const handleTrainPartnerBulk = (count: number, totalCost: number) => {
     if (count <= 0 || state.money < totalCost) return;
     const xpPreview = applyXpToPartner(state.starterLevel, state.starterXp, 20 * count);
+    const curPreviewPid =
+      state.activePartnerId ||
+      (state.starter ? getStarterEvolutionId(state.starter, state.starterLevel) : 4);
+    const previewEvo = resolvePartnerEvolution(curPreviewPid, xpPreview.level);
+
     setState((prev) => {
       const xpRes = applyXpToPartner(prev.starterLevel, prev.starterXp, 20 * count);
       const curPid =
         prev.activePartnerId ||
-        (prev.starter ? getStarterEvolutionId(prev.starter, xpRes.level) : null);
-      const nextPid =
-        prev.starter && xpRes.evolved
-          ? getStarterEvolutionId(prev.starter, xpRes.level)
-          : curPid;
+        (prev.starter ? getStarterEvolutionId(prev.starter, prev.starterLevel) : 4);
+      const evo = resolvePartnerEvolution(curPid, xpRes.level);
+      const nextPid = evo.toId;
       const nextSquad =
-        xpRes.evolved && curPid && nextPid && curPid !== nextPid && prev.squad.includes(curPid)
+        evo.evolved && curPid !== nextPid && prev.squad.includes(curPid)
           ? prev.squad.map((id) => (id === curPid ? nextPid : id))
           : prev.squad;
+      const nextCaptured = evo.evolved
+        ? { ...prev.capturedSpecies, [nextPid]: (prev.capturedSpecies[nextPid] || 0) + 1 }
+        : prev.capturedSpecies;
+      const nextSeen = evo.evolved
+        ? { ...prev.seenSpecies, [nextPid]: 1 }
+        : prev.seenSpecies;
       return {
         ...prev,
         money: prev.money - totalCost,
@@ -1935,17 +2021,19 @@ export function App() {
         starterXp: xpRes.xp,
         activePartnerId: nextPid,
         squad: nextSquad,
-        squadLevels: nextPid
-          ? { ...prev.squadLevels, [nextPid]: xpRes.level }
-          : prev.squadLevels,
-        squadXp: nextPid
-          ? { ...(prev.squadXp || {}), [nextPid]: xpRes.xp }
-          : prev.squadXp,
+        capturedSpecies: nextCaptured,
+        seenSpecies: nextSeen,
+        squadLevels: { ...prev.squadLevels, [nextPid]: xpRes.level },
+        squadXp: { ...(prev.squadXp || {}), [nextPid]: xpRes.xp },
       };
     });
-    if (xpPreview.evolved) {
+    if (previewEvo.evolved) {
       playEvolveSound(state.settings.soundEnabled, state.settings.volume);
-      showToast('Seu parceiro evoluiu! Poder de clique dobrado!', false);
+      const fromName = getPokemonById(previewEvo.fromId).name;
+      const toName = getPokemonById(previewEvo.toId).name;
+      setEvolutionCelebration({ fromName, toName, toId: previewEvo.toId });
+      window.setTimeout(() => setEvolutionCelebration(null), 2800);
+      showToast(`Parabéns! Seu ${fromName} evoluiu para ${toName}!`, true);
     } else {
       playCoinSound(state.settings.soundEnabled, state.settings.volume);
     }
@@ -2459,7 +2547,10 @@ export function App() {
                 autoAdvanceRoute: !state.settings.autoAdvanceRoute,
               })
             }
-            onClickSkyEvent={handleClickSkyEvent}
+            onClickSkyEvent={() => handleClickSkyEvent(1)}
+            onDismissSkyEvent={() => setSkyEvent(null)}
+            onEnemyHoldStart={handleEnemyHoldStart}
+            onEnemyHoldEnd={handleEnemyHoldEnd}
             onTriggerXAttack={handleTriggerXAttack}
             onTriggerTacticalBall={handleTriggerTacticalBall}
             onTriggerPayDay={handleTriggerPayDay}
@@ -2610,6 +2701,17 @@ export function App() {
         <button type="button" className="switch-prompt switch-prompt-btn" onClick={() => setShowMap(true)}>
           <kbd>M</kbd> Mapa
         </button>
+        {state.settings.assistAutoClick && (
+          <button
+            type="button"
+            className="switch-prompt switch-prompt-btn"
+            style={{ color: '#4ADE80', borderColor: '#22C55E' }}
+            onClick={() => handleUpdateSettings({ assistAutoClick: false })}
+            title="Auto-Clique de Acessibilidade ativo (2/s). Clique para pausar."
+          >
+            ♿ Auto 2/s ON
+          </button>
+        )}
       </footer>
 
       {summaryPokemonId !== null && (

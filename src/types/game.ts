@@ -287,6 +287,7 @@ export interface SkyEvent {
   kind: 'rocket' | 'pidgey';
   yPct: number;
   buffType: 'frenzy' | 'click_frenzy' | 'money';
+  expiresAt?: number;
 }
 
 export interface FloatingDamage {
@@ -325,6 +326,10 @@ export interface GameSettings {
   volume: number;
   numberNotation?: 'compact' | 'scientific';
   reducedMotion?: boolean;
+  assistAutoClick?: boolean;
+  holdToAttack?: boolean;
+  highContrastText?: boolean;
+  assistAutoCollect?: boolean;
 }
 
 export interface GameStats {

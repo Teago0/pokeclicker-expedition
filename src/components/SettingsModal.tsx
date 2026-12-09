@@ -3,6 +3,7 @@ import {
   Copy,
   Database,
   Gamepad2,
+  HeartHandshake,
   Moon,
   Monitor,
   Palette,
@@ -24,7 +25,7 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
-type SettingsCategory = 'appearance' | 'audio' | 'gameplay' | 'data';
+type SettingsCategory = 'appearance' | 'accessibility' | 'audio' | 'gameplay' | 'data';
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   state,
@@ -84,6 +85,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {(
               [
                 ['appearance', 'Aparência & Tema', Palette],
+                ['accessibility', 'Acessibilidade', HeartHandshake],
                 ['audio', 'Áudio & Efeitos', Volume2],
                 ['gameplay', 'Jogabilidade', Gamepad2],
                 ['data', 'Dados & Save', Database],
@@ -158,6 +160,122 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </button>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {cat === 'accessibility' && (
+              <div className="switch-os-section">
+                <h3 className="subsection-title">Auxílio Motor &amp; Conforto Visual</h3>
+
+                <label className="switch-toggle-row">
+                  <div>
+                    <strong style={{ display: 'block', fontSize: '0.84rem' }}>
+                      Auto-Clique de Acessibilidade (2 cliques/s)
+                    </strong>
+                    <small style={{ color: 'var(--text-secondary)', fontSize: '0.73rem' }}>
+                      Ataque leve contínuo (85% do dano base, combo até 1.4×) para evitar esforço repetitivo sem ficar apelão.
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(state.settings.assistAutoClick)}
+                    className={`switch-pill-toggle ${state.settings.assistAutoClick ? 'on' : ''}`}
+                    onClick={() =>
+                      onUpdateSettings({ assistAutoClick: !state.settings.assistAutoClick })
+                    }
+                  >
+                    <span className="switch-pill-knob" />
+                  </button>
+                </label>
+
+                <label className="switch-toggle-row">
+                  <div>
+                    <strong style={{ display: 'block', fontSize: '0.84rem' }}>
+                      Segurar para Atacar (Mouse ou Espaço)
+                    </strong>
+                    <small style={{ color: 'var(--text-secondary)', fontSize: '0.73rem' }}>
+                      Mantenha o clique pressionado no inimigo ou segure Espaço para atacar sem martelar o botão.
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={state.settings.holdToAttack ?? true}
+                    className={`switch-pill-toggle ${(state.settings.holdToAttack ?? true) ? 'on' : ''}`}
+                    onClick={() =>
+                      onUpdateSettings({ holdToAttack: !(state.settings.holdToAttack ?? true) })
+                    }
+                  >
+                    <span className="switch-pill-knob" />
+                  </button>
+                </label>
+
+                <label className="switch-toggle-row">
+                  <div>
+                    <strong style={{ display: 'block', fontSize: '0.84rem' }}>
+                      Coleta Assistida de Bônus Voador &amp; Presentes
+                    </strong>
+                    <small style={{ color: 'var(--text-secondary)', fontSize: '0.73rem' }}>
+                      Coleta automaticamente o Bônus Voador e Presentes após 2,5s na tela (com 75% de eficiência).
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(state.settings.assistAutoCollect)}
+                    className={`switch-pill-toggle ${state.settings.assistAutoCollect ? 'on' : ''}`}
+                    onClick={() =>
+                      onUpdateSettings({ assistAutoCollect: !state.settings.assistAutoCollect })
+                    }
+                  >
+                    <span className="switch-pill-knob" />
+                  </button>
+                </label>
+
+                <label className="switch-toggle-row">
+                  <div>
+                    <strong style={{ display: 'block', fontSize: '0.84rem' }}>
+                      Reduzir Tremores e Flashes (Conforto Visual)
+                    </strong>
+                    <small style={{ color: 'var(--text-secondary)', fontSize: '0.73rem' }}>
+                      Desativa o tremor de tela em críticos, flashes intensos e reduz partículas.
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(state.settings.reducedMotion)}
+                    className={`switch-pill-toggle ${state.settings.reducedMotion ? 'on' : ''}`}
+                    onClick={() =>
+                      onUpdateSettings({ reducedMotion: !state.settings.reducedMotion })
+                    }
+                  >
+                    <span className="switch-pill-knob" />
+                  </button>
+                </label>
+
+                <label className="switch-toggle-row">
+                  <div>
+                    <strong style={{ display: 'block', fontSize: '0.84rem' }}>
+                      Modo de Alto Contraste &amp; Leitura Nítida
+                    </strong>
+                    <small style={{ color: 'var(--text-secondary)', fontSize: '0.73rem' }}>
+                      Aumenta o contraste de textos secundários e reforça contornos dos painéis.
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(state.settings.highContrastText)}
+                    className={`switch-pill-toggle ${state.settings.highContrastText ? 'on' : ''}`}
+                    onClick={() =>
+                      onUpdateSettings({ highContrastText: !state.settings.highContrastText })
+                    }
+                  >
+                    <span className="switch-pill-knob" />
+                  </button>
+                </label>
               </div>
             )}
 

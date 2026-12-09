@@ -17,6 +17,7 @@ import { useNow } from '../hooks/useNow';
 import { KANTO_ROUTES } from '../data/kantoCampaign';
 import {
   KANTO_POKEDEX,
+  SQUAD_EVOLUTIONS,
   STONE_EVOLUTIONS,
   TYPE_COLORS,
   getPokemonById,
@@ -114,8 +115,11 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
   const xpNeeded = getXpForNextLevel(state.starterLevel);
   const xpPercent = Math.min(100, Math.round((state.starterXp / xpNeeded) * 100));
 
+  const partnerNextEvo = SQUAD_EVOLUTIONS[partnerId];
   const nextEvoLevel =
-    state.starterLevel < 16 ? 16 : state.starterLevel < 36 ? 36 : null;
+    partnerNextEvo && state.starterLevel < partnerNextEvo.level
+      ? partnerNextEvo.level
+      : null;
 
   const activeHelpers = TEAM_HELPERS.filter((h) => (state.helpers[h.id] || 0) > 0);
   const capturedIds = Object.keys(state.capturedSpecies)

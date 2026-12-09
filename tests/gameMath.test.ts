@@ -14,6 +14,7 @@ import {
   getSquadXpForNextLevel,
   importSaveString,
   loadGameState,
+  resolvePartnerEvolution,
   sanitizeState,
   saveGameState,
   syncPartnerSquadState,
@@ -257,5 +258,14 @@ describe('Gen 1-3 Expansion & Mega Evolution', () => {
     const normal = computeCombatStats(state, [], undefined, null, 1);
     const mega = computeCombatStats(state, [], undefined, null, 3.2);
     expect(mega.clickDamage).toBeGreaterThan(normal.clickDamage * 2.5);
+  });
+
+  it('never re-evolves final evolution partners and evolves multi-stage partners accurately', () => {
+    expect(resolvePartnerEvolution(6, 16)).toEqual({ evolved: false, fromId: 6, toId: 6 });
+    expect(resolvePartnerEvolution(6, 36)).toEqual({ evolved: false, fromId: 6, toId: 6 });
+    expect(resolvePartnerEvolution(12, 36)).toEqual({ evolved: false, fromId: 12, toId: 12 });
+    expect(resolvePartnerEvolution(4, 16)).toEqual({ evolved: true, fromId: 4, toId: 5 });
+    expect(resolvePartnerEvolution(4, 40)).toEqual({ evolved: true, fromId: 4, toId: 6 });
+    expect(resolvePartnerEvolution(252, 16)).toEqual({ evolved: true, fromId: 252, toId: 253 });
   });
 });
