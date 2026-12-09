@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Award,
+  Backpack,
   BookOpen,
   Crown,
   HelpCircle,
@@ -25,6 +26,7 @@ interface HeaderBarProps {
   soundEnabled: boolean;
   onToggleSound: () => void;
   onOpenPokedex: () => void;
+  onOpenBag: () => void;
   onOpenWheel: () => void;
   onOpenTower: () => void;
   onOpenSkillTree: () => void;
@@ -45,6 +47,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   soundEnabled,
   onToggleSound,
   onOpenPokedex,
+  onOpenBag,
   onOpenWheel,
   onOpenTower,
   onOpenSkillTree,
@@ -113,6 +116,15 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         {/* Right: Modes & System Utilities */}
         <div className="header-actions-bar">
           <div className="header-feature-group">
+            <button
+              onClick={onOpenBag}
+              className="nb-btn header-action-btn"
+              title="Mochila: Pedras Evolutivas, Fragmentos e Crafting"
+            >
+              <Backpack className="icon-xs" style={{ color: '#FACC15' }} />
+              <span className="hide-sm">Mochila</span>
+            </button>
+
             <button
               onClick={onOpenWheel}
               className={`nb-btn header-action-btn ${freeSpinReady ? 'challenge-pulse' : ''}`}

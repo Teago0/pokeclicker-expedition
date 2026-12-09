@@ -5722,3 +5722,873 @@ header .nb-card-sm {
   grid-template-columns: 1fr auto;
   gap: 6px;
 }
+
+
+/* =========================================================
+   V20: NINTENDO SWITCH / SCARLET-VIOLET UNIFIED TYPOGRAPHY,
+   CONSOLE PALETTE, TACTILE CONTROLS & PART 2 GAME SYSTEMS
+   ========================================================= */
+
+/* 1. Strong, Readable Typography (Zero thin weights or tiny pixel text) */
+:root {
+  --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'Chakra Petch', sans-serif;
+  --font-pixel: 'Chakra Petch', sans-serif;
+}
+
+body,
+button,
+input,
+select {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-weight: 600;
+}
+
+.font-display {
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 800 !important;
+}
+
+.font-pixel,
+.font-mono {
+  font-family: 'Chakra Petch', sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em;
+}
+
+/* 2. Unified Pokémon Indigo & Scarlet Switch Palette + OLED Night Theme */
+[data-theme='rotom-dark'] {
+  --bg: #0b192c;
+  --card-bg: #132743;
+  --subcard-bg: #1b365d;
+  --border-blue: #2d5284;
+  --ink: #2d5284;
+  --text: #f8fafc;
+  --muted: #cbd5e1;
+}
+
+[data-theme='oled-night'] {
+  --bg: #050811;
+  --card-bg: #0b1220;
+  --subcard-bg: #111c33;
+  --border-blue: #223b63;
+  --ink: #223b63;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+}
+
+[data-theme='oled-night'] body,
+[data-theme='oled-night'] .app-shell {
+  background: radial-gradient(circle at 20% 20%, #0d1629 0%, #050811 70%) !important;
+  color: #f8fafc;
+}
+
+[data-theme='rotom-dark'] body,
+[data-theme='rotom-dark'] .app-shell {
+  background:
+    linear-gradient(rgba(45, 82, 132, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(45, 82, 132, 0.09) 1px, transparent 1px),
+    linear-gradient(160deg, #0b192c 0%, #102442 60%, #091526 100%) !important;
+  background-size: 28px 28px, 28px 28px, 100% 100% !important;
+  color: #f8fafc;
+}
+
+[data-theme='rotom-dark'] .nb-card,
+[data-theme='rotom-dark'] .panel-card,
+[data-theme='oled-night'] .nb-card,
+[data-theme='oled-night'] .panel-card {
+  background: #132743 !important;
+  border: 1.5px solid #2d5284 !important;
+  color: #f8fafc !important;
+}
+
+[data-theme='oled-night'] .nb-card,
+[data-theme='oled-night'] .panel-card {
+  background: #0b1220 !important;
+}
+
+[data-theme='rotom-dark'] .nb-card-sm,
+[data-theme='rotom-dark'] .shop-item-card,
+[data-theme='oled-night'] .nb-card-sm,
+[data-theme='oled-night'] .shop-item-card {
+  background: #1b365d !important;
+  border: 1.5px solid #2d5284 !important;
+  color: #f8fafc !important;
+}
+
+[data-theme='oled-night'] .nb-card-sm,
+[data-theme='oled-night'] .shop-item-card {
+  background: #111c33 !important;
+}
+
+[data-theme='rotom-dark'] .nb-btn:not(.nb-btn-primary):not(.nb-btn-accent):not(.nb-btn-red):not(.btn-emerald-unlock):not(.switch-seg-btn.active):not(.switch-selected),
+[data-theme='oled-night'] .nb-btn:not(.nb-btn-primary):not(.nb-btn-accent):not(.nb-btn-red):not(.btn-emerald-unlock):not(.switch-seg-btn.active):not(.switch-selected) {
+  background: #1b365d;
+  color: #f8fafc;
+  border-color: #2d5284;
+  border-bottom: 3px solid #0d1e36;
+}
+
+/* 3. Nintendo Switch Segmented Tabs (Left Column & Modals) */
+.switch-seg-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9px;
+  background: #0d1e36;
+  border: 1.5px solid #2d5284;
+  margin-bottom: 10px;
+}
+
+.left-tabs-5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.switch-seg-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border-radius: 6px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.switch-seg-btn:hover:not(.active) {
+  background: rgba(45, 82, 132, 0.35);
+  color: #ffffff;
+}
+
+.switch-seg-btn.active {
+  background: #ffffff !important;
+  color: #0b192c !important;
+  border-color: #ffffff !important;
+  border-bottom: 3px solid #ef4444 !important;
+  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.2);
+}
+
+.switch-seg-btn.active svg {
+  color: #0b192c !important;
+}
+
+/* Right Column Tactile Console Tabs & QTD Selector */
+[data-theme='rotom-dark'] .shop-tab,
+[data-theme='oled-night'] .shop-tab {
+  background: #0d1e36 !important;
+  border: 1.5px solid #2d5284 !important;
+  border-bottom: 4px solid #071222 !important;
+  color: #cbd5e1 !important;
+  border-radius: 8px !important;
+  clip-path: none !important;
+  font-weight: 700 !important;
+  font-size: 0.78rem !important;
+}
+
+[data-theme='rotom-dark'] .shop-tab.active,
+[data-theme='oled-night'] .shop-tab.active {
+  background: #ffffff !important;
+  color: #0b192c !important;
+  border-color: #84cc16 !important;
+  border-bottom: 4px solid #84cc16 !important;
+  box-shadow: 0 4px 12px rgba(132, 204, 22, 0.25) !important;
+}
+
+[data-theme='rotom-dark'] .bulk-btn,
+[data-theme='oled-night'] .bulk-btn {
+  background: #0d1e36 !important;
+  border: 1.5px solid #2d5284 !important;
+  border-bottom: 3px solid #071222 !important;
+  color: #e2e8f0 !important;
+  font-size: 0.76rem !important;
+}
+
+[data-theme='rotom-dark'] .bulk-btn.nb-btn-primary,
+[data-theme='oled-night'] .bulk-btn.nb-btn-primary {
+  background: #facc15 !important;
+  color: #0b192c !important;
+  border-color: #eab308 !important;
+  border-bottom: 3px solid #a16207 !important;
+}
+
+/* 4. Crisp Party Cards 3x2 Readability (13-14px bold + shadow) */
+.za-party-card.filled {
+  background: linear-gradient(180deg, #1b365d 0%, #112440 100%) !important;
+  border-color: #2d5284 !important;
+  min-height: 94px;
+}
+
+.za-party-card.paralyzed {
+  border-color: #facc15 !important;
+  opacity: 0.68;
+}
+
+.za-card-lv {
+  font-size: 0.74rem !important;
+  color: #facc15;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.za-card-dps {
+  font-size: 0.74rem !important;
+  color: #7dd3fc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.za-card-name {
+  font-size: 0.82rem !important;
+  font-weight: 800 !important;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.za-party-card.locked {
+  background: rgba(13, 30, 54, 0.85) !important;
+  border: 1.5px dashed #2d5284 !important;
+  color: #cbd5e1 !important;
+  font-size: 0.74rem !important;
+}
+
+.za-party-card.locked small {
+  color: #7dd3fc;
+  font-weight: 700;
+}
+
+/* 5. Elegant Pokémon Lock Card (Auto-Attack / Locked Features) */
+.poke-lock-card {
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(15, 35, 63, 0.92);
+  border: 1.5px solid #2d5284;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.poke-lock-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.poke-lock-icon-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1.5px solid rgba(250, 204, 21, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.poke-lock-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.poke-lock-info strong {
+  font-size: 0.92rem;
+  color: #ffffff;
+}
+
+.poke-req-pill {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid #38bdf8;
+  color: #bae6fd;
+  font-size: 0.72rem;
+}
+
+.poke-lock-desc {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+.btn-emerald-unlock {
+  background: linear-gradient(180deg, #10b981, #059669) !important;
+  color: #ffffff !important;
+  border-color: #34d399 !important;
+  border-bottom: 3px solid #047857 !important;
+}
+
+/* 6. Arena Status Plate & 4 Big DS/Switch Command Buttons */
+.enemy-header {
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 6px 8px 0;
+}
+
+.gba-status-box {
+  width: 248px !important;
+  padding: 8px 10px !important;
+  background: rgba(15, 35, 63, 0.94) !important;
+  border: 2px solid #2d5284 !important;
+  border-left: 4px solid #ef4444 !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.gba-enemy-name {
+  font-size: 0.96rem !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+}
+
+.gba-lv {
+  font-size: 0.82rem !important;
+  color: #facc15 !important;
+}
+
+.gba-hp-nums {
+  font-size: 0.76rem !important;
+  color: #e2e8f0 !important;
+}
+
+.gba-inline-catch {
+  color: #7dd3fc;
+  font-weight: 800;
+}
+
+.gym-field-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  border: 1px solid;
+  background: rgba(11, 25, 44, 0.85);
+  font-size: 0.68rem;
+  color: #f8fafc;
+}
+
+.ds-command-deck {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.ds-cmd-btn {
+  position: relative;
+  overflow: hidden;
+  padding: 7px 10px !important;
+  border-radius: 9px !important;
+  border: 2px solid rgba(255, 255, 255, 0.35) !important;
+  border-bottom: 4px solid rgba(0, 0, 0, 0.45) !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+}
+
+.ds-cmd-cd-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.38);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ds-cmd-btn > *:not(.ds-cmd-cd-fill) {
+  position: relative;
+  z-index: 2;
+}
+
+.ds-cmd-fight {
+  background: linear-gradient(180deg, #dc2626, #991b1b) !important;
+}
+
+.ds-cmd-bag {
+  background: linear-gradient(180deg, #2563eb, #1e40af) !important;
+}
+
+.ds-cmd-team {
+  background: linear-gradient(180deg, #d97706, #92400e) !important;
+}
+
+.ds-cmd-run {
+  background: linear-gradient(180deg, #059669, #065f46) !important;
+}
+
+.ds-cmd-text strong {
+  font-size: 0.84rem !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+.ds-cmd-text span {
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+}
+
+/* 7. Nintendo Switch OS System Settings Modal */
+.switch-settings-shell {
+  max-width: 780px !important;
+  width: 94vw !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.switch-os-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1.5px solid #2d5284;
+  background: #0d1e36;
+}
+
+.switch-os-body {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  min-height: 360px;
+}
+
+@media (max-width: 680px) {
+  .switch-os-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.switch-os-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 10px;
+  background: #0d1e36;
+  border-right: 1.5px solid #2d5284;
+}
+
+.switch-os-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.switch-os-nav-btn.active {
+  background: #ffffff;
+  color: #0b192c;
+  border-left: 4px solid #38bdf8;
+}
+
+.switch-os-pane {
+  padding: 16px;
+  overflow-y: auto;
+  max-height: 68vh;
+}
+
+.switch-theme-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.switch-theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 9px;
+  border: 2px solid #2d5284;
+  background: #1b365d;
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.switch-theme-card.active {
+  background: #ffffff;
+  color: #0b192c;
+  border-color: #84cc16;
+  box-shadow: 0 0 0 2px #84cc16;
+}
+
+.switch-theme-swatch {
+  width: 100%;
+  height: 44px;
+  border-radius: 6px;
+  border: 2px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.switch-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #1b365d;
+  border: 1px solid #2d5284;
+  margin-bottom: 8px;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.switch-pill-toggle {
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  border: none;
+  background: #334155;
+  padding: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  transition: background 0.15s ease;
+}
+
+.switch-pill-toggle.on {
+  background: #06b6d4;
+}
+
+.switch-pill-knob {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.15s ease;
+}
+
+.switch-pill-toggle.on .switch-pill-knob {
+  transform: translateX(20px);
+}
+
+.switch-slider-box {
+  padding: 12px;
+  border-radius: 8px;
+  background: #1b365d;
+  border: 1px solid #2d5284;
+  font-size: 0.84rem;
+}
+
+/* 8. Berry Farm, Bag/Crafting, Expeditions, DS Trainer Card & Hall of Fame */
+.berry-garden-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.berry-plot {
+  min-height: 76px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1.5px solid #2d5284;
+  background: linear-gradient(180deg, #1b365d 0%, #162436 100%);
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.berry-plot.empty.can-plant:hover {
+  border-color: #4ade80;
+}
+
+.berry-plot.ripe {
+  background: linear-gradient(180deg, #163e36 0%, #102a2a 100%);
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.25);
+}
+
+.berry-seed-shop {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.berry-seed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+}
+
+.berry-seed-row.selected {
+  border-color: #84cc16 !important;
+  box-shadow: 0 0 0 1px #84cc16;
+}
+
+.berry-seed-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: #f8fafc;
+  cursor: pointer;
+  text-align: left;
+  flex: 1;
+}
+
+.berry-seed-select div {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.74rem;
+}
+
+.berry-seed-select small {
+  color: #94a3b8;
+  font-size: 0.66rem;
+}
+
+.expedition-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.expedition-active-row,
+.expedition-mission-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+}
+
+.expedition-active-row {
+  flex-direction: row;
+  align-items: center;
+}
+
+.expedition-active-row strong,
+.expedition-active-row small {
+  display: block;
+}
+
+.bag-tab-body {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.bag-stones-grid,
+.bag-craft-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.bag-stone-card,
+.bag-craft-card {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bag-stone-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.bag-qty-pill {
+  display: block;
+  font-size: 0.72rem;
+  margin-top: 2px;
+}
+
+.bag-evo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.bag-evo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+}
+
+.bag-evo-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.bag-shards-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.bag-shard-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  font-size: 0.72rem;
+}
+
+.bag-shard-pill strong {
+  display: block;
+  font-size: 0.84rem;
+}
+
+.ds-trainer-card {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1b365d 0%, #0d1e36 100%);
+  border: 2px solid #facc15;
+}
+
+@media (max-width: 720px) {
+  .ds-trainer-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ds-tc-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ds-tc-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  background: #0b192c;
+  border: 2px solid #38bdf8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ds-tc-rank {
+  display: block;
+  font-size: 0.7rem;
+}
+
+.ds-tc-name {
+  display: block;
+  font-size: 1rem;
+  color: #ffffff;
+}
+
+.ds-tc-fav {
+  display: block;
+  font-size: 0.72rem;
+  color: #cbd5e1;
+}
+
+.ds-tc-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.76rem;
+}
+
+.ds-tc-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ds-tc-badges {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.ds-tc-badge-slot {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1.5px solid #2d5284;
+  background: #0b192c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ds-tc-badge-slot.polished {
+  border-color: #facc15;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+}
+
+.hof-modal-box {
+  padding: 0 !important;
+  overflow: hidden;
+  border-color: #facc15 !important;
+}
+
+.hof-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: linear-gradient(90deg, #b45309, #eab308);
+  color: #ffffff;
+}
+
+.hof-squad-stage {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 16px;
+}
+
+.hof-poke-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px;
+  text-align: center;
+}
+
+.hof-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid #2d5284;
+  flex-wrap: wrap;
+}

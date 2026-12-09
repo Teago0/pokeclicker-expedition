@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   BarChart2,
   BookOpen,
+  Compass,
   Egg,
   FlaskConical,
   Lock,
@@ -9,10 +10,12 @@ import {
   RefreshCw,
   ScrollText,
   ShieldCheck,
+  Sprout,
   Swords,
 } from 'lucide-react';
 import { KANTO_ROUTES } from '../data/kantoCampaign';
 import {
+  KANTO_POKEDEX,
   STONE_EVOLUTIONS,
   TYPE_COLORS,
   getPokemonById,
@@ -26,11 +29,13 @@ import {
   TEAM_HELPERS,
   getHelperMilestoneMultiplier,
 } from '../data/shopAndSkills';
-import type { EggRarity, GameState, HeldItemId } from '../types/game';
+import { BERRIES, EXPEDITION_MISSIONS } from '../data/systemsData';
+import type { BerryId, EggRarity, GameState, HeldItemId } from '../types/game';
 import {
   type ComputedCombatStats,
   computeSquadSynergies,
   formatNumber,
+  getBerryAuras,
   getSquadMemberPower,
   getSquadSlotUnlockCost,
   getSquadXpForNextLevel,
@@ -40,11 +45,12 @@ import { KantoBadgeIcon } from './KantoBadgeIcon';
 import { PokemonEggSprite } from './PokemonEggSprite';
 import { PokemonSprite } from './PokemonSprite';
 
-type LeftTab = 'team' | 'daycare' | 'quests' | 'research';
+type LeftTab = 'team' | 'berries' | 'daycare' | 'quests' | 'research';
 
 interface TeamColumnProps {
   state: GameState;
   combat: ComputedCombatStats;
+  paralyzedSlotIndex?: number | null;
   onOpenPokedex: () => void;
   onOpenSummary: (pokemonId: number) => void;
   onUseRareCandy: () => void;
@@ -57,11 +63,17 @@ interface TeamColumnProps {
   onBuyEggSlot: () => void;
   onUseEvolutionStone: (fromId: number, toId: number) => void;
   onStartResearch: (researchId: string) => void;
+  onBuyBerrySeed: (berryId: BerryId) => void;
+  onPlantBerry: (plotIndex: number, berryId: BerryId) => void;
+  onHarvestBerry: (plotIndex: number) => void;
+  onStartExpedition: (missionId: string, pokemonId: number) => void;
+  onClaimExpedition: (uid: string) => void;
 }
 
 export const TeamColumn: React.FC<TeamColumnProps> = ({
   state,
   combat,
+  paralyzedSlotIndex = null,
   onOpenPokedex,
   onOpenSummary,
   onUseRareCandy,
@@ -74,10 +86,16 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
   onBuyEggSlot,
   onUseEvolutionStone,
   onStartResearch,
+  onBuyBerrySeed,
+  onPlantBerry,
+  onHarvestBerry,
+  onStartExpedition,
+  onClaimExpedition,
 }) => {
   const [tab, setTab] = useState<LeftTab>('team');
   const [showDpsBreakdown, setShowDpsBreakdown] = useState(false);
   const [pickingItemFor, setPickingItemFor] = useState<number | null>(null);
+  const [selectedSeed, setSelectedSeed] = useState<BerryId>('oran');
 
   const partnerId =
     state.activePartnerId ||
@@ -249,18 +267,26 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
         </div>
       </div>
 
-      {/* Left Column 4 Compact Tabs */}
+      {/* Left Column 5 Switch Segmented Tabs (Time, Berries, Ovos, Missões, Lab) */}
       <div className="nb-card panel-card flex-grow-card">
-        <div className="left-tabs-row left-tabs-4">
+        <div className="switch-seg-tabs left-tabs-5">
           <button
-            className={`left-tab-btn ${tab === 'team' ? 'active' : ''}`}
+            className={`switch-seg-btn ${tab === 'team' ? 'active' : ''}`}
             onClick={() => setTab('team')}
           >
             <BookOpen className="icon-xs" />
             <span>Time</span>
           </button>
           <button
-            className={`left-tab-btn ${tab === 'daycare' ? 'active' : ''}`}
+            className={`switch-seg-btn ${tab === 'berries' ? 'active' : ''}`}
+            onClick={() => setTab('berries')}
+            title="Fazenda de Berries"
+          >
+            <Sprout className="icon-xs" />
+            <span>Berries</span>
+          </button>
+          <button
+            className={`switch-seg-btn ${tab === 'daycare' ? 'active' : ''}`}
             onClick={() => setTab('daycare')}
             title={readyEggsCount > 0 ? `${readyEggsCount} ovo(s) na incubadora` : 'Incubadora de Ovos'}
           >
@@ -271,7 +297,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
             )}
           </button>
           <button
-            className={`left-tab-btn ${tab === 'quests' ? 'active' : ''}`}
+            className={`switch-seg-btn ${tab === 'quests' ? 'active' : ''}`}
             onClick={() => setTab('quests')}
             title={readyQuestsCount > 0 ? `${readyQuestsCount} missão(ões) ativa(s)` : 'Missões'}
           >
@@ -282,7 +308,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
             )}
           </button>
           <button
-            className={`left-tab-btn ${tab === 'research' ? 'active' : ''}`}
+            className={`switch-seg-btn ${tab === 'research' ? 'active' : ''}`}
             onClick={() => setTab('research')}
           >
             <FlaskConical className="icon-xs" />
@@ -387,13 +413,14 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
                 );
                 const heldId = state.equippedHeldItems?.[pid] || null;
                 const isPartner = state.activePartnerId === pid;
+                const isParalyzed = paralyzedSlotIndex === idx;
 
                 return (
                   <button
                     key={pid}
                     type="button"
                     onClick={() => onOpenSummary(pid)}
-                    className={`za-party-card filled ${isPartner ? 'selected' : ''}`}
+                    className={`za-party-card filled ${isPartner ? 'selected' : ''} ${isParalyzed ? 'paralyzed' : ''}`}
                     style={{
                       borderTopColor: primaryColor,
                     }}
@@ -401,7 +428,9 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
                   >
                     <div className="za-card-top">
                       <span className="za-card-lv font-pixel">Lv.{sLvl}</span>
-                      <span className="za-card-dps font-mono">⚡{formatNumber(pwr)}</span>
+                      <span className="za-card-dps font-mono">
+                        {isParalyzed ? '⚡PRZ' : `⚡${formatNumber(pwr)}`}
+                      </span>
                     </div>
 
                     <div className="za-card-sprite">
@@ -576,6 +605,124 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
               <BookOpen className="icon-xs" />
               <span>Abrir Pokédex &amp; Equipar Time</span>
             </button>
+          </div>
+        )}
+
+        {/* Berry Farm Tab (Cookie Clicker Garden Style) */}
+        {tab === 'berries' && (
+          <div className="team-subsection">
+            {(() => {
+              const nowMs = Date.now();
+              const auras = getBerryAuras(state, nowMs);
+              const seedIds = Object.keys(BERRIES) as BerryId[];
+              const activeSeedDef = BERRIES[selectedSeed];
+              return (
+                <>
+                  <div className="subsection-header">
+                    <h3 className="subsection-title">🌱 Fazenda de Berries</h3>
+                    <span className="font-mono qp-badge">{auras.matureCount}/6 Maduras</span>
+                  </div>
+                  <p className="empty-text">
+                    Berries maduras no canteiro dão <strong>auras passivas</strong>! Colha para
+                    multiplicar sementes e buscar mutações raras.
+                  </p>
+
+                  {/* 6-Plot 3x2 Garden */}
+                  <div className="berry-garden-grid">
+                    {(state.berryPlots || []).map((plot) => {
+                      if (!plot.berryId) {
+                        const haveSeeds = (state.berrySeeds?.[selectedSeed] || 0) > 0;
+                        return (
+                          <button
+                            key={plot.plotIndex}
+                            type="button"
+                            className={`berry-plot empty ${haveSeeds ? 'can-plant' : ''}`}
+                            disabled={!haveSeeds}
+                            onClick={() => onPlantBerry(plot.plotIndex, selectedSeed)}
+                            title={
+                              haveSeeds
+                                ? `Plantar ${activeSeedDef.name}`
+                                : `Compre sementes de ${activeSeedDef.name} abaixo`
+                            }
+                          >
+                            <Sprout className="icon-xs" style={{ color: '#4ADE80' }} />
+                            <span>Lote {plot.plotIndex + 1}</span>
+                            <small>{haveSeeds ? `Plantar ${activeSeedDef.name.split(' ')[0]}` : 'Sem semente'}</small>
+                          </button>
+                        );
+                      }
+                      const def = BERRIES[plot.berryId];
+                      const elapsed = Math.max(0, (nowMs - plot.plantedAt) / 1000);
+                      const pct = Math.min(100, Math.round((elapsed / plot.growSeconds) * 100));
+                      const ripe = pct >= 100;
+                      const stageEmoji = ripe ? '🍓' : pct >= 60 ? '🌼' : pct >= 25 ? '🌿' : '🌱';
+                      const secsLeft = Math.max(0, Math.ceil(plot.growSeconds - elapsed));
+
+                      return (
+                        <button
+                          key={plot.plotIndex}
+                          type="button"
+                          className={`berry-plot planted ${ripe ? 'ripe' : ''}`}
+                          style={{ borderColor: ripe ? def.color : undefined }}
+                          onClick={() => ripe && onHarvestBerry(plot.plotIndex)}
+                          title={
+                            ripe
+                              ? `${def.name} Madura (${def.auraLabel}) — Clique para colher!`
+                              : `${def.name} crescendo (${secsLeft}s restantes)`
+                          }
+                        >
+                          {ripe ? (
+                            <ItemSprite itemSlug={def.itemSlug} fallbackEmoji="🍓" alt={def.name} size={28} />
+                          ) : (
+                            <span style={{ fontSize: '1.15rem' }}>{stageEmoji}</span>
+                          )}
+                          <strong style={{ color: ripe ? def.color : '#E2E8F0' }}>
+                            {def.name.replace(' Berry', '')}
+                          </strong>
+                          <small className="font-mono">
+                            {ripe ? `${def.auraLabel} • Colher` : `${secsLeft}s`}
+                          </small>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Seed Selector & Shop */}
+                  <div className="berry-seed-shop">
+                    {seedIds.map((bid) => {
+                      const def = BERRIES[bid];
+                      const count = state.berrySeeds?.[bid] || 0;
+                      return (
+                        <div
+                          key={bid}
+                          className={`nb-card-sm berry-seed-row ${selectedSeed === bid ? 'selected' : ''}`}
+                        >
+                          <button
+                            type="button"
+                            className="berry-seed-select"
+                            onClick={() => setSelectedSeed(bid)}
+                          >
+                            <ItemSprite itemSlug={def.itemSlug} fallbackEmoji="🍓" alt={def.name} size={20} />
+                            <div>
+                              <strong>{def.name} ({count})</strong>
+                              <small>{def.auraLabel} • {Math.round(def.growSeconds / 60)}m</small>
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            className="nb-btn btn-mini nb-btn-primary"
+                            disabled={state.money < def.seedCost}
+                            onClick={() => onBuyBerrySeed(bid)}
+                          >
+                            ₽{formatNumber(def.seedCost)}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              );
+            })()}
           </div>
         )}
 
@@ -775,13 +922,100 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
           </div>
         )}
 
-        {/* 4th Tab: Laboratório de Pesquisa (Locked until 1 Rebirth) */}
+        {/* 4th Tab: Expedições Poké Pelago + Laboratório de Pesquisa */}
         {tab === 'research' && (
           <div className="team-subsection">
+            {/* Poké Pelago Expeditions (Available early with >= 3 Pokédex species!) */}
+            <div className="subsection-header">
+              <h3 className="subsection-title">
+                <Compass className="icon-xs inline" /> Expedições ({(state.activeExpeditions || []).length}/3)
+              </h3>
+            </div>
+            {(() => {
+              const nowMs = Date.now();
+              const busyIds = new Set((state.activeExpeditions || []).map((e) => e.pokemonId));
+              const idlePokemon = KANTO_POKEDEX.filter(
+                (p) =>
+                  (state.capturedSpecies[p.id] || 0) > 0 &&
+                  !state.squad.includes(p.id) &&
+                  state.activePartnerId !== p.id &&
+                  !busyIds.has(p.id)
+              );
+              const uniqueCaughtCount = Object.keys(state.capturedSpecies).filter(
+                (k) => state.capturedSpecies[Number(k)] > 0
+              ).length;
+
+              return (
+                <div className="expedition-box">
+                  {(state.activeExpeditions || []).map((exp) => {
+                    const m = EXPEDITION_MISSIONS.find((x) => x.id === exp.missionId);
+                    const p = getPokemonById(exp.pokemonId);
+                    const done = nowMs >= exp.endsAt;
+                    const secsLeft = Math.max(0, Math.ceil((exp.endsAt - nowMs) / 1000));
+                    return (
+                      <div key={exp.uid} className="nb-card-sm expedition-active-row">
+                        <PokemonSprite pokemonId={p.id} name={p.name} size={28} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <strong>{m?.name || 'Expedição'}</strong>
+                          <small className="font-mono">
+                            {p.name} • {done ? 'Concluída!' : `${secsLeft}s`}
+                          </small>
+                        </div>
+                        {done && (
+                          <button
+                            type="button"
+                            className="nb-btn btn-mini btn-emerald-unlock"
+                            onClick={() => onClaimExpedition(exp.uid)}
+                          >
+                            Resgatar!
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {(state.activeExpeditions || []).length < 3 && (
+                    <div className="expedition-missions-list">
+                      {EXPEDITION_MISSIONS.map((mission) => {
+                        const unlocked = uniqueCaughtCount >= mission.minPokedex;
+                        const helperPoke = idlePokemon[0];
+                        return (
+                          <div key={mission.id} className="nb-card-sm expedition-mission-card">
+                            <div className="quest-top">
+                              <strong>{mission.icon} {mission.name}</strong>
+                              <span className="font-mono level-tag">
+                                {Math.round(mission.durationSeconds / 60)}m
+                              </span>
+                            </div>
+                            <p className="shop-item-desc">{mission.rewardText}</p>
+                            <button
+                              type="button"
+                              className="nb-btn btn-mini nb-btn-primary"
+                              disabled={!unlocked || !helperPoke}
+                              onClick={() => helperPoke && onStartExpedition(mission.id, helperPoke.id)}
+                            >
+                              {!unlocked
+                                ? `Requer ${mission.minPokedex} Pokédex`
+                                : !helperPoke
+                                ? 'Sem Pokémon ocioso'
+                                : `Enviar ${helperPoke.name}`}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            <div className="subsection-header" style={{ marginTop: 10 }}>
+              <h3 className="subsection-title">🔬 Lab do Prof. Carvalho</h3>
+            </div>
             {state.totalRebirths < 1 ? (
               <div className="nb-card-sm feature-lock-card">
                 <Lock className="icon-sm" style={{ color: '#A855F7' }} />
-                <strong>Laboratório Bloqueado</strong>
+                <strong>Pesquisas Avançadas Bloqueadas</strong>
                 <p>
                   Faça seu <strong>1º Rebirth</strong> no botão <strong>Talentos</strong> para
                   desbloquear as pesquisas permanentes do Prof. Carvalho!
@@ -792,9 +1026,6 @@ export const TeamColumn: React.FC<TeamColumnProps> = ({
               </div>
             ) : (
             <>
-            <div className="subsection-header">
-              <h3 className="subsection-title">🔬 Lab do Prof. Carvalho</h3>
-            </div>
             <p className="empty-text">
               Inicie 1 pesquisa por vez para desbloquear bônus permanentes!
             </p>

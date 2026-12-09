@@ -329,23 +329,28 @@ export interface StoneEvolutionRecipe {
   fromId: number;
   toId: number;
   stoneName: string;
+  stoneId: import('../types/game').EvolutionStoneId;
 }
 
 export const STONE_EVOLUTIONS: StoneEvolutionRecipe[] = [
-  { fromId: 25, toId: 26, stoneName: 'Pedra do Trovão' },
-  { fromId: 58, toId: 59, stoneName: 'Pedra do Fogo' },
-  { fromId: 37, toId: 38, stoneName: 'Pedra do Fogo' },
-  { fromId: 133, toId: 134, stoneName: 'Pedra da Água' },
-  { fromId: 133, toId: 135, stoneName: 'Pedra do Trovão' },
-  { fromId: 133, toId: 136, stoneName: 'Pedra do Fogo' },
-  { fromId: 44, toId: 45, stoneName: 'Pedra da Folha' },
-  { fromId: 70, toId: 71, stoneName: 'Pedra da Folha' },
-  { fromId: 102, toId: 103, stoneName: 'Pedra da Folha' },
-  { fromId: 61, toId: 62, stoneName: 'Pedra da Água' },
-  { fromId: 90, toId: 91, stoneName: 'Pedra da Água' },
-  { fromId: 120, toId: 121, stoneName: 'Pedra da Água' },
-  { fromId: 35, toId: 36, stoneName: 'Pedra da Lua' },
-  { fromId: 39, toId: 40, stoneName: 'Pedra da Lua' },
+  { fromId: 25, toId: 26, stoneName: 'Pedra do Trovão', stoneId: 'thunder-stone' },
+  { fromId: 58, toId: 59, stoneName: 'Pedra do Fogo', stoneId: 'fire-stone' },
+  { fromId: 37, toId: 38, stoneName: 'Pedra do Fogo', stoneId: 'fire-stone' },
+  { fromId: 133, toId: 134, stoneName: 'Pedra da Água', stoneId: 'water-stone' },
+  { fromId: 133, toId: 135, stoneName: 'Pedra do Trovão', stoneId: 'thunder-stone' },
+  { fromId: 133, toId: 136, stoneName: 'Pedra do Fogo', stoneId: 'fire-stone' },
+  { fromId: 44, toId: 45, stoneName: 'Pedra da Folha', stoneId: 'leaf-stone' },
+  { fromId: 70, toId: 71, stoneName: 'Pedra da Folha', stoneId: 'leaf-stone' },
+  { fromId: 102, toId: 103, stoneName: 'Pedra da Folha', stoneId: 'leaf-stone' },
+  { fromId: 61, toId: 62, stoneName: 'Pedra da Água', stoneId: 'water-stone' },
+  { fromId: 90, toId: 91, stoneName: 'Pedra da Água', stoneId: 'water-stone' },
+  { fromId: 120, toId: 121, stoneName: 'Pedra da Água', stoneId: 'water-stone' },
+  { fromId: 35, toId: 36, stoneName: 'Pedra da Lua', stoneId: 'moon-stone' },
+  { fromId: 39, toId: 40, stoneName: 'Pedra da Lua', stoneId: 'moon-stone' },
+  { fromId: 64, toId: 65, stoneName: 'Cabo Link', stoneId: 'link-cable' },
+  { fromId: 67, toId: 68, stoneName: 'Cabo Link', stoneId: 'link-cable' },
+  { fromId: 75, toId: 76, stoneName: 'Cabo Link', stoneId: 'link-cable' },
+  { fromId: 93, toId: 94, stoneName: 'Cabo Link', stoneId: 'link-cable' },
 ];
 
 export const SQUAD_EVOLUTIONS: Record<number, { toId: number; level: number }> = {

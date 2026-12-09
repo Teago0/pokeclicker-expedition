@@ -13,6 +13,7 @@ import {
 import type {
   ActiveBuff,
   ActiveSkillCooldowns,
+  BerryPlotState,
   GameState,
   KantoPokemonInfo,
   PokeballId,
@@ -20,6 +21,41 @@ import type {
   RouteTheme,
   TeamHelper,
 } from '../types/game';
+
+export function createDefaultBerryPlots(): BerryPlotState[] {
+  return Array.from({ length: 6 }, (_, i) => ({
+    plotIndex: i,
+    berryId: null,
+    plantedAt: 0,
+    growSeconds: 60,
+  }));
+}
+
+export function getBerryAuras(state: GameState, nowMs = Date.now()) {
+  let dpsBonus = 0;
+  let moneyBonus = 0;
+  let catchBonus = 0;
+  let cooldownSpeed = 1;
+  let eggSpeedBonus = 0;
+  let shinyBonus = 0;
+  let matureCount = 0;
+
+  for (const plot of state.berryPlots || []) {
+    if (!plot.berryId || !plot.plantedAt) continue;
+    const readyAt = plot.plantedAt + plot.growSeconds * 1000;
+    if (nowMs >= readyAt) {
+      matureCount += 1;
+      if (plot.berryId === 'oran') dpsBonus += 0.12;
+      else if (plot.berryId === 'sitrus') moneyBonus += 0.15;
+      else if (plot.berryId === 'razz') catchBonus += 0.12;
+      else if (plot.berryId === 'leppa') cooldownSpeed += 0.2;
+      else if (plot.berryId === 'lum') eggSpeedBonus += 0.25;
+      else if (plot.berryId === 'starf') shinyBonus += 0.45;
+    }
+  }
+
+  return { dpsBonus, moneyBonus, catchBonus, cooldownSpeed, eggSpeedBonus, shinyBonus, matureCount };
+}
 
 export const SAVE_KEY = 'pokeclicker_kanto_save_v5';
 
@@ -57,6 +93,33 @@ export function createInitialState(): GameState {
     battlePoints: 0,
     towerFloor: 1,
     vitamins: { protein: 0, carbos: 0 },
+    stones: {
+      'fire-stone': 0,
+      'water-stone': 0,
+      'thunder-stone': 0,
+      'leaf-stone': 0,
+      'moon-stone': 0,
+      'link-cable': 0,
+    },
+    shards: {
+      fogo: 0,
+      agua: 0,
+      planta: 0,
+      eletrico: 0,
+      psiquico: 0,
+      pedra: 0,
+    },
+    berryPlots: createDefaultBerryPlots(),
+    berrySeeds: {
+      oran: 3,
+      sitrus: 1,
+      razz: 0,
+      leppa: 0,
+      lum: 0,
+      starf: 0,
+    },
+    activeExpeditions: [],
+    hallOfFame: [],
     activeResearch: null,
     completedResearch: [],
     eggSlots: 1,
@@ -76,6 +139,9 @@ export function createInitialState(): GameState {
       totalCaptured: 0,
       totalEggsHatched: 0,
       totalQuestsCompleted: 0,
+      highestCrit: 0,
+      totalPlaySeconds: 0,
+      trainerAvatarId: 25,
     },
     settings: {
       theme: 'rotom-dark',
@@ -207,6 +273,7 @@ export interface ComputedCombatStats {
   catchBonus: number;
   autoClicksPerSec: number;
   capturedPassiveDps: number;
+  skillCooldownSpeed: number;
 }
 
 export interface SquadSynergyBonus {
@@ -397,6 +464,8 @@ export function computeCombatStats(
     }
   }
 
+  const berryAuras = getBerryAuras(state);
+
   // Shiny Diminishing Returns: +10% for first Shiny of a species, +1% per duplicate
   let shinyBonusTotal = 0;
   for (const count of Object.values(state.shinySpecies)) {
@@ -409,13 +478,13 @@ export function computeCombatStats(
   // Shop upgrades
   let critChance = 0.05 + skillCritChance + syn.critBonus * synMult;
   let critMultiplier = hasGolpeDevastador ? 5.0 : 2.2 + skillCritMult;
-  let shinyChance = (1 / 512) * skillShinyMult; // Realistic 1/512 base
+  let shinyChance = (1 / 512) * skillShinyMult * (1 + berryAuras.shinyBonus); // Realistic 1/512 base
   let moneyMultiplier =
-    1 * skillMoneyMult * heldAmuletMult * (1 + (syn.moneyMult - 1) * synMult);
+    1 * skillMoneyMult * heldAmuletMult * (1 + (syn.moneyMult - 1) * synMult) * (1 + berryAuras.moneyBonus);
   let xpMultiplier = 1 * skillXpMult * (1 + (syn.xpMult - 1) * synMult);
   let clickUpgradeMult = 1 * proteinMult * (1 + (syn.clickMult - 1) * synMult);
   let clickDpsRatio = 0;
-  let dpsUpgradeMult = 1 * carbosMult * (1 + (syn.dpsMult - 1) * synMult);
+  let dpsUpgradeMult = 1 * carbosMult * (1 + (syn.dpsMult - 1) * synMult) * (1 + berryAuras.dpsBonus);
 
   for (const upgId of state.purchasedUpgrades) {
     const upg = SPECIAL_UPGRADES.find((u) => u.id === upgId);
@@ -551,7 +620,8 @@ export function computeCombatStats(
   const clickDamage = Math.max(1, Math.round(rawClick + totalDps * clickDpsRatio));
 
   const equippedBall = POKEBALL_TIERS.find((b) => b.id === state.equippedPokeball);
-  const catchBonus = (equippedBall ? equippedBall.bonusCatchRate : 0) + skillCatchBonus;
+  const catchBonus =
+    (equippedBall ? equippedBall.bonusCatchRate : 0) + skillCatchBonus + berryAuras.catchBonus;
 
   const passiveMoneyPerSec = hasImperioSilph
     ? Math.max(5, Math.round((KANTO_ROUTES[state.currentRouteIndex]?.order || 1) * 25 * moneyMultiplier))
@@ -572,7 +642,7 @@ export function computeCombatStats(
     xpMultiplier,
     qpMultiplier: skillQpMult,
     shopDiscount: Math.min(0.4, skillDiscount),
-    eggSpeedMult: skillEggSpeed,
+    eggSpeedMult: skillEggSpeed + berryAuras.eggSpeedBonus,
     badgeMultiplier,
     shinyMultiplier,
     achievementMultiplier,
@@ -580,6 +650,7 @@ export function computeCombatStats(
     catchBonus,
     autoClicksPerSec,
     capturedPassiveDps: 0,
+    skillCooldownSpeed: berryAuras.cooldownSpeed,
   };
 }
 
@@ -676,6 +747,15 @@ function mergeLoadedState(parsed: Partial<GameState>): GameState {
     ownedHeldItems: parsed.ownedHeldItems || {},
     equippedHeldItems: parsed.equippedHeldItems || {},
     vitamins: parsed.vitamins || { protein: 0, carbos: 0 },
+    stones: { ...initial.stones, ...(parsed.stones || {}) },
+    shards: { ...initial.shards, ...(parsed.shards || {}) },
+    berryPlots:
+      parsed.berryPlots && parsed.berryPlots.length === 6
+        ? parsed.berryPlots
+        : initial.berryPlots,
+    berrySeeds: { ...initial.berrySeeds, ...(parsed.berrySeeds || {}) },
+    activeExpeditions: parsed.activeExpeditions || [],
+    hallOfFame: parsed.hallOfFame || [],
     completedResearch: parsed.completedResearch || [],
     badges: parsed.badges || [],
     ownedPokeballs: parsed.ownedPokeballs || ['pokeball'],

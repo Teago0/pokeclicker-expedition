@@ -209,11 +209,14 @@ export interface SkillNode {
   valuePerRank: number;
 }
 
+export type AchievementTier = 'bronze' | 'silver' | 'gold' | 'master';
+
 export interface AchievementDef {
   id: string;
   name: string;
   description: string;
   icon: string;
+  tier: AchievementTier;
 }
 
 export type EggRarity = 'comum' | 'raro' | 'fossil' | 'misterioso';
@@ -291,7 +294,7 @@ export interface HitParticle {
 }
 
 export interface GameSettings {
-  theme: 'light' | 'rotom-dark';
+  theme: 'light' | 'rotom-dark' | 'oled-night';
   timeOfDay: 'auto' | 'day' | 'sunset' | 'night';
   autoAdvanceRoute: boolean;
   showCaptureToasts: boolean;
@@ -309,6 +312,51 @@ export interface GameStats {
   totalCaptured: number;
   totalEggsHatched: number;
   totalQuestsCompleted: number;
+  highestCrit: number;
+  totalPlaySeconds: number;
+  trainerAvatarId: number;
+}
+
+export type EvolutionStoneId =
+  | 'fire-stone'
+  | 'water-stone'
+  | 'thunder-stone'
+  | 'leaf-stone'
+  | 'moon-stone'
+  | 'link-cable';
+
+export type ElementShardId =
+  | 'fogo'
+  | 'agua'
+  | 'planta'
+  | 'eletrico'
+  | 'psiquico'
+  | 'pedra';
+
+export type BerryId = 'oran' | 'sitrus' | 'leppa' | 'lum' | 'razz' | 'starf';
+
+export interface BerryPlotState {
+  plotIndex: number;
+  berryId: BerryId | null;
+  plantedAt: number;
+  growSeconds: number;
+}
+
+export interface ActiveExpedition {
+  uid: string;
+  missionId: string;
+  pokemonId: number;
+  startedAt: number;
+  endsAt: number;
+}
+
+export interface HallOfFameEntry {
+  id: string;
+  completedAt: number;
+  rebirthsCount: number;
+  partnerId: number;
+  squadIds: number[];
+  badgesCount: number;
 }
 
 export interface GameState {
@@ -344,6 +392,12 @@ export interface GameState {
   battlePoints: number;
   towerFloor: number;
   vitamins: { protein: number; carbos: number };
+  stones: Record<EvolutionStoneId, number>;
+  shards: Record<ElementShardId, number>;
+  berryPlots: BerryPlotState[];
+  berrySeeds: Record<BerryId, number>;
+  activeExpeditions: ActiveExpedition[];
+  hallOfFame: HallOfFameEntry[];
   activeResearch: ActiveResearch | null;
   completedResearch: string[];
   eggSlots: number;

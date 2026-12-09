@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Disc, Lock, Sparkles, Swords, Users } from 'lucide-react';
+import { Backpack, Disc, Lock, Sparkles, Swords, Users } from 'lucide-react';
 import { getPokemonById, getStarterEvolutionId } from '../data/kantoPokedex';
 import {
   POKEBALL_TIERS,
@@ -27,6 +27,7 @@ type ShopTab = 'train' | 'team' | 'balls' | 'upgrades';
 interface PokeMartColumnProps {
   state: GameState;
   combat: ComputedCombatStats;
+  onOpenBag: () => void;
   onTrainPartnerBulk: (count: number, totalCost: number) => void;
   onUpgradeAutoClicker: () => void;
   onBuyHelperBulk: (helperId: string, count: number, totalCost: number) => void;
@@ -37,6 +38,7 @@ interface PokeMartColumnProps {
 export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
   state,
   combat,
+  onOpenBag,
   onTrainPartnerBulk,
   onUpgradeAutoClicker,
   onBuyHelperBulk,
@@ -85,6 +87,15 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
             <PokeMartSignIcon size={22} />
             <h2 className="font-display panel-title">PokéMart &amp; Treino</h2>
           </div>
+          <button
+            type="button"
+            className="nb-btn btn-mini"
+            onClick={onOpenBag}
+            title="Abrir Mochila (Pedras & Crafting)"
+          >
+            <Backpack className="icon-xs" style={{ color: '#FACC15' }} />
+            <span>Mochila</span>
+          </button>
         </div>
 
         {/* Contextual Bulk Buy Multiplier Bar (Treino & Equipe only) */}
@@ -179,6 +190,36 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
                 const autoLvl = state.autoClickerLevel || 0;
                 const autoCost = getAutoClickerUpgradeCost(autoLvl, combat.shopDiscount);
                 const bonusPct = autoLvl > 1 ? (autoLvl - 1) * 35 : 0;
+                const canAffordAuto = state.money >= autoCost;
+                if (autoLvl === 0) {
+                  return (
+                    <div className="poke-lock-card">
+                      <div className="poke-lock-head">
+                        <div className="poke-lock-icon-badge">
+                          <Lock className="icon-sm" style={{ color: '#FACC15' }} />
+                        </div>
+                        <div className="poke-lock-info">
+                          <strong>Auto-Ataque do Time</strong>
+                          <span className="poke-req-pill font-mono">
+                            Custo: ₽ {formatNumber(autoCost)}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="poke-lock-desc">
+                        Atualmente no modo <strong>Clique Manual (0/s)</strong>. Desbloqueie para seus Pokémon do Time Ativo atacarem automaticamente!
+                      </p>
+                      <button
+                        type="button"
+                        className={`nb-btn shop-buy-btn ${canAffordAuto ? 'btn-emerald-unlock' : ''}`}
+                        disabled={!canAffordAuto}
+                        onClick={onUpgradeAutoClicker}
+                      >
+                        <span>⚡ Desbloquear Auto-Ataque</span>
+                        <span className="font-pixel">₽ {formatNumber(autoCost)}</span>
+                      </button>
+                    </div>
+                  );
+                }
                 return (
                   <div className="nb-card-sm shop-item-card">
                     <div className="shop-item-top">
@@ -191,26 +232,22 @@ export const PokeMartColumn: React.FC<PokeMartColumnProps> = ({
                       <div className="shop-item-info">
                         <div className="shop-item-title-row">
                           <strong>Auto-Ataque do Time</strong>
-                          <span className="font-mono level-tag">
-                            {autoLvl === 0 ? '🔒 Bloqueado' : `Nv.${autoLvl}`}
-                          </span>
+                          <span className="font-mono level-tag">Nv.{autoLvl}</span>
                         </div>
                         <p className="shop-item-desc">
-                          {autoLvl === 0
-                            ? 'Libera o ataque automático dos Pokémon do seu Time Ativo e Aliados!'
-                            : `Seu time ataca sozinho! Bônus atual de cadência: +${bonusPct}% DPS.`}
+                          Seu time ataca sozinho! Bônus atual de cadência: +{bonusPct}% DPS.
                         </p>
                         <p className="font-pixel shop-item-stat">
-                          {autoLvl === 0 ? '0/s (Apenas Clique Manual)' : `${formatNumber(combat.totalDps)}/s`}
+                          {formatNumber(combat.totalDps)}/s
                         </p>
                       </div>
                     </div>
                     <button
-                      className={`nb-btn shop-buy-btn ${autoLvl === 0 ? 'nb-btn-accent' : 'nb-btn-primary'}`}
-                      disabled={state.money < autoCost}
+                      className="nb-btn nb-btn-primary shop-buy-btn"
+                      disabled={!canAffordAuto}
                       onClick={onUpgradeAutoClicker}
                     >
-                      <span>{autoLvl === 0 ? '⚡ Desbloquear Auto-Ataque' : 'Upar Auto-Ataque (+35%)'}</span>
+                      <span>Upar Auto-Ataque (+35%)</span>
                       <span className="font-pixel">₽ {formatNumber(autoCost)}</span>
                     </button>
                   </div>

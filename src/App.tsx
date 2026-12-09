@@ -21,15 +21,26 @@ import {
   createEgg,
   generateQuest,
 } from './data/shopAndSkills';
+import {
+  BERRIES,
+  EVOLUTION_STONES,
+  EXPEDITION_MISSIONS,
+  GYM_FIELD_EFFECTS,
+  mapTypeToShard,
+} from './data/systemsData';
 import type {
   ActiveBuff,
   ActiveSkillCooldowns,
   AttackProjectile,
+  BerryId,
   CombatLogEntry,
   EggRarity,
+  ElementShardId,
+  EvolutionStoneId,
   FloatingDamage,
   GameSettings,
   GameState,
+  HallOfFameEntry,
   HeldItemId,
   HitParticle,
   PokeballTier,
@@ -79,6 +90,8 @@ import { MapModal } from './components/MapModal';
 import { SettingsModal } from './components/SettingsModal';
 import { AchievementsModal } from './components/AchievementsModal';
 import { PokemonSummaryModal } from './components/PokemonSummaryModal';
+import { BagModal } from './components/BagModal';
+import { HallOfFameModal } from './components/HallOfFameModal';
 import { WelcomeModal } from './components/WelcomeModal';
 import { TourOverlay } from './components/TourOverlay';
 import type { PokeballVariant } from './components/PokeballIcon';
@@ -195,7 +208,10 @@ export function App() {
   const [showSkillTree, setShowSkillTree] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showBag, setShowBag] = useState(false);
   const [summaryPokemonId, setSummaryPokemonId] = useState<number | null>(null);
+  const [hallOfFameView, setHallOfFameView] = useState<HallOfFameEntry | null>(null);
+  const [paralyzedSlotIndex, setParalyzedSlotIndex] = useState<number | null>(null);
   const [showWelcome, setShowWelcome] = useState<boolean>(() => {
     try {
       return !localStorage.getItem('pokeclicker_kanto_welcome_v2');
@@ -460,6 +476,12 @@ export function App() {
       const gymWonFinal = route.isGym && curGymStage >= route.spawns.length - 1;
 
       const droppedCandy = gymWonFinal || (!route.isGym && Math.random() < 0.04);
+      const droppedShardType = mapTypeToShard(defInfo.types[0]);
+      const shardGain = gymWonFinal ? 5 : !route.isGym && Math.random() < 0.25 ? 1 : 0;
+      const randomStoneId: EvolutionStoneId | null =
+        gymWonFinal && Math.random() < 0.55
+          ? EVOLUTION_STONES[Math.floor(Math.random() * EVOLUTION_STONES.length)].id
+          : null;
 
       if (didCatch) {
         setCatchChain((prev) =>
@@ -622,6 +644,19 @@ export function App() {
           ...prev,
           money: prev.money + earnedMoney,
           rareCandies: (prev.rareCandies || 0) + (droppedCandy ? 1 : 0),
+          shards:
+            shardGain > 0
+              ? {
+                  ...prev.shards,
+                  [droppedShardType]: (prev.shards?.[droppedShardType] || 0) + shardGain,
+                }
+              : prev.shards,
+          stones: randomStoneId
+            ? {
+                ...prev.stones,
+                [randomStoneId]: (prev.stones?.[randomStoneId] || 0) + 1,
+              }
+            : prev.stones,
           masterBallCharges: usedMasterBall
             ? Math.max(0, prev.masterBallCharges - 1)
             : prev.masterBallCharges,
@@ -720,6 +755,27 @@ export function App() {
             `Vitória contra ${route.gymLeader}! ${route.badgeName || 'Área liberada'}!`,
             true
           );
+
+          if (route.id === 'champion-blue') {
+            const hofEntry: HallOfFameEntry = {
+              id: `hof-${Date.now()}`,
+              completedAt: Date.now(),
+              rebirthsCount: curState.totalRebirths,
+              partnerId:
+                curState.activePartnerId ||
+                (curState.starter
+                  ? getStarterEvolutionId(curState.starter, curState.starterLevel)
+                  : 4),
+              squadIds: [...curState.squad],
+              badgesCount: curState.badges.filter((b) => !b.includes('champion')).length,
+            };
+            setState((prev) => ({
+              ...prev,
+              hallOfFame: [hofEntry, ...(prev.hallOfFame || [])],
+            }));
+            setHallOfFameView(hofEntry);
+          }
+
           const nextIdx = Math.min(
             KANTO_ROUTES.length - 1,
             curState.currentRouteIndex + 1
@@ -796,8 +852,35 @@ export function App() {
         });
       }
 
+      const fieldEffect = curRoute.isGym ? GYM_FIELD_EFFECTS[curRoute.id] : null;
       const autoClickDmg = curCombat.autoClicksPerSec * curCombat.clickDamage;
-      const totalTickDmg = (curCombat.totalDps + autoClickDmg) * (tickMs / 1000);
+      const rawTickDps = curCombat.totalDps + autoClickDmg;
+      const dpsAfterField =
+        fieldEffect?.kind === 'psychic_wall' ? rawTickDps * 0.8 : rawTickDps;
+      const totalTickDmg = dpsAfterField * (tickMs / 1000);
+
+      // Gym Field Effects: Misty/Erika heal every 3s, Lt. Surge paralyze slot
+      if (fieldEffect?.kind === 'rain_heal' || fieldEffect?.kind === 'solar_regen') {
+        if (Math.floor(now / tickMs) % 12 === 0 && enemyRef.current.enemyHp > 0) {
+          const heal = Math.round(enemyRef.current.spawnEntry.hp * 0.01);
+          setEnemyHp((hp) => Math.min(enemyRef.current.spawnEntry.hp, hp + heal));
+        }
+      }
+      if (fieldEffect?.kind === 'electric_para' && stateRef.current.squad.length > 0) {
+        const slotIdx = Math.floor(now / 6000) % stateRef.current.squad.length;
+        const inParaWindow = (now % 6000) < 3000;
+        setParalyzedSlotIndex(inParaWindow ? slotIdx : null);
+      } else if (paralyzedSlotIndex !== null) {
+        setParalyzedSlotIndex(null);
+      }
+
+      if (Math.floor(now / tickMs) % 4 === 0) {
+        setState((s) => ({
+          ...s,
+          stats: { ...s.stats, totalPlaySeconds: (s.stats.totalPlaySeconds || 0) + 1 },
+        }));
+      }
+
       if (totalTickDmg > 0) {
         const {
           spawnEntry: curSpawn,
@@ -926,10 +1009,11 @@ export function App() {
     const now = Date.now();
     if (activeSkills.xAttackCdUntil > now) return;
     playEventSound(state.settings.soundEnabled, state.settings.volume);
+    const cdMs = Math.round(45000 / Math.max(1, combat.skillCooldownSpeed));
     setActiveSkills((s) => ({
       ...s,
       xAttackUntil: now + 12000,
-      xAttackCdUntil: now + 45000,
+      xAttackCdUntil: now + cdMs,
     }));
     showToast('X-Attack ativado! Dano dobrado por 12s!', false);
   };
@@ -938,10 +1022,11 @@ export function App() {
     const now = Date.now();
     if (activeSkills.tacticalBallCdUntil > now || activeSkills.tacticalBallArmed) return;
     playCatchSound(state.settings.soundEnabled, state.settings.volume);
+    const cdMs = Math.round(60000 / Math.max(1, combat.skillCooldownSpeed));
     setActiveSkills((s) => ({
       ...s,
       tacticalBallArmed: true,
-      tacticalBallCdUntil: now + 60000,
+      tacticalBallCdUntil: now + cdMs,
     }));
     showToast('Ultra Bola Tática armada (+40% captura no próximo Pokémon)!', false);
   };
@@ -950,10 +1035,11 @@ export function App() {
     const now = Date.now();
     if (activeSkills.payDayCdUntil > now) return;
     playCoinSound(state.settings.soundEnabled, state.settings.volume);
+    const cdMs = Math.round(90000 / Math.max(1, combat.skillCooldownSpeed));
     setActiveSkills((s) => ({
       ...s,
       payDayUntil: now + 15000,
-      payDayCdUntil: now + 90000,
+      payDayCdUntil: now + cdMs,
     }));
     showToast('Pay Day ativado! 3x Pokédollars por 15s!', false);
   };
@@ -976,8 +1062,20 @@ export function App() {
 
       const isCrit = Math.random() < curCombat.critChance;
       const typeMult = isSuperEffective ? curCombat.superEffectiveMult : 1;
+      const curRoute = KANTO_ROUTES[curState.currentRouteIndex] || KANTO_ROUTES[0];
+      const fieldEff = curRoute.isGym ? GYM_FIELD_EFFECTS[curRoute.id] : null;
+      let fieldClickMult = 1;
+      if (fieldEff?.kind === 'rock_skin') {
+        fieldClickMult = isSuperEffective ? 1.8 : 0.8;
+      } else if (fieldEff?.kind === 'sandstorm' && !isCrit) {
+        fieldClickMult = 0.85;
+      }
       const dmg = Math.round(
-        curCombat.clickDamage * nextCombo * typeMult * (isCrit ? curCombat.critMultiplier : 1)
+        curCombat.clickDamage *
+          nextCombo *
+          typeMult *
+          fieldClickMult *
+          (isCrit ? curCombat.critMultiplier : 1)
       );
 
       playHitSound(curState.settings.soundEnabled, curState.settings.volume, isCrit);
@@ -1031,7 +1129,14 @@ export function App() {
                 : q
             )
           : prev.activeQuests,
-        stats: { ...prev.stats, totalClicks: prev.stats.totalClicks + 1 },
+        stats: {
+          ...prev.stats,
+          totalClicks: prev.stats.totalClicks + 1,
+          highestCrit:
+            isCrit && dmg > (prev.stats.highestCrit || 0)
+              ? dmg
+              : prev.stats.highestCrit || 0,
+        },
       }));
 
       if (now > feverActiveUntilRef.current) {
@@ -1099,6 +1204,8 @@ export function App() {
         showAchievements ||
         showSettings ||
         showWelcome ||
+        showBag ||
+        hallOfFameView !== null ||
         summaryPokemonId !== null ||
         pendingGymIndex !== null
       ) {
@@ -1644,6 +1751,163 @@ export function App() {
     showToast(`Rebirth concluído! +${gainedMp} Pontos de Mestre ganhos!`, true);
   };
 
+  // Bag / Crafting / Berry Farm / Expedition Handlers
+  const handleBuyEvolutionStone = (stoneId: EvolutionStoneId) => {
+    const def = EVOLUTION_STONES.find((s) => s.id === stoneId);
+    if (!def || state.questPoints < def.qpCost) return;
+    playCatchSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      questPoints: prev.questPoints - def.qpCost,
+      stones: { ...prev.stones, [stoneId]: (prev.stones?.[stoneId] || 0) + 1 },
+    }));
+    showToast(`💎 Comprou 1x ${def.name}!`, false);
+  };
+
+  const handleUseEvolutionStoneWithStock = (
+    stoneId: EvolutionStoneId,
+    fromId: number,
+    toId: number
+  ) => {
+    if ((state.stones?.[stoneId] || 0) < 1) return;
+    playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      stones: { ...prev.stones, [stoneId]: Math.max(0, (prev.stones?.[stoneId] || 0) - 1) },
+      seenSpecies: { ...prev.seenSpecies, [toId]: 1 },
+      capturedSpecies: {
+        ...prev.capturedSpecies,
+        [toId]: (prev.capturedSpecies[toId] || 0) + 1,
+      },
+      squad: prev.squad.map((id) => (id === fromId ? toId : id)),
+      activePartnerId: prev.activePartnerId === fromId ? toId : prev.activePartnerId,
+    }));
+    showToast(`✨ ${getPokemonById(fromId).name} evoluiu para ${getPokemonById(toId).name}!`, true);
+  };
+
+  const handleCraftHeldItem = (
+    itemId: HeldItemId,
+    shardId: ElementShardId,
+    shardCost: number,
+    moneyCost: number
+  ) => {
+    if ((state.shards?.[shardId] || 0) < shardCost || state.money < moneyCost) return;
+    playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      money: prev.money - moneyCost,
+      shards: { ...prev.shards, [shardId]: Math.max(0, (prev.shards?.[shardId] || 0) - shardCost) },
+      ownedHeldItems: {
+        ...prev.ownedHeldItems,
+        [itemId]: (prev.ownedHeldItems?.[itemId] || 0) + 1,
+      },
+    }));
+    showToast(`🔨 Item forjado com sucesso!`, true);
+  };
+
+  const handleBuyBerrySeed = (berryId: BerryId) => {
+    const def = BERRIES[berryId];
+    if (state.money < def.seedCost) return;
+    playCoinSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      money: prev.money - def.seedCost,
+      berrySeeds: { ...prev.berrySeeds, [berryId]: (prev.berrySeeds?.[berryId] || 0) + 1 },
+    }));
+  };
+
+  const handlePlantBerry = (plotIndex: number, berryId: BerryId) => {
+    if ((state.berrySeeds?.[berryId] || 0) < 1) return;
+    const def = BERRIES[berryId];
+    playCatchSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      berrySeeds: {
+        ...prev.berrySeeds,
+        [berryId]: Math.max(0, (prev.berrySeeds?.[berryId] || 0) - 1),
+      },
+      berryPlots: (prev.berryPlots || []).map((pl) =>
+        pl.plotIndex === plotIndex
+          ? { ...pl, berryId, plantedAt: Date.now(), growSeconds: def.growSeconds }
+          : pl
+      ),
+    }));
+  };
+
+  const handleHarvestBerry = (plotIndex: number) => {
+    const plot = (state.berryPlots || []).find((p) => p.plotIndex === plotIndex);
+    if (!plot || !plot.berryId) return;
+    const berryId = plot.berryId;
+    const mutation = Math.random() < 0.15;
+    playEventSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      berrySeeds: {
+        ...prev.berrySeeds,
+        [berryId]: (prev.berrySeeds?.[berryId] || 0) + 2,
+        ...(mutation ? { starf: (prev.berrySeeds?.starf || 0) + 1 } : {}),
+      },
+      berryPlots: (prev.berryPlots || []).map((pl) =>
+        pl.plotIndex === plotIndex ? { ...pl, berryId: null, plantedAt: 0 } : pl
+      ),
+    }));
+    showToast(
+      mutation
+        ? `🌱 Colheu ${BERRIES[berryId].name} (+2 sementes) + Mutação Starf Berry!`
+        : `🌱 Colheu ${BERRIES[berryId].name} (+2 sementes)!`,
+      mutation
+    );
+  };
+
+  const handleStartExpedition = (missionId: string, pokemonId: number) => {
+    const mission = EXPEDITION_MISSIONS.find((m) => m.id === missionId);
+    if (!mission || (state.activeExpeditions || []).length >= 3) return;
+    const now = Date.now();
+    playEventSound(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      activeExpeditions: [
+        ...(prev.activeExpeditions || []),
+        {
+          uid: `exp-${now}-${pokemonId}`,
+          missionId,
+          pokemonId,
+          startedAt: now,
+          endsAt: now + mission.durationSeconds * 1000,
+        },
+      ],
+    }));
+    showToast(`🧭 ${getPokemonById(pokemonId).name} partiu em expedição!`, false);
+  };
+
+  const handleClaimExpedition = (uid: string) => {
+    const exp = (state.activeExpeditions || []).find((e) => e.uid === uid);
+    if (!exp || Date.now() < exp.endsAt) return;
+    const qpGain = exp.missionId === 'exp-mansion' ? 55 : exp.missionId === 'exp-seafoam' ? 28 : 12;
+    const shardGain = exp.missionId === 'exp-mansion' ? 12 : exp.missionId === 'exp-seafoam' ? 7 : 4;
+    const shardKey: ElementShardId =
+      exp.missionId === 'exp-seafoam' ? 'agua' : exp.missionId === 'exp-mansion' ? 'psiquico' : 'pedra';
+    const stoneDrop =
+      exp.missionId === 'exp-mansion' || Math.random() < 0.45
+        ? EVOLUTION_STONES[Math.floor(Math.random() * EVOLUTION_STONES.length)].id
+        : null;
+
+    playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+    setState((prev) => ({
+      ...prev,
+      questPoints: prev.questPoints + qpGain,
+      shards: { ...prev.shards, [shardKey]: (prev.shards?.[shardKey] || 0) + shardGain },
+      stones: stoneDrop
+        ? { ...prev.stones, [stoneDrop]: (prev.stones?.[stoneDrop] || 0) + 1 }
+        : prev.stones,
+      activeExpeditions: (prev.activeExpeditions || []).filter((e) => e.uid !== uid),
+    }));
+    showToast(
+      `🧭 Expedição concluída! +${qpGain} QP, +${shardGain} Fragmentos${stoneDrop ? ' + 1 Pedra Evolutiva!' : '!'}`,
+      true
+    );
+  };
+
   const handleSelectStarter = (starter: StarterId) => {
     playCatchSound(state.settings.soundEnabled, state.settings.volume);
     const starterIdNum = STARTERS[starter].stages[0];
@@ -1693,6 +1957,7 @@ export function App() {
           handleUpdateSettings({ soundEnabled: !state.settings.soundEnabled })
         }
         onOpenPokedex={() => setShowPokedex(true)}
+        onOpenBag={() => setShowBag(true)}
         onOpenWheel={() => setShowWheel(true)}
         onOpenTower={() => setShowTower(true)}
         onOpenSkillTree={() => setShowSkillTree(true)}
@@ -1706,6 +1971,7 @@ export function App() {
           <TeamColumn
             state={state}
             combat={combat}
+            paralyzedSlotIndex={paralyzedSlotIndex}
             onOpenPokedex={() => setShowPokedex(true)}
             onOpenSummary={(pid) => setSummaryPokemonId(pid)}
             onUseRareCandy={handleUseRareCandy}
@@ -1718,6 +1984,11 @@ export function App() {
             onBuyEggSlot={handleBuyEggSlot}
             onUseEvolutionStone={handleUseEvolutionStone}
             onStartResearch={handleStartResearch}
+            onBuyBerrySeed={handleBuyBerrySeed}
+            onPlantBerry={handlePlantBerry}
+            onHarvestBerry={handleHarvestBerry}
+            onStartExpedition={handleStartExpedition}
+            onClaimExpedition={handleClaimExpedition}
           />
         </div>
 
@@ -1782,6 +2053,7 @@ export function App() {
           <PokeMartColumn
             state={state}
             combat={combat}
+            onOpenBag={() => setShowBag(true)}
             onTrainPartnerBulk={handleTrainPartnerBulk}
             onUpgradeAutoClicker={handleUpgradeAutoClicker}
             onBuyHelperBulk={handleBuyHelperBulk}
@@ -1927,6 +2199,26 @@ export function App() {
             setState((prev) => ({ ...prev, activePartnerId: id }));
             showToast(`${getPokemonById(id).name} definido como Parceiro ativo!`, false);
           }}
+        />
+      )}
+
+      {showBag && (
+        <BagModal
+          state={state}
+          onClose={() => setShowBag(false)}
+          onUseEvolutionStoneWithStock={handleUseEvolutionStoneWithStock}
+          onBuyEvolutionStone={handleBuyEvolutionStone}
+          onCraftHeldItem={handleCraftHeldItem}
+          onUseRareCandy={handleUseRareCandy}
+        />
+      )}
+
+      {hallOfFameView && (
+        <HallOfFameModal
+          entry={hallOfFameView}
+          historyCount={(state.hallOfFame || []).length}
+          onClose={() => setHallOfFameView(null)}
+          onOpenSkillTree={() => setShowSkillTree(true)}
         />
       )}
 

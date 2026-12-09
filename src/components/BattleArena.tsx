@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { KANTO_ROUTES } from '../data/kantoCampaign';
 import { TYPE_COLORS, getPokemonById } from '../data/kantoPokedex';
+import { GYM_FIELD_EFFECTS } from '../data/systemsData';
 import type {
   ActiveBuff,
   ActiveSkillCooldowns,
@@ -460,6 +461,17 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   </span>
                 </div>
 
+                {currentRoute.isGym && GYM_FIELD_EFFECTS[currentRoute.id] && (
+                  <div
+                    className="gym-field-banner font-mono"
+                    style={{ borderColor: GYM_FIELD_EFFECTS[currentRoute.id].color }}
+                    title={GYM_FIELD_EFFECTS[currentRoute.id].description}
+                  >
+                    <span>{GYM_FIELD_EFFECTS[currentRoute.id].icon}</span>
+                    <strong>{GYM_FIELD_EFFECTS[currentRoute.id].name}</strong>
+                  </div>
+                )}
+
                 <div className="gba-hp-row">
                   <span className="gba-hp-label font-mono">HP</span>
                   <div className="gba-hp-track">
@@ -493,6 +505,11 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                   <span className="font-pixel gba-hp-nums">
                     {formatNumber(Math.max(0, Math.ceil(enemyHp)))}/
                     {formatNumber(spawnEntry.hp)}
+                    {!currentRoute.isGym && (
+                      <span className="gba-inline-catch">
+                        {' '}• {state.masterBallCharges > 0 ? 'Master 100%' : `${Math.round(effectiveCatchRate * 100)}%`}
+                      </span>
+                    )}
                   </span>
                 </div>
               </div>
@@ -509,13 +526,6 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 {isSuperEffective && (
                   <span className="super-eff-chip font-display">
                     ⚡ Super Efetivo
-                  </span>
-                )}
-                {!currentRoute.isGym && (
-                  <span className="catch-rate-chip font-mono">
-                    {state.masterBallCharges > 0
-                      ? 'Master: 100%'
-                      : `${Math.round(effectiveCatchRate * 100)}%`}
                   </span>
                 )}
                 {!currentRoute.isGym && catchChainCount >= 2 && (
@@ -562,7 +572,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               />
             ))}
 
-            {/* Partner Standing on GBA Player Platform (bottom-left, official Back Sprite - larger foreground) */}
+            {/* Partner Standing on GBA Player Platform (bottom-left, official Back Sprite - larger foreground, no redundant HP bar) */}
             <div className="gba-player-partner" aria-hidden="true">
               <div className={`${platformClass} platform-lg`} />
               <PokemonSprite
@@ -571,31 +581,9 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                 shiny={partnerShiny}
                 back={true}
                 animated={true}
-                size={142}
+                size={146}
                 className="partner-arena-sprite"
               />
-            </div>
-
-            {/* DS Player Status Nameplate (bottom-right of BattleCanvas) */}
-            <div className="ds-player-plate" aria-hidden="true">
-              <div className="ds-plate-top">
-                <span className="font-display ds-plate-name">{partnerInfo.name}</span>
-                <span className="font-pixel ds-plate-lv">Lv.{state.starterLevel}</span>
-              </div>
-              <div className="ds-plate-hp-row">
-                <span className="ds-hp-tag font-mono">HP</span>
-                <div className="ds-plate-bar-track">
-                  <div className="ds-plate-bar-fill" style={{ width: '100%' }} />
-                </div>
-              </div>
-              <div className="ds-plate-xp-track">
-                <div
-                  className="ds-plate-xp-fill"
-                  style={{
-                    width: `${Math.min(100, Math.round((state.starterXp / Math.max(1, 70 * Math.pow(1.26, Math.max(0, state.starterLevel - 1)))) * 100))}%`,
-                  }}
-                />
-              </div>
             </div>
 
             {/* Enemy Sprite on GBA Enemy Platform (center-right - smaller background) */}
@@ -663,7 +651,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
           </div>
         </div>
 
-        {/* Fixed-Height Footer: Classic 4-Button Nintendo DS Battle Command Deck */}
+        {/* Fixed-Height Footer: Classic 4-Button Nintendo DS / Switch Battle Command Deck */}
         <div className="arena-footer">
           <div className="ds-command-deck">
             <button
@@ -672,15 +660,21 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               disabled={xAttackCd > 0}
               onClick={onTriggerXAttack}
             >
-              <ItemSprite itemSlug="x-attack" fallbackEmoji="⚔️" alt="Atacar" size={18} />
+              {xAttackCd > 0 && (
+                <span
+                  className="ds-cmd-cd-fill"
+                  style={{ width: `${Math.min(100, (xAttackCd / 45) * 100)}%` }}
+                />
+              )}
+              <ItemSprite itemSlug="x-attack" fallbackEmoji="⚔️" alt="X-Attack" size={20} />
               <div className="ds-cmd-text">
-                <strong>ATACAR</strong>
+                <strong>X-ATTACK</strong>
                 <span>
                   {xAttackActive
-                    ? 'X-Attack 2x ON!'
+                    ? '2x Dano ON!'
                     : xAttackCd > 0
-                    ? `Recarga ${xAttackCd}s`
-                    : 'X-Attack 2x'}
+                    ? `CD ${xAttackCd}s`
+                    : '2x Dano'}
                 </span>
               </div>
             </button>
@@ -693,15 +687,21 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               disabled={tacticalBallCd > 0 || activeSkills.tacticalBallArmed}
               onClick={onTriggerTacticalBall}
             >
-              <PokeballIcon variant="ultra" size={17} />
+              {tacticalBallCd > 0 && (
+                <span
+                  className="ds-cmd-cd-fill"
+                  style={{ width: `${Math.min(100, (tacticalBallCd / 60) * 100)}%` }}
+                />
+              )}
+              <PokeballIcon variant="ultra" size={19} />
               <div className="ds-cmd-text">
-                <strong>BOLSA</strong>
+                <strong>ULTRA TÁTICA</strong>
                 <span>
                   {activeSkills.tacticalBallArmed
-                    ? 'Ultra Armada!'
+                    ? 'Armada!'
                     : tacticalBallCd > 0
-                    ? `Recarga ${tacticalBallCd}s`
-                    : 'Ultra Tática'}
+                    ? `CD ${tacticalBallCd}s`
+                    : '+Captura'}
                 </span>
               </div>
             </button>
@@ -712,15 +712,21 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
               disabled={payDayCd > 0}
               onClick={onTriggerPayDay}
             >
-              <ItemSprite itemSlug="amulet-coin" fallbackEmoji="🪙" alt="Pay Day" size={18} />
+              {payDayCd > 0 && (
+                <span
+                  className="ds-cmd-cd-fill"
+                  style={{ width: `${Math.min(100, (payDayCd / 75) * 100)}%` }}
+                />
+              )}
+              <ItemSprite itemSlug="amulet-coin" fallbackEmoji="🪙" alt="Pay Day" size={20} />
               <div className="ds-cmd-text">
-                <strong>TIME</strong>
+                <strong>PAY DAY</strong>
                 <span>
                   {payDayActive
-                    ? 'Pay Day 3x ON!'
+                    ? '3x ₽ ON!'
                     : payDayCd > 0
-                    ? `Recarga ${payDayCd}s`
-                    : 'Pay Day 3x'}
+                    ? `CD ${payDayCd}s`
+                    : '3x Pokédollars'}
                 </span>
               </div>
             </button>
@@ -738,7 +744,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
             >
               <Map className="icon-sm" />
               <div className="ds-cmd-text">
-                <strong>{nextRouteUnlocked ? 'AVANÇAR' : 'ROTA'}</strong>
+                <strong>{nextRouteUnlocked ? 'AVANÇAR' : 'MODO ROTA'}</strong>
                 <span>
                   {nextRouteUnlocked && nextRoute
                     ? nextRoute.isGym
@@ -746,7 +752,7 @@ export const BattleArena: React.FC<BattleArenaProps> = ({
                       : nextRoute.shortLabel
                     : state.settings.autoAdvanceRoute
                     ? 'Auto: Ligado'
-                    : 'Modo Farm'}
+                    : 'Farmando'}
                 </span>
               </div>
             </button>
