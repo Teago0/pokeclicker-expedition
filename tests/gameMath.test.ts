@@ -1,0 +1,182 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import {
+  applySquadEvolution,
+  computeCombatStats,
+  createInitialState,
+  createStateAfterRebirth,
+  exportSaveString,
+  formatNumber,
+  importSaveString,
+  loadGameState,
+  sanitizeState,
+  saveGameState,
+  SAVE_KEY,
+  BACKUP_SAVE_KEY,
+  CURRENT_SAVE_VERSION,
+} from '../src/utils/gameMath';
+
+function mockLocalStorage() {
+  const store: Record<string, string> = {};
+  (globalThis as unknown as { localStorage: Storage }).localStorage = {
+    getItem: (k: string) => (k in store ? store[k] : null),
+    setItem: (k: string, v: string) => {
+      store[k] = String(v);
+    },
+    removeItem: (k: string) => {
+      delete store[k];
+    },
+    clear: () => {
+      for (const k of Object.keys(store)) delete store[k];
+    },
+    key: (i: number) => Object.keys(store)[i] ?? null,
+    get length() {
+      return Object.keys(store).length;
+    },
+  };
+  return store;
+}
+
+describe('formatNumber (P-12 / U-07)', () => {
+  it('formats numbers below 10.000 using pt-BR locale', () => {
+    expect(formatNumber(0)).toBe('0');
+    expect(formatNumber(999)).toBe('999');
+    expect(formatNumber(9999)).toBe('9.999');
+  });
+
+  it('formats compact numbers with comma decimal and strips trailing zeros', () => {
+    expect(formatNumber(10_000)).toBe('10K');
+    expect(formatNumber(100_000)).toBe('100K');
+    expect(formatNumber(999_999)).toBe('1000K');
+    expect(formatNumber(1_000_000)).toBe('1M');
+    expect(formatNumber(1_500_000)).toBe('1,5M');
+    expect(formatNumber(50_000_000)).toBe('50M');
+    expect(formatNumber(1_000_000_000)).toBe('1B');
+    expect(formatNumber(1e12)).toBe('1T');
+    expect(formatNumber(1e15)).toBe('1Qa');
+  });
+
+  it('supports scientific notation and invalid numbers safely', () => {
+    expect(formatNumber(1_500_000, 'scientific')).toBe('1,50e6');
+    expect(formatNumber(Number.NaN)).toBe('0');
+    expect(formatNumber(Number.POSITIVE_INFINITY)).toBe('0');
+  });
+});
+
+describe('applySquadEvolution (L-03)', () => {
+  it('preserves squad level, xp, held item, and grants 2.5x evolvedSquadIds via stone', () => {
+    const base = createInitialState();
+    base.capturedSpecies = { 25: 1 };
+    base.squad = [25];
+    base.squadLevels = { 25: 18 };
+    base.squadXp = { 25: 120 };
+    base.equippedHeldItems = { 25: 'magnet' };
+    base.stones['thunder-stone'] = 1;
+    base.activePartnerId = 25;
+
+    const next = applySquadEvolution(base, 25, 26, { stoneId: 'thunder-stone' });
+    expect(next.stones['thunder-stone']).toBe(0);
+    expect(next.squad).toEqual([26]);
+    expect(next.squadLevels[26]).toBe(18);
+    expect(next.squadXp[26]).toBe(120);
+    expect(next.equippedHeldItems[26]).toBe('magnet');
+    expect(next.evolvedSquadIds).toContain(26);
+    expect(next.activePartnerId).toBe(26);
+    expect(next.capturedSpecies[26]).toBe(1);
+    expect(next.seenSpecies[26]).toBe(1);
+  });
+
+  it('prevents evolution when stone stock is 0 or species not captured', () => {
+    const base = createInitialState();
+    const res = applySquadEvolution(base, 25, 26, { stoneId: 'thunder-stone' });
+    expect(res).toBe(base);
+  });
+});
+
+describe('computeCombatStats (L-08 / L-09)', () => {
+  it('stacks crit_mult upgrades even when Golpe Devastador keystone is active (L-09)', () => {
+    const base = createInitialState();
+    base.skillTree = {
+      'center-root': 1,
+      'n-3': 1,
+    };
+    base.purchasedUpgrades = ['scope-lens'];
+    const stats = computeCombatStats(base);
+    expect(stats.critMultiplier).toBeGreaterThan(5.0);
+  });
+
+  it('zeros DPS of paralyzed squad slot during Lt. Surge field effect (L-08)', () => {
+    const base = createInitialState();
+    base.autoClickerLevel = 1;
+    base.squad = [4, 25];
+    base.squadLevels = { 4: 10, 25: 10 };
+
+    const normal = computeCombatStats(base, [], undefined, null);
+    const para0 = computeCombatStats(base, [], undefined, 0);
+
+    expect(normal.squadBreakdown[0].dps).toBeGreaterThan(0);
+    expect(para0.squadBreakdown[0].dps).toBe(0);
+    expect(para0.squadBreakdown[1].dps).toBeGreaterThan(0);
+    expect(para0.totalDps).toBeLessThan(normal.totalDps);
+  });
+});
+
+describe('createStateAfterRebirth (L-04)', () => {
+  it('resets run state while preserving pokedex, squad, stones, and adding MP', () => {
+    const base = createInitialState();
+    base.money = 999999;
+    base.badges = ['pewter-gym', 'cerulean-gym'];
+    base.capturedSpecies = { 4: 2, 25: 1 };
+    base.stones['fire-stone'] = 2;
+    base.masterPoints = 10;
+    base.totalRebirths = 1;
+
+    const after = createStateAfterRebirth(base, 25);
+    expect(after.money).toBe(0);
+    expect(after.badges).toEqual([]);
+    expect(after.starterLevel).toBe(5);
+    expect(after.masterPoints).toBe(35);
+    expect(after.totalRebirths).toBe(2);
+    expect(after.capturedSpecies).toEqual({ 4: 2, 25: 1 });
+    expect(after.stones['fire-stone']).toBe(2);
+  });
+});
+
+describe('Persistence, Migration & Sanitization (L-01 / L-11)', () => {
+  beforeEach(() => {
+    mockLocalStorage();
+  });
+
+  it('persists freeSpinReadyAt inside GameState (L-01)', () => {
+    const state = createInitialState();
+    state.freeSpinReadyAt = 1790000000000;
+    const exported = exportSaveString(state);
+    const imported = importSaveString(exported);
+    expect(imported?.freeSpinReadyAt).toBe(1790000000000);
+    expect(imported?.saveVersion).toBe(CURRENT_SAVE_VERSION);
+  });
+
+  it('sanitizes negative/NaN values and out-of-range routes', () => {
+    const bad = createInitialState();
+    bad.money = -500;
+    bad.questPoints = Number.NaN;
+    bad.currentRouteIndex = 999;
+    bad.unlockedRouteIndex = -3;
+
+    const clean = sanitizeState(bad);
+    expect(clean.money).toBe(0);
+    expect(clean.questPoints).toBe(0);
+    expect(clean.currentRouteIndex).toBeLessThan(30);
+    expect(clean.unlockedRouteIndex).toBeGreaterThanOrEqual(clean.currentRouteIndex);
+  });
+
+  it('falls back to backup save if primary localStorage JSON is corrupted', () => {
+    const valid = createInitialState();
+    valid.money = 12345;
+    saveGameState(valid);
+    localStorage.setItem(BACKUP_SAVE_KEY, JSON.stringify(valid));
+    localStorage.setItem(SAVE_KEY, '{corrupted json!!!');
+
+    const loaded = loadGameState();
+    expect(loaded.money).toBe(12345);
+  });
+});

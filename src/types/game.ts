@@ -301,6 +301,8 @@ export interface GameSettings {
   showFloatingDamage: boolean;
   soundEnabled: boolean;
   volume: number;
+  numberNotation?: 'compact' | 'scientific';
+  reducedMotion?: boolean;
 }
 
 export interface GameStats {
@@ -360,6 +362,8 @@ export interface HallOfFameEntry {
 }
 
 export interface GameState {
+  saveVersion?: number;
+  freeSpinReadyAt?: number;
   starter: StarterId | null;
   activePartnerId: number | null;
   starterLevel: number;

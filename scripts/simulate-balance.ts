@@ -106,7 +106,7 @@ function simulateRun(clicksPerSec: number): {
           gymCleared: true,
           moneyAtClear: Math.round(state.money),
           partnerLevel: state.starterLevel,
-          autoAttackUnlocked: state.autoAttackUnlocked,
+          autoAttackUnlocked: state.autoClickerLevel > 0,
         });
         currentRouteIdx++;
         routeKills = 0;
@@ -150,7 +150,7 @@ function simulateRun(clicksPerSec: number): {
             gymCleared: false,
             moneyAtClear: Math.round(state.money),
             partnerLevel: state.starterLevel,
-            autoAttackUnlocked: state.autoAttackUnlocked,
+            autoAttackUnlocked: state.autoClickerLevel > 0,
           });
           break;
         }
@@ -186,7 +186,7 @@ function simulateRun(clicksPerSec: number): {
           gymCleared: false,
           moneyAtClear: Math.round(state.money),
           partnerLevel: state.starterLevel,
-          autoAttackUnlocked: state.autoAttackUnlocked,
+          autoAttackUnlocked: state.autoClickerLevel > 0,
         });
         currentRouteIdx++;
         routeKills = 0;
@@ -206,8 +206,8 @@ function simulateRun(clicksPerSec: number): {
       safety++;
 
       // 1. Auto-attack unlock (cost 500)
-      if (!state.autoAttackUnlocked && state.money >= 500) {
-        state = { ...state, money: state.money - 500, autoAttackUnlocked: true };
+      if (state.autoClickerLevel === 0 && state.money >= 500) {
+        state = { ...state, money: state.money - 500, autoClickerLevel: 1 };
         bought = true;
         continue;
       }
@@ -239,7 +239,7 @@ function simulateRun(clicksPerSec: number): {
         continue;
       }
 
-      if (state.autoAttackUnlocked) {
+      if (state.autoClickerLevel > 0) {
         const autoCost = getAutoClickerUpgradeCost(
           state.autoClickerLevel,
           combat.shopDiscount

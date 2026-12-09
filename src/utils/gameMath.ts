@@ -58,9 +58,13 @@ export function getBerryAuras(state: GameState, nowMs = Date.now()) {
 }
 
 export const SAVE_KEY = 'pokeclicker_kanto_save_v5';
+export const BACKUP_SAVE_KEY = 'pokeclicker_kanto_save_v5_backup';
+export const CURRENT_SAVE_VERSION = 2;
 
 export function createInitialState(): GameState {
   return {
+    saveVersion: CURRENT_SAVE_VERSION,
+    freeSpinReadyAt: 0,
     starter: null,
     activePartnerId: null,
     starterLevel: 1,
@@ -151,6 +155,8 @@ export function createInitialState(): GameState {
       showFloatingDamage: true,
       soundEnabled: true,
       volume: 0.7,
+      numberNotation: 'compact',
+      reducedMotion: false,
     },
     lastSavedAt: Date.now(),
   };
@@ -376,7 +382,8 @@ export function getSquadUpgradeCost(level: number, discount = 0): number {
 export function computeCombatStats(
   state: GameState,
   activeBuffs: ActiveBuff[] = [],
-  activeSkills?: ActiveSkillCooldowns
+  activeSkills?: ActiveSkillCooldowns,
+  paralyzedSlotIndex?: number | null
 ): ComputedCombatStats {
   const syn = computeSquadSynergies(state.squad);
   let evolutionMultiplier = 1;
@@ -477,7 +484,7 @@ export function computeCombatStats(
 
   // Shop upgrades
   let critChance = 0.05 + skillCritChance + syn.critBonus * synMult;
-  let critMultiplier = hasGolpeDevastador ? 5.0 : 2.2 + skillCritMult;
+  let critMultiplier = (hasGolpeDevastador ? 5.0 : 2.2) + skillCritMult;
   let shinyChance = (1 / 512) * skillShinyMult * (1 + berryAuras.shinyBonus); // Realistic 1/512 base
   let moneyMultiplier =
     1 * skillMoneyMult * heldAmuletMult * (1 + (syn.moneyMult - 1) * synMult) * (1 + berryAuras.moneyBonus);
@@ -560,15 +567,19 @@ export function computeCombatStats(
 
   let squadDps = 0;
   const squadBreakdownRaw: Array<{ id: number; name: string; rawDps: number }> = [];
-  for (const pid of state.squad) {
+  for (let i = 0; i < state.squad.length; i++) {
+    const pid = state.squad[i];
     const sLvl = state.squadLevels[pid] || 1;
-    const pwr = getSquadMemberPower(
-      pid,
-      sLvl,
-      state.evolvedSquadIds || [],
-      state.equippedHeldItems,
-      (state.shinySpecies[pid] || 0) > 0
-    );
+    const isParalyzed = paralyzedSlotIndex === i;
+    const pwr = isParalyzed
+      ? 0
+      : getSquadMemberPower(
+          pid,
+          sLvl,
+          state.evolvedSquadIds || [],
+          state.equippedHeldItems,
+          (state.shinySpecies[pid] || 0) > 0
+        );
     squadDps += pwr;
     squadBreakdownRaw.push({ id: pid, name: getPokemonById(pid).name, rawDps: pwr });
   }
@@ -710,10 +721,186 @@ export function evaluateAchievements(state: GameState): string[] {
   return newlyUnlocked;
 }
 
+export function applySquadEvolution(
+  prev: GameState,
+  fromId: number,
+  toId: number,
+  opts?: { questPointsCost?: number; stoneId?: keyof GameState['stones'] }
+): GameState {
+  if ((prev.capturedSpecies[fromId] || 0) === 0 && !prev.squad.includes(fromId)) {
+    return prev;
+  }
+  if (opts?.questPointsCost && prev.questPoints < opts.questPointsCost) {
+    return prev;
+  }
+  if (opts?.stoneId && (prev.stones?.[opts.stoneId] || 0) < 1) {
+    return prev;
+  }
+
+  const fromLvl = prev.squadLevels[fromId] || 1;
+  const existingToLvl = prev.squadLevels[toId] || 1;
+  const preservedLvl = Math.max(fromLvl, existingToLvl);
+  const preservedXp = prev.squadXp[fromId] || 0;
+  const preservedItem = prev.equippedHeldItems[fromId] ?? prev.equippedHeldItems[toId] ?? null;
+
+  const nextSquadLevels = { ...prev.squadLevels, [toId]: preservedLvl };
+  const nextSquadXp = { ...prev.squadXp, [toId]: preservedXp };
+  const nextEquippedHeldItems = { ...prev.equippedHeldItems };
+  if (preservedItem) {
+    nextEquippedHeldItems[toId] = preservedItem;
+    if (prev.equippedHeldItems[fromId] === preservedItem) {
+      delete nextEquippedHeldItems[fromId];
+    }
+  }
+
+  const nextEvolved = prev.evolvedSquadIds.includes(toId)
+    ? prev.evolvedSquadIds
+    : [...prev.evolvedSquadIds, toId];
+
+  const nextSquad = prev.squad.includes(fromId)
+    ? prev.squad.includes(toId)
+      ? prev.squad.filter((id) => id !== fromId)
+      : prev.squad.map((id) => (id === fromId ? toId : id))
+    : prev.squad;
+
+  const nextStones = opts?.stoneId
+    ? {
+        ...prev.stones,
+        [opts.stoneId]: Math.max(0, (prev.stones?.[opts.stoneId] || 0) - 1),
+      }
+    : prev.stones;
+
+  return {
+    ...prev,
+    questPoints: opts?.questPointsCost
+      ? prev.questPoints - opts.questPointsCost
+      : prev.questPoints,
+    stones: nextStones,
+    seenSpecies: { ...prev.seenSpecies, [toId]: 1 },
+    capturedSpecies: {
+      ...prev.capturedSpecies,
+      [toId]: (prev.capturedSpecies[toId] || 0) + 1,
+    },
+    squad: nextSquad,
+    squadLevels: nextSquadLevels,
+    squadXp: nextSquadXp,
+    equippedHeldItems: nextEquippedHeldItems,
+    evolvedSquadIds: nextEvolved,
+    activePartnerId: prev.activePartnerId === fromId ? toId : prev.activePartnerId,
+    stats: {
+      ...prev.stats,
+      totalCaptured: prev.stats.totalCaptured + 1,
+    },
+  };
+}
+
+export function createStateAfterRebirth(prev: GameState, gainedMp: number): GameState {
+  return {
+    ...prev,
+    starterLevel: 5,
+    starterXp: 0,
+    partnerTrainLevel: 1,
+    money: 0,
+    currentRouteIndex: 0,
+    unlockedRouteIndex: 0,
+    routeKills: {},
+    badges: [],
+    helpers: {},
+    purchasedUpgrades: [],
+    masterPoints: prev.masterPoints + gainedMp,
+    totalRebirths: prev.totalRebirths + 1,
+    stats: { ...prev.stats, runMoneyEarned: 0 },
+  };
+}
+
+function nonNegNum(val: unknown, fallback: number, min = 0): number {
+  return typeof val === 'number' && Number.isFinite(val) && val >= min ? val : fallback;
+}
+
+export function sanitizeState(state: GameState): GameState {
+  const initial = createInitialState();
+  const validThemes = new Set(['light', 'rotom-dark', 'oled-night']);
+  const validTime = new Set(['auto', 'day', 'sunset', 'night']);
+  const validNotation = new Set(['compact', 'scientific']);
+
+  const maxRouteIdx = KANTO_ROUTES.length - 1;
+  const currentRouteIndex = Math.min(
+    maxRouteIdx,
+    Math.max(0, Math.floor(nonNegNum(state.currentRouteIndex, 0)))
+  );
+  const unlockedRouteIndex = Math.min(
+    maxRouteIdx,
+    Math.max(currentRouteIndex, Math.floor(nonNegNum(state.unlockedRouteIndex, 0)))
+  );
+
+  const uniqueSquad = Array.isArray(state.squad)
+    ? Array.from(new Set(state.squad.filter((id) => typeof id === 'number' && id >= 1 && id <= 151)))
+    : [];
+
+  return {
+    ...initial,
+    ...state,
+    saveVersion: CURRENT_SAVE_VERSION,
+    freeSpinReadyAt: nonNegNum(state.freeSpinReadyAt, 0),
+    starterLevel: Math.max(1, Math.floor(nonNegNum(state.starterLevel, 1, 1))),
+    starterXp: nonNegNum(state.starterXp, 0),
+    partnerTrainLevel: Math.max(1, Math.floor(nonNegNum(state.partnerTrainLevel, 1, 1))),
+    autoClickerLevel: Math.floor(nonNegNum(state.autoClickerLevel, 0)),
+    unlockedSquadSlots: Math.min(6, Math.max(2, Math.floor(nonNegNum(state.unlockedSquadSlots, 2, 2)))),
+    money: nonNegNum(state.money, 0),
+    questPoints: nonNegNum(state.questPoints, 0),
+    rareCandies: Math.floor(nonNegNum(state.rareCandies, 0)),
+    masterBallCharges: Math.floor(nonNegNum(state.masterBallCharges, 0)),
+    battlePoints: Math.floor(nonNegNum(state.battlePoints, 0)),
+    towerFloor: Math.max(1, Math.floor(nonNegNum(state.towerFloor, 1, 1))),
+    masterPoints: Math.floor(nonNegNum(state.masterPoints, 0)),
+    totalRebirths: Math.floor(nonNegNum(state.totalRebirths, 0)),
+    hatchedAttackBonus: nonNegNum(state.hatchedAttackBonus, 0),
+    eggSlots: Math.max(1, Math.floor(nonNegNum(state.eggSlots, 1, 1))),
+    currentRouteIndex,
+    unlockedRouteIndex,
+    squad: uniqueSquad,
+    badges: Array.isArray(state.badges) ? state.badges : [],
+    ownedPokeballs:
+      Array.isArray(state.ownedPokeballs) && state.ownedPokeballs.length > 0
+        ? state.ownedPokeballs
+        : ['pokeball'],
+    purchasedUpgrades: Array.isArray(state.purchasedUpgrades) ? state.purchasedUpgrades : [],
+    evolvedSquadIds: Array.isArray(state.evolvedSquadIds) ? state.evolvedSquadIds : [],
+    completedResearch: Array.isArray(state.completedResearch) ? state.completedResearch : [],
+    incubatingEggs: Array.isArray(state.incubatingEggs) ? state.incubatingEggs : [],
+    activeExpeditions: Array.isArray(state.activeExpeditions) ? state.activeExpeditions : [],
+    hallOfFame: Array.isArray(state.hallOfFame) ? state.hallOfFame : [],
+    achievements: Array.isArray(state.achievements) ? state.achievements : [],
+    settings: {
+      ...initial.settings,
+      ...(state.settings || {}),
+      theme: validThemes.has(state.settings?.theme) ? state.settings.theme : 'rotom-dark',
+      timeOfDay: validTime.has(state.settings?.timeOfDay) ? state.settings.timeOfDay : 'auto',
+      numberNotation: validNotation.has(state.settings?.numberNotation || '')
+        ? state.settings.numberNotation
+        : 'compact',
+      volume: Math.min(1, Math.max(0, nonNegNum(state.settings?.volume, 0.7))),
+    },
+    lastSavedAt: nonNegNum(state.lastSavedAt, Date.now()),
+  };
+}
+
 export function loadGameState(): GameState {
+  const tryParse = (raw: string | null): GameState | null => {
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as Partial<GameState>;
+      if (!parsed || typeof parsed !== 'object') return null;
+      return sanitizeState(mergeLoadedState(parsed));
+    } catch {
+      return null;
+    }
+  };
+
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    const loaded = raw ? mergeLoadedState(JSON.parse(raw) as Partial<GameState>) : createInitialState();
+    const primary = tryParse(localStorage.getItem(SAVE_KEY));
+    const loaded = primary || tryParse(localStorage.getItem(BACKUP_SAVE_KEY)) || createInitialState();
     if (typeof document !== 'undefined') {
       document.documentElement.setAttribute('data-theme', loaded.settings.theme);
     }
@@ -772,26 +959,49 @@ function mergeLoadedState(parsed: Partial<GameState>): GameState {
 
 export function saveGameState(state: GameState) {
   try {
-    localStorage.setItem(
-      SAVE_KEY,
-      JSON.stringify({ ...state, lastSavedAt: Date.now() })
-    );
+    const payload = JSON.stringify({
+      ...state,
+      saveVersion: CURRENT_SAVE_VERSION,
+      lastSavedAt: Date.now(),
+    });
+    const prevRaw = localStorage.getItem(SAVE_KEY);
+    if (prevRaw) {
+      localStorage.setItem(BACKUP_SAVE_KEY, prevRaw);
+    }
+    localStorage.setItem(SAVE_KEY, payload);
   } catch {
-    // Ignore
+    // Ignore storage quota errors
   }
 }
 
 export function exportSaveString(state: GameState): string {
-  const json = JSON.stringify({ ...state, lastSavedAt: Date.now() });
-  return btoa(unescape(encodeURIComponent(json)));
+  const json = JSON.stringify({
+    ...state,
+    saveVersion: CURRENT_SAVE_VERSION,
+    lastSavedAt: Date.now(),
+  });
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
 }
 
 export function importSaveString(str: string): GameState | null {
   try {
-    const json = decodeURIComponent(escape(atob(str.trim())));
+    const bin = atob(str.trim());
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    let json: string;
+    try {
+      json = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      json = decodeURIComponent(escape(bin));
+    }
     const parsed = JSON.parse(json) as Partial<GameState>;
     if (!parsed || typeof parsed !== 'object' || !('stats' in parsed)) return null;
-    return mergeLoadedState(parsed);
+    return sanitizeState(mergeLoadedState(parsed));
   } catch {
     return null;
   }
@@ -838,15 +1048,31 @@ export function calculateOfflineProgress(
   return { secondsAway: elapsedSeconds, kills, moneyEarned, xpEarned };
 }
 
-export function formatNumber(n: number): string {
+function formatCompactDecimal(val: number): string {
+  const fixed = val.toFixed(2).replace(/\.?0+$/, '');
+  return fixed.replace('.', ',');
+}
+
+export function formatNumber(
+  n: number,
+  notation: 'compact' | 'scientific' = 'compact'
+): string {
   if (!Number.isFinite(n)) return '0';
-  if (n >= 1e18) return `${(n / 1e18).toFixed(2)}Qi`;
-  if (n >= 1e15) return `${(n / 1e15).toFixed(2)}Qa`;
-  if (n >= 1e12) return `${(n / 1e12).toFixed(2)}T`;
-  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
-  if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
-  if (n >= 10_000) return `${(n / 1e3).toFixed(2)}K`;
-  return Math.floor(n).toLocaleString('pt-BR');
+  if (n < 0) return `-${formatNumber(Math.abs(n), notation)}`;
+  if (n < 10_000) return Math.floor(n).toLocaleString('pt-BR');
+
+  if (notation === 'scientific') {
+    const exp = Math.floor(Math.log10(n));
+    const mantissa = n / Math.pow(10, exp);
+    return `${mantissa.toFixed(2).replace('.', ',')}e${exp}`;
+  }
+
+  if (n >= 1e18) return `${formatCompactDecimal(n / 1e18)}Qi`;
+  if (n >= 1e15) return `${formatCompactDecimal(n / 1e15)}Qa`;
+  if (n >= 1e12) return `${formatCompactDecimal(n / 1e12)}T`;
+  if (n >= 1e9) return `${formatCompactDecimal(n / 1e9)}B`;
+  if (n >= 1e6) return `${formatCompactDecimal(n / 1e6)}M`;
+  return `${formatCompactDecimal(n / 1e3)}K`;
 }
 
 export function getBallContextBonus(

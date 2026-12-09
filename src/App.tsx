@@ -50,10 +50,12 @@ import type {
 } from './types/game';
 import {
   type OfflineReport,
+  applySquadEvolution,
   calculateOfflineProgress,
   calculateRebirthPoints,
   computeCombatStats,
   createInitialState,
+  createStateAfterRebirth,
   evaluateAchievements,
   formatNumber,
   getAutoClickerUpgradeCost,
@@ -133,9 +135,13 @@ export function App() {
   const activeSkillsRef = useRef(activeSkills);
   activeSkillsRef.current = activeSkills;
 
+  const [paralyzedSlotIndex, setParalyzedSlotIndex] = useState<number | null>(null);
+  const paralyzedSlotRef = useRef<number | null>(null);
+  paralyzedSlotRef.current = paralyzedSlotIndex;
+
   const combat = useMemo(
-    () => computeCombatStats(state, activeBuffs, activeSkills),
-    [state, activeBuffs, activeSkills]
+    () => computeCombatStats(state, activeBuffs, activeSkills, paralyzedSlotIndex),
+    [state, activeBuffs, activeSkills, paralyzedSlotIndex]
   );
   const combatRef = useRef(combat);
   combatRef.current = combat;
@@ -151,6 +157,8 @@ export function App() {
   const [gymTimer, setGymTimer] = useState<number | null>(
     currentRoute.isGym ? currentRoute.timerSeconds || 30 : null
   );
+  const gymTimerRef = useRef<number | null>(gymTimer);
+  gymTimerRef.current = gymTimer;
 
   // Combo & Catch Chain & Capture Animation & Gym Intro / Pre-Battle & Evolution Celebration
   const [comboMult, setComboMult] = useState<number>(1.0);
@@ -203,7 +211,7 @@ export function App() {
   const [showPokedex, setShowPokedex] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [showWheel, setShowWheel] = useState(false);
-  const [freeSpinReadyAt, setFreeSpinReadyAt] = useState<number>(() => Date.now());
+  const freeSpinReadyAt = state.freeSpinReadyAt || 0;
   const [showTower, setShowTower] = useState(false);
   const [showSkillTree, setShowSkillTree] = useState(false);
   const [showAchievements, setShowAchievements] = useState(false);
@@ -211,7 +219,6 @@ export function App() {
   const [showBag, setShowBag] = useState(false);
   const [summaryPokemonId, setSummaryPokemonId] = useState<number | null>(null);
   const [hallOfFameView, setHallOfFameView] = useState<HallOfFameEntry | null>(null);
-  const [paralyzedSlotIndex, setParalyzedSlotIndex] = useState<number | null>(null);
   const [showWelcome, setShowWelcome] = useState<boolean>(() => {
     try {
       return !localStorage.getItem('pokeclicker_kanto_welcome_v2');
@@ -290,7 +297,11 @@ export function App() {
     });
   }, [spawnEntry.pokemonId, state.starter]);
 
+  const offlineAppliedRef = useRef(false);
+
   useEffect(() => {
+    if (offlineAppliedRef.current) return;
+    offlineAppliedRef.current = true;
     const report = calculateOfflineProgress(stateRef.current);
     if (report) {
       setOfflineReport(report);
@@ -313,12 +324,20 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      saveGameState(stateRef.current);
-    }, 5000);
+    const flushSave = () => saveGameState(stateRef.current);
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushSave();
+    };
+    const interval = window.setInterval(flushSave, 5000);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', flushSave);
+    window.addEventListener('beforeunload', flushSave);
     return () => {
       window.clearInterval(interval);
-      saveGameState(stateRef.current);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', flushSave);
+      window.removeEventListener('beforeunload', flushSave);
+      flushSave();
     };
   }, []);
 
@@ -587,6 +606,7 @@ export function App() {
         const nextSquadXp = { ...(prev.squadXp || {}) };
         const nextEvolvedIds = [...(prev.evolvedSquadIds || [])];
         const nextHeld = { ...(prev.equippedHeldItems || {}) };
+        const nextSeen = { ...prev.seenSpecies };
 
         for (let i = 0; i < nextSquad.length; i++) {
           const pid = nextSquad[i];
@@ -605,7 +625,7 @@ export function App() {
             nextHeld[evo.toId] = nextHeld[pid] || null;
             if (!nextEvolvedIds.includes(evo.toId)) nextEvolvedIds.push(evo.toId);
             nextCaptured[evo.toId] = (nextCaptured[evo.toId] || 0) + 1;
-            prev.seenSpecies[evo.toId] = 1;
+            nextSeen[evo.toId] = 1;
             if (nextActivePartner === pid) {
               nextActivePartner = evo.toId;
             }
@@ -666,6 +686,7 @@ export function App() {
           routeKills: nextRouteKills,
           unlockedRouteIndex: nextUnlocked,
           badges: nextBadges,
+          seenSpecies: nextSeen,
           capturedSpecies: nextCaptured,
           defeatedSpecies: {
             ...(prev.defeatedSpecies || {}),
@@ -825,31 +846,36 @@ export function App() {
   const enemyRef = useRef({ spawnEntry, enemyHp, isShiny, gymStageIndex });
   enemyRef.current = { spawnEntry, enemyHp, isShiny, gymStageIndex };
 
+  const playSecondAccRef = useRef(0);
+  const regenAccRef = useRef(0);
+  const paraTimerRef = useRef(0);
+
   useEffect(() => {
     if (!state.starter) return;
     const tickMs = 250;
     const interval = window.setInterval(() => {
       const curCombat = combatRef.current;
       const curRoute = KANTO_ROUTES[stateRef.current.currentRouteIndex] || KANTO_ROUTES[0];
+      const dtSec = tickMs / 1000;
 
       const now = Date.now();
       setActiveBuffs((prev) =>
         prev.some((b) => b.expiresAt <= now) ? prev.filter((b) => b.expiresAt > now) : prev
       );
 
-      if (curRoute.isGym) {
-        setGymTimer((prev) => {
-          if (prev === null) return null;
-          const next = prev - tickMs / 1000;
-          if (next <= 0) {
-            const fallbackIdx = Math.max(0, stateRef.current.currentRouteIndex - 1);
-            setState((s) => ({ ...s, currentRouteIndex: fallbackIdx }));
-            spawnEnemyForRoute(fallbackIdx, 0);
-            showToast(`Tempo esgotado contra ${curRoute.gymLeader}! Treine mais.`, false);
-            return null;
-          }
-          return next;
-        });
+      if (curRoute.isGym && gymTimerRef.current !== null) {
+        const nextTimer = gymTimerRef.current - dtSec;
+        if (nextTimer <= 0) {
+          gymTimerRef.current = null;
+          setGymTimer(null);
+          const fallbackIdx = Math.max(0, stateRef.current.currentRouteIndex - 1);
+          setState((s) => ({ ...s, currentRouteIndex: fallbackIdx }));
+          spawnEnemyForRoute(fallbackIdx, 0);
+          showToast(`Tempo esgotado contra ${curRoute.gymLeader}! Treine mais.`, false);
+        } else {
+          gymTimerRef.current = nextTimer;
+          setGymTimer(nextTimer);
+        }
       }
 
       const fieldEffect = curRoute.isGym ? GYM_FIELD_EFFECTS[curRoute.id] : null;
@@ -857,27 +883,39 @@ export function App() {
       const rawTickDps = curCombat.totalDps + autoClickDmg;
       const dpsAfterField =
         fieldEffect?.kind === 'psychic_wall' ? rawTickDps * 0.8 : rawTickDps;
-      const totalTickDmg = dpsAfterField * (tickMs / 1000);
+      const totalTickDmg = dpsAfterField * dtSec;
 
       // Gym Field Effects: Misty/Erika heal every 3s, Lt. Surge paralyze slot
+      regenAccRef.current += dtSec;
       if (fieldEffect?.kind === 'rain_heal' || fieldEffect?.kind === 'solar_regen') {
-        if (Math.floor(now / tickMs) % 12 === 0 && enemyRef.current.enemyHp > 0) {
+        if (regenAccRef.current >= 3 && enemyRef.current.enemyHp > 0) {
+          regenAccRef.current -= 3;
           const heal = Math.round(enemyRef.current.spawnEntry.hp * 0.01);
           setEnemyHp((hp) => Math.min(enemyRef.current.spawnEntry.hp, hp + heal));
         }
+      } else {
+        regenAccRef.current = 0;
       }
+
       if (fieldEffect?.kind === 'electric_para' && stateRef.current.squad.length > 0) {
+        paraTimerRef.current = (paraTimerRef.current + dtSec) % 6;
         const slotIdx = Math.floor(now / 6000) % stateRef.current.squad.length;
-        const inParaWindow = (now % 6000) < 3000;
-        setParalyzedSlotIndex(inParaWindow ? slotIdx : null);
-      } else if (paralyzedSlotIndex !== null) {
+        const nextPara = paraTimerRef.current < 3 ? slotIdx : null;
+        if (paralyzedSlotRef.current !== nextPara) {
+          setParalyzedSlotIndex(nextPara);
+        }
+      } else if (paralyzedSlotRef.current !== null) {
+        paraTimerRef.current = 0;
         setParalyzedSlotIndex(null);
       }
 
-      if (Math.floor(now / tickMs) % 4 === 0) {
+      playSecondAccRef.current += dtSec;
+      if (playSecondAccRef.current >= 1) {
+        const wholeSecs = Math.floor(playSecondAccRef.current);
+        playSecondAccRef.current -= wholeSecs;
         setState((s) => ({
           ...s,
-          stats: { ...s.stats, totalPlaySeconds: (s.stats.totalPlaySeconds || 0) + 1 },
+          stats: { ...s.stats, totalPlaySeconds: (s.stats.totalPlaySeconds || 0) + wholeSecs },
         }));
       }
 
@@ -1286,7 +1324,7 @@ export function App() {
   const handleWheelResult = (reward: WheelReward, usedQp: boolean) => {
     const now = Date.now();
     if (!usedQp) {
-      setFreeSpinReadyAt(now + 120000);
+      setState((prev) => ({ ...prev, freeSpinReadyAt: now + 120000 }));
     } else {
       setState((prev) => ({ ...prev, questPoints: Math.max(0, prev.questPoints - 20) }));
     }
@@ -1642,25 +1680,15 @@ export function App() {
     if (state.questPoints < 45 || (state.capturedSpecies[fromId] || 0) === 0) return;
     const toInfo = getPokemonById(toId);
     playEvolveSound(state.settings.soundEnabled, state.settings.volume);
-    setState((prev) => ({
-      ...prev,
-      questPoints: prev.questPoints - 45,
-      seenSpecies: { ...prev.seenSpecies, [toId]: 1 },
-      capturedSpecies: {
-        ...prev.capturedSpecies,
-        [toId]: (prev.capturedSpecies[toId] || 0) + 1,
-      },
-      stats: { ...prev.stats, totalCaptured: prev.stats.totalCaptured + 1 },
-    }));
+    setState((prev) => applySquadEvolution(prev, fromId, toId, { questPointsCost: 45 }));
     showToast(`${toInfo.name} evoluído e registrado na Pokédex!`, false);
   };
 
   const handleTrainPartnerBulk = (count: number, totalCost: number) => {
     if (count <= 0 || state.money < totalCost) return;
-    let evolved = false;
+    const xpPreview = applyXpToPartner(state.starterLevel, state.starterXp, 20 * count);
     setState((prev) => {
       const xpRes = applyXpToPartner(prev.starterLevel, prev.starterXp, 20 * count);
-      evolved = xpRes.evolved;
       return {
         ...prev,
         money: prev.money - totalCost,
@@ -1669,7 +1697,7 @@ export function App() {
         starterXp: xpRes.xp,
       };
     });
-    if (evolved) {
+    if (xpPreview.evolved) {
       playEvolveSound(state.settings.soundEnabled, state.settings.volume);
       showToast('Seu parceiro evoluiu! Poder de clique dobrado!', false);
     } else {
@@ -1727,26 +1755,35 @@ export function App() {
     }));
   };
 
+  const resetTransientCombatState = () => {
+    gymTimerRef.current = null;
+    setGymTimer(null);
+    setParalyzedSlotIndex(null);
+    setActiveBuffs([]);
+    setActiveSkills({
+      xAttackUntil: 0,
+      xAttackCdUntil: 0,
+      tacticalBallArmed: false,
+      tacticalBallCdUntil: 0,
+      payDayUntil: 0,
+      payDayCdUntil: 0,
+    });
+    setComboMult(1.0);
+    setFeverPct(0);
+    feverActiveUntilRef.current = 0;
+    setFeverActiveUntil(0);
+    setSkyEvent(null);
+    setFloatingDamages([]);
+    setParticles([]);
+    setProjectiles([]);
+  };
+
   const handleConfirmRebirth = () => {
     const gainedMp = calculateRebirthPoints(state);
     if (gainedMp <= 0) return;
     playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
-    setState((prev) => ({
-      ...prev,
-      starterLevel: 5,
-      starterXp: 0,
-      partnerTrainLevel: 1,
-      money: 0,
-      currentRouteIndex: 0,
-      unlockedRouteIndex: 0,
-      routeKills: {},
-      badges: [],
-      helpers: {},
-      purchasedUpgrades: [],
-      masterPoints: prev.masterPoints + gainedMp,
-      totalRebirths: prev.totalRebirths + 1,
-      stats: { ...prev.stats, runMoneyEarned: 0 },
-    }));
+    resetTransientCombatState();
+    setState((prev) => createStateAfterRebirth(prev, gainedMp));
     spawnEnemyForRoute(0, 0);
     showToast(`Rebirth concluído! +${gainedMp} Pontos de Mestre ganhos!`, true);
   };
@@ -1761,7 +1798,7 @@ export function App() {
       questPoints: prev.questPoints - def.qpCost,
       stones: { ...prev.stones, [stoneId]: (prev.stones?.[stoneId] || 0) + 1 },
     }));
-    showToast(`💎 Comprou 1x ${def.name}!`, false);
+    showToast(`Comprou 1x ${def.name}!`, false);
   };
 
   const handleUseEvolutionStoneWithStock = (
@@ -1771,18 +1808,8 @@ export function App() {
   ) => {
     if ((state.stones?.[stoneId] || 0) < 1) return;
     playEvolveSound(state.settings.soundEnabled, state.settings.volume);
-    setState((prev) => ({
-      ...prev,
-      stones: { ...prev.stones, [stoneId]: Math.max(0, (prev.stones?.[stoneId] || 0) - 1) },
-      seenSpecies: { ...prev.seenSpecies, [toId]: 1 },
-      capturedSpecies: {
-        ...prev.capturedSpecies,
-        [toId]: (prev.capturedSpecies[toId] || 0) + 1,
-      },
-      squad: prev.squad.map((id) => (id === fromId ? toId : id)),
-      activePartnerId: prev.activePartnerId === fromId ? toId : prev.activePartnerId,
-    }));
-    showToast(`✨ ${getPokemonById(fromId).name} evoluiu para ${getPokemonById(toId).name}!`, true);
+    setState((prev) => applySquadEvolution(prev, fromId, toId, { stoneId }));
+    showToast(`${getPokemonById(fromId).name} evoluiu para ${getPokemonById(toId).name}!`, true);
   };
 
   const handleCraftHeldItem = (

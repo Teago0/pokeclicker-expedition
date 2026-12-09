@@ -6,7 +6,6 @@ import {
   Moon,
   Monitor,
   Palette,
-  RotateCcw,
   Sun,
   Trash2,
   Upload,
@@ -36,7 +35,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [cat, setCat] = useState<SettingsCategory>('appearance');
   const [importText, setImportText] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [confirmStep, setConfirmStep] = useState<0 | 1 | 2>(0);
+  const [confirmStep, setConfirmStep] = useState<0 | 1>(0);
+  const [resetPhrase, setResetPhrase] = useState('');
 
   const handleExport = async () => {
     const str = exportSaveString(state);
@@ -245,6 +245,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </button>
                 </label>
 
+                <div className="switch-toggle-row">
+                  <span>Notação Numérica</span>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      className={`nb-btn btn-mini ${
+                        (state.settings.numberNotation || 'compact') === 'compact'
+                          ? 'nb-btn-primary'
+                          : ''
+                      }`}
+                      onClick={() => onUpdateSettings({ numberNotation: 'compact' })}
+                    >
+                      Compacta (1,5M)
+                    </button>
+                    <button
+                      type="button"
+                      className={`nb-btn btn-mini ${
+                        state.settings.numberNotation === 'scientific'
+                          ? 'nb-btn-primary'
+                          : ''
+                      }`}
+                      onClick={() => onUpdateSettings({ numberNotation: 'scientific' })}
+                    >
+                      Científica (1,50e6)
+                    </button>
+                  </div>
+                </div>
+
                 <div className="nb-card-sm" style={{ padding: 10, marginTop: 10 }}>
                   <strong>Atalhos de Teclado (PC)</strong>
                   <p className="modal-subtitle-sm font-mono" style={{ marginTop: 4 }}>
@@ -280,29 +308,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 />
                 {statusMsg && <p className="settings-status-msg">{statusMsg}</p>}
 
-                <button
-                  type="button"
-                  className="nb-btn nb-btn-red"
-                  style={{ width: '100%', justifyContent: 'center', gap: 6, marginTop: 8 }}
-                  onClick={() => {
-                    try {
-                      localStorage.removeItem('pokeclicker_kanto_welcome_v2');
-                    } catch {
-                      // ignore
-                    }
-                    onResetSave();
-                    window.location.reload();
-                  }}
-                >
-                  <RotateCcw className="icon-xs" />
-                  <span>🧪 Reiniciar Save do Zero (Teste Rápido)</span>
-                </button>
-
-                <div className="reset-zone" style={{ marginTop: 8 }}>
+                <div className="reset-zone" style={{ marginTop: 12 }}>
                   {confirmStep === 0 && (
                     <button
+                      type="button"
                       className="nb-btn nb-btn-red reset-btn"
-                      onClick={() => setConfirmStep(1)}
+                      onClick={() => {
+                        setResetPhrase('');
+                        setConfirmStep(1);
+                      }}
                     >
                       <Trash2 className="icon-xs" />
                       <span>Reset Total com Confirmação</span>
@@ -310,12 +324,40 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   )}
                   {confirmStep >= 1 && (
                     <div className="confirm-reset-row">
-                      <span>Confirmar exclusão permanente de todo progresso?</span>
+                      <span>
+                        Para confirmar a exclusão permanente, digite <strong>RESETAR</strong> abaixo:
+                      </span>
+                      <input
+                        type="text"
+                        value={resetPhrase}
+                        onChange={(e) => setResetPhrase(e.target.value)}
+                        placeholder="Digite RESETAR"
+                        aria-label="Digite RESETAR para confirmar"
+                        style={{
+                          padding: '6px 10px',
+                          borderRadius: 6,
+                          border: '1px solid #475569',
+                          background: '#0f172a',
+                          color: '#f8fafc',
+                        }}
+                      />
                       <div className="confirm-reset-actions">
-                        <button className="nb-btn" onClick={() => setConfirmStep(0)}>
+                        <button
+                          type="button"
+                          className="nb-btn"
+                          onClick={() => {
+                            setResetPhrase('');
+                            setConfirmStep(0);
+                          }}
+                        >
                           Cancelar
                         </button>
-                        <button className="nb-btn nb-btn-red" onClick={onResetSave}>
+                        <button
+                          type="button"
+                          className="nb-btn nb-btn-red"
+                          disabled={resetPhrase.trim().toUpperCase() !== 'RESETAR'}
+                          onClick={onResetSave}
+                        >
                           Apagar Tudo
                         </button>
                       </div>
