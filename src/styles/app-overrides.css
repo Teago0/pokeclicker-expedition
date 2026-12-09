@@ -2058,7 +2058,9 @@ body,
 }
 
 .mega-evolved-aura .partner-arena-sprite.mega-sprite-glow {
-  width: 204px !important;
-  height: 204px !important;
-  margin-bottom: -14px;
+  width: 215px !important;
+  height: 215px !important;
+  max-width: 215px !important;
+  max-height: 215px !important;
+  margin-bottom: -18px;
 }
