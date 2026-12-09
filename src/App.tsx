@@ -180,6 +180,7 @@ export function App() {
   const megaActiveUntilRef = useRef<number>(0);
   megaActiveUntilRef.current = megaActiveUntil;
   const [megaTransforming, setMegaTransforming] = useState<boolean>(false);
+  const [adminMode, setAdminMode] = useState<boolean>(false);
 
   const previewPartnerId =
     state.activePartnerId ||
@@ -2063,16 +2064,28 @@ export function App() {
 
   const handleActivateMega = () => {
     if (!previewMegaStone || !hasOwnedMegaStone) return;
-    if (megaGauge < 100 || Date.now() < megaActiveUntilRef.current || megaTransforming) return;
-    setMegaGauge(0);
+    if (megaTransforming) return;
+    const now = Date.now();
+    if (adminMode && now < megaActiveUntilRef.current) {
+      megaActiveUntilRef.current = 0;
+      setMegaActiveUntil(0);
+      setMegaGauge(100);
+      showToast(`🧬 ${previewMegaStone.megaName} desativado (Modo ADM).`, false);
+      return;
+    }
+    if (!adminMode && (megaGauge < 100 || now < megaActiveUntilRef.current)) return;
+    if (!adminMode) setMegaGauge(0);
     setMegaTransforming(true);
     playEvolveSound(state.settings.soundEnabled, state.settings.volume);
-    const durationMs = (30 + (combat.megaDurationBonusSec || 0)) * 1000;
+    const durationMs = adminMode
+      ? 365 * 86_400_000
+      : (30 + (combat.megaDurationBonusSec || 0)) * 1000;
     window.setTimeout(() => {
       setMegaTransforming(false);
       const endAt = Date.now() + durationMs;
       megaActiveUntilRef.current = endAt;
       setMegaActiveUntil(endAt);
+      if (adminMode) setMegaGauge(100);
       setState((prev) => ({
         ...prev,
         achievements: prev.achievements.includes('mega-evolve-1')
@@ -2080,7 +2093,9 @@ export function App() {
           : [...prev.achievements, 'mega-evolve-1'],
       }));
       showToast(
-        `🧬 ${previewMegaStone.megaName} despertou! (${previewMegaStone.damageMult}x Dano por ${Math.round(durationMs / 1000)}s)`,
+        adminMode
+          ? `🧬 ${previewMegaStone.megaName} ativado em Modo Infinito (ADM)!`
+          : `🧬 ${previewMegaStone.megaName} despertou! (${previewMegaStone.damageMult}x Dano por ${Math.round(durationMs / 1000)}s)`,
         true
       );
     }, 1500);
@@ -2146,6 +2161,7 @@ export function App() {
         claimedRegionStarters: ['kanto', 'johto', 'hoenn'],
       };
     });
+    setAdminMode(true);
     setMegaGauge(100);
   };
 
@@ -2407,6 +2423,7 @@ export function App() {
             megaCharge={megaGauge}
             megaActiveUntil={megaActiveUntil}
             megaTransforming={megaTransforming}
+            adminMode={adminMode}
             activeMegaName={previewMegaStone?.megaName}
             activeMegaPokemonId={previewMegaStone?.megaPokemonId}
             partnerHasMegaStone={hasOwnedMegaStone}
