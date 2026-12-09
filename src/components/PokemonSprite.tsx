@@ -54,43 +54,44 @@ export const PokemonSprite: React.FC<PokemonSpriteProps> = ({
   const baseAnim =
     'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated';
   const baseStatic = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
-  const localStatic = shiny
-    ? `${baseUrl}sprites/pokemon/shiny/${pokemonId}.png`
-    : `${baseUrl}sprites/pokemon/${pokemonId}.png`;
-
-  let src = localStatic;
-
   const baseShowdown =
     'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown';
+  const localNormal = `${baseUrl}sprites/pokemon/${pokemonId}.png`;
 
-  if (pokemonId >= 10000 && animated && fallbackLevel === 0) {
-    if (back) {
-      src = shiny
-        ? `${baseShowdown}/back/shiny/${pokemonId}.gif`
-        : `${baseShowdown}/back/${pokemonId}.gif`;
-    } else {
-      src = shiny
+  let src = localNormal;
+
+  if (fallbackLevel === 0) {
+    if (pokemonId >= 10000 && animated) {
+      src = back
+        ? shiny
+          ? `${baseShowdown}/back/shiny/${pokemonId}.gif`
+          : `${baseShowdown}/back/${pokemonId}.gif`
+        : shiny
         ? `${baseShowdown}/shiny/${pokemonId}.gif`
         : `${baseShowdown}/${pokemonId}.gif`;
-    }
-  } else if (pokemonId >= 10000 && fallbackLevel >= 1) {
-    src = localStatic;
-  } else if (animated && fallbackLevel === 0 && pokemonId <= 649) {
-    if (back) {
+    } else if (animated && pokemonId <= 649) {
+      src = back
+        ? shiny
+          ? `${baseAnim}/back/shiny/${pokemonId}.gif`
+          : `${baseAnim}/back/${pokemonId}.gif`
+        : shiny
+        ? `${baseAnim}/shiny/${pokemonId}.gif`
+        : `${baseAnim}/${pokemonId}.gif`;
+    } else if (back) {
       src = shiny
-        ? `${baseAnim}/back/shiny/${pokemonId}.gif`
-        : `${baseAnim}/back/${pokemonId}.gif`;
+        ? `${baseStatic}/back/shiny/${pokemonId}.png`
+        : `${baseStatic}/back/${pokemonId}.png`;
+    } else if (shiny) {
+      src = getSpriteUrl(pokemonId, true);
     } else {
-      src = shiny ? `${baseAnim}/shiny/${pokemonId}.gif` : `${baseAnim}/${pokemonId}.gif`;
+      src = localNormal;
     }
-  } else if (back && fallbackLevel <= 1) {
-    src = shiny
-      ? `${baseStatic}/back/shiny/${pokemonId}.png`
-      : `${baseStatic}/back/${pokemonId}.png`;
-  } else if (fallbackLevel <= 1) {
-    src = localStatic;
+  } else if (fallbackLevel === 1) {
+    src = back
+      ? `${baseStatic}/back/${shiny ? 'shiny/' : ''}${pokemonId}.png`
+      : getSpriteUrl(pokemonId, shiny);
   } else if (fallbackLevel === 2) {
-    src = getSpriteUrl(pokemonId, shiny);
+    src = localNormal;
   }
 
   return (
