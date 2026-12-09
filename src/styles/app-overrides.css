@@ -2064,3 +2064,42 @@ body,
   max-height: 215px !important;
   margin-bottom: -18px;
 }
+
+
+/* =========================================================
+   MEGA ORB RIGID ANCHOR & ZERO SPRITE LEAK
+   ========================================================= */
+.partner-sprite-layer.partner-inside-orb {
+  animation: partnerInsideOrb 1.5s linear forwards;
+}
+
+@keyframes partnerInsideOrb {
+  0%, 72% {
+    opacity: 0;
+  }
+  78%, 100% {
+    opacity: 1;
+  }
+}
+
+.mega-orb-shatter {
+  position: absolute !important;
+  left: 50% !important;
+  bottom: -6px !important;
+  top: auto !important;
+  right: auto !important;
+  width: 224px !important;
+  height: 224px !important;
+  transform: translateX(-50%) !important;
+  z-index: 35 !important;
+}
+
+.mega-orb-shockwave {
+  width: 214px !important;
+  height: 214px !important;
+}
+
+.mega-orb-core {
+  width: 188px !important;
+  height: 188px !important;
+}

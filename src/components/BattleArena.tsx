@@ -617,7 +617,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                       <div className="mega-detransform-flash" />
                     </div>
                   )}
-                  <div className="partner-sprite-layer">
+                  <div className={`partner-sprite-layer ${megaTransforming ? 'partner-inside-orb' : ''}`}>
                     <PokemonSprite
                       key={megaActive ? `mega-${partnerDisplayId}` : `base-${partnerDisplayId}`}
                       pokemonId={partnerDisplayId}
