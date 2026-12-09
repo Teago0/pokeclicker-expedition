@@ -174,12 +174,6 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
   const nextRoute = KANTO_ROUTES[state.currentRouteIndex + 1];
   const nextRouteUnlocked = state.unlockedRouteIndex > state.currentRouteIndex;
 
-  const dotsTotal = 10;
-  const filledDots = Math.min(
-    dotsTotal,
-    Math.floor((Math.min(killsHere, reqKills) / Math.max(1, reqKills)) * dotsTotal)
-  );
-
   // Single fixed-height status text so the arena never shifts height
   const statusText = captureBanner
     ? `${captureBanner.isShiny ? '✨ SHINY! ' : '● '}${captureBanner.text}`
@@ -253,19 +247,22 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
         {/* Always-present fixed-height progress & mode row */}
         <div className="route-dots-row">
           {!currentRoute.isGym && state.currentRouteIndex < KANTO_ROUTES.length - 1 ? (
-            <div className="route-dots-track">
-              {Array.from({ length: dotsTotal }).map((_, i) => (
-                <span
-                  key={i}
-                  className={`route-progress-dot ${i < filledDots ? 'filled' : ''}`}
+            <div className="poke-route-progress-wrap" title="Derrote Pokémon nesta rota para desbloquear a próxima área">
+              <div className="poke-route-progress-track">
+                <div
+                  className="poke-route-progress-fill"
+                  style={{
+                    width: `${Math.min(100, Math.round((killsHere / Math.max(1, reqKills)) * 100))}%`,
+                    backgroundColor: killsHere >= reqKills ? '#FACC15' : '#22C55E',
+                  }}
                 />
-              ))}
-              <span className="font-pixel route-dots-count">
+              </div>
+              <span className="font-mono poke-route-progress-text">
                 {Math.min(killsHere, reqKills)}/{reqKills}
               </span>
             </div>
           ) : (
-            <span className="font-mono" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
+            <span className="font-mono" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
               {currentRoute.subtitle}
             </span>
           )}
@@ -273,24 +270,25 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
           <div className="route-mode-actions">
             <button
               type="button"
-              className={`nb-btn btn-mini ${
-                state.settings.autoAdvanceRoute ? 'nb-btn-primary' : ''
+              className={`poke-mini-pill-btn ${
+                state.settings.autoAdvanceRoute ? 'active' : ''
               }`}
               onClick={onToggleAutoAdvance}
+              title="Alternar avanço automático de rota"
             >
-              {state.settings.autoAdvanceRoute ? '▶ Auto' : '🌾 Farm'}
+              {state.settings.autoAdvanceRoute ? 'Auto: ON' : 'Modo: Farm'}
             </button>
 
             {nextRouteUnlocked && nextRoute && (
               <button
                 type="button"
-                className={`nb-btn btn-mini challenge-pulse ${
-                  nextRoute.isGym ? 'nb-btn-red' : 'nb-btn-primary'
+                className={`poke-mini-pill-btn challenge-pulse ${
+                  nextRoute.isGym ? 'gym-ready' : 'next-ready'
                 }`}
                 onClick={() => onSelectRoute(state.currentRouteIndex + 1)}
               >
                 {nextRoute.isGym
-                  ? `⚔️ ${nextRoute.gymLeader}`
+                  ? `Desafiar ${nextRoute.gymLeader}`
                   : 'Avançar →'}
               </button>
             )}
@@ -323,40 +321,30 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
             timeOfDay={state.settings.timeOfDay || 'auto'}
           />
 
-          {/* Winged Golden Bonus Capsule (Poké-Boost Orb) */}
+          {/* Authentic Pokémon Sky Bonus Encounter (Mew / Meowth Courier) */}
           {skyEvent && (
             <button
               type="button"
               onClick={onClickSkyEvent}
-              className="golden-orb-btn"
+              className={`golden-orb-btn poke-sky-courier ${
+                skyEvent.kind === 'rocket' ? 'is-meowth' : 'is-mew'
+              }`}
               style={{ top: `${skyEvent.yPct}%` }}
-              title="Cápsula Dourada de Kanto! Clique rápido para ativar um bônus!"
+              title="Visita Rara! Clique rápido para ganhar um Bônus Especial!"
             >
-              <span className="orb-trail" aria-hidden="true" />
-              <svg viewBox="0 0 56 40" width="56" height="40" className="gs-ball-svg" aria-hidden="true">
-                <defs>
-                  <linearGradient id="wingGold" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="#FEF9C3" />
-                    <stop offset="100%" stopColor="#F59E0B" />
-                  </linearGradient>
-                  <radialGradient id="ballGlow" cx="35%" cy="30%" r="70%">
-                    <stop offset="0%" stopColor="#FEF08A" />
-                    <stop offset="55%" stopColor="#FACC15" />
-                    <stop offset="100%" stopColor="#CA8A04" />
-                  </radialGradient>
-                </defs>
-                {/* Winged Aura */}
-                <path d="M4 17 Q10 8 18 15 L16 21 Q9 22 4 17 Z" fill="url(#wingGold)" stroke="#78350F" strokeWidth="1.3" />
-                <path d="M52 17 Q46 8 38 15 L40 21 Q47 22 52 17 Z" fill="url(#wingGold)" stroke="#78350F" strokeWidth="1.3" />
-                {/* Ultra/GS Golden Capsule */}
-                <circle cx="28" cy="20" r="13" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2.2" />
-                <path d="M15 20 A13 13 0 0 1 41 20 Z" fill="url(#ballGlow)" stroke="#0F172A" strokeWidth="2" />
-                <rect x="15" y="18.2" width="26" height="3.6" fill="#0F172A" />
-                <circle cx="28" cy="20" r="4.4" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2" />
-                <circle cx="28" cy="20" r="1.9" fill="#EF4444" />
-                {/* Sparkles */}
-                <path d="M28 2 L29.5 5.5 L33 7 L29.5 8.5 L28 12 L26.5 8.5 L23 7 L26.5 5.5 Z" fill="#FEF08A" />
-              </svg>
+              <span className="poke-sky-aura" aria-hidden="true" />
+              <div className="poke-sky-sprite">
+                <PokemonSprite
+                  pokemonId={skyEvent.kind === 'rocket' ? 52 : 151}
+                  name={skyEvent.kind === 'rocket' ? 'Meowth' : 'Mew'}
+                  animated={true}
+                  size={44}
+                />
+              </div>
+              <span className="poke-sky-tag font-display">
+                <Sparkles className="icon-xs" />
+                BÔNUS!
+              </span>
             </button>
           )}
 
@@ -820,11 +808,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
               >
                 🎁 Abrir Presente!
               </button>
-            ) : (
-              <span className="gba-dialogue-arrow" aria-hidden="true">
-                ▼
-              </span>
-            )}
+            ) : null}
           </div>
         </div>
       </div>

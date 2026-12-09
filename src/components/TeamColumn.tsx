@@ -423,9 +423,7 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
                     type="button"
                     onClick={() => onOpenSummary(pid)}
                     className={`za-party-card filled ${isPartner ? 'selected' : ''} ${isParalyzed ? 'paralyzed' : ''}`}
-                    style={{
-                      borderTopColor: primaryColor,
-                    }}
+                    style={{ '--slot-accent': primaryColor } as React.CSSProperties}
                     title={`${info.name} Lv.${sLvl} — ⚡ ${formatNumber(pwr)} DPS (Clique para Resumo)`}
                   >
                     <div className="za-card-top">

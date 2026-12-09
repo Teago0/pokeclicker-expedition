@@ -55,10 +55,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
 }) => {
   return (
     <header className="app-header">
-      <div className="nb-card header-inner header-inner-slim">
-        {/* Left: Compact Pokédex Brand */}
-        <div className="header-brand">
-          <div className="pokedex-lens-group">
+      <div className="poke-topbar">
+        {/* Left: Official PokéClicker Brand */}
+        <div className="poke-brand">
+          <div className="pokedex-lens-group" aria-hidden="true">
             <div className="pokedex-blue-lens" />
             <div className="pokedex-leds">
               <span className="led-dot led-red" />
@@ -73,115 +73,116 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
           </div>
         </div>
 
-        {/* Center: Economy & Progression HUD */}
-        <div className="header-hud-group">
-          <div className="nb-card-sm header-money-pill" title="Pokédollars">
-            <span className="font-pixel money-symbol">₽</span>
-            <span className="font-pixel money-amount">{formatNumber(money)}</span>
+        {/* Center: Unified Resource Capsule Strip */}
+        <div className="poke-resource-strip" role="status" aria-label="Recursos">
+          <div className="poke-res-item poke-res-money" title="Pokédollars">
+            <span className="poke-res-currency font-mono">₽</span>
+            <span className="poke-res-val font-mono">{formatNumber(money)}</span>
           </div>
 
-          <div className="nb-card-sm header-stat-pill hide-md" title="Dano por Clique">
-            <MousePointerClick className="icon-xs" style={{ color: '#EF4444' }} />
-            <span className="font-pixel stat-pill-text">
-              {formatNumber(clickDamage)}
-            </span>
+          <span className="poke-res-sep hide-md" aria-hidden="true" />
+
+          <div className="poke-res-item hide-md" title="Dano por Clique">
+            <MousePointerClick className="icon-xs" style={{ color: '#F87171' }} />
+            <span className="poke-res-val font-mono">{formatNumber(clickDamage)}</span>
           </div>
 
-          <div className="nb-card-sm header-stat-pill" title="Dano por Segundo (DPS)">
+          <span className="poke-res-sep" aria-hidden="true" />
+
+          <div className="poke-res-item" title="Dano Automático por Segundo (DPS)">
             <Zap className="icon-xs" style={{ color: '#FACC15', fill: '#FACC15' }} />
-            <span className="font-pixel stat-pill-text">
-              {formatNumber(totalDps)}/s
-            </span>
+            <span className="poke-res-val font-mono">{formatNumber(totalDps)}/s</span>
           </div>
 
-          <div className="header-divider" aria-hidden="true" />
+          <span className="poke-res-sep hide-md" aria-hidden="true" />
 
+          <div className="poke-res-item hide-md" title="Quest Points (Missões)">
+            <Compass className="icon-xs" style={{ color: '#38BDF8' }} />
+            <span className="poke-res-val font-mono">{formatNumber(questPoints)} QP</span>
+          </div>
+        </div>
+
+        {/* Right: Uniform Console Menu Buttons */}
+        <div className="poke-menu-dock">
           <button
             type="button"
             onClick={onOpenAchievements}
-            className="nb-btn header-action-btn hide-sm"
-            title="Insígnias de Kanto & Conquistas"
+            className="poke-nav-btn hide-sm"
+            title="Insígnias de Kanto & Cartão de Treinador"
           >
             <Medal className="icon-xs" style={{ color: '#FACC15' }} />
-            <span className="font-pixel stat-pill-text">{badgesCount}/8</span>
+            <span className="font-mono">{badgesCount}/8</span>
           </button>
-
-          <div className="nb-card-sm header-stat-pill hide-md" title="Quest Points (QP)">
-            <Compass className="icon-xs" style={{ color: '#38BDF8' }} />
-            <span className="font-pixel stat-pill-text">{formatNumber(questPoints)} QP</span>
-          </div>
 
           <button
+            type="button"
             onClick={onOpenPokedex}
-            className="nb-btn header-action-btn"
-            title="Pokédex de Kanto (1-151)"
+            className="poke-nav-btn"
+            title="Pokédex de Kanto (1–151)"
           >
-            <BookOpen className="icon-xs" />
-            <span className="font-pixel">{pokedexCount}/151</span>
+            <BookOpen className="icon-xs" style={{ color: '#EF4444' }} />
+            <span className="font-mono">{pokedexCount}/151</span>
           </button>
-        </div>
 
-        {/* Right: Modes & System Utilities */}
-        <div className="header-actions-bar">
-          <div className="header-feature-group">
+          <button
+            type="button"
+            onClick={onOpenBag}
+            className="poke-nav-btn"
+            title="Mochila & Forja"
+          >
+            <Backpack className="icon-xs" style={{ color: '#FACC15' }} />
+            <span className="hide-sm">Mochila</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenWheel}
+            className="poke-nav-btn"
+            title="Poké-Roleta da Sorte"
+          >
+            <Disc3 className="icon-xs" style={{ color: '#38BDF8' }} />
+            <span className="hide-sm">Roleta</span>
+            {freeSpinReady && <span className="poke-ready-pip" aria-label="Giro grátis disponível" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenSkillTree}
+            className="poke-nav-btn poke-nav-btn--gold"
+            title="Hall da Fama & Árvore de Talentos"
+          >
+            <Crown className="icon-xs" />
+            <span className="hide-sm">Talentos</span>
+            {masterPoints > 0 && <span className="font-mono mp-chip">{masterPoints}</span>}
+          </button>
+
+          <div className="poke-util-cluster">
             <button
-              onClick={onOpenBag}
-              className="nb-btn header-action-btn"
-              title="Mochila: Pedras Evolutivas, Fragmentos e Crafting"
-            >
-              <Backpack className="icon-xs" style={{ color: '#FACC15' }} />
-              <span className="hide-sm">Mochila</span>
-            </button>
-
-            <button
-              onClick={onOpenWheel}
-              className={`nb-btn header-action-btn ${freeSpinReady ? 'challenge-pulse' : ''}`}
-              title="Poké-Roleta da Sorte"
-            >
-              <Disc3 className="icon-xs" style={{ color: '#38BDF8' }} />
-              <span className="hide-sm">Roleta</span>
-            </button>
-
-            <button
-              onClick={onOpenSkillTree}
-              className="nb-btn nb-btn-primary header-action-btn"
-              title="Hall da Fama & Árvore de Talentos"
-            >
-              <Crown className="icon-xs" />
-              <span className="hide-sm">Talentos</span>
-              {masterPoints > 0 && (
-                <span className="font-mono mp-chip">{masterPoints}</span>
-              )}
-            </button>
-          </div>
-
-          <div className="header-divider" aria-hidden="true" />
-
-          <div className="header-utility-group">
-            <button
+              type="button"
               onClick={onOpenAchievements}
-              className="nb-btn header-action-btn header-icon-btn"
-              title="Conquistas"
+              className="poke-icon-btn"
+              title="Conquistas & Cartão de Treinador"
+              aria-label="Conquistas"
             >
               <Award className="icon-xs" />
             </button>
 
             <button
+              type="button"
               onClick={onToggleSound}
-              className="nb-btn header-action-btn header-icon-btn"
+              className="poke-icon-btn"
               title={soundEnabled ? 'Som Ligado' : 'Som Mutado'}
+              aria-label={soundEnabled ? 'Som Ligado' : 'Som Mutado'}
             >
-              {soundEnabled ? (
-                <Volume2 className="icon-xs" />
-              ) : (
-                <VolumeX className="icon-xs" />
-              )}
+              {soundEnabled ? <Volume2 className="icon-xs" /> : <VolumeX className="icon-xs" />}
             </button>
 
             <button
+              type="button"
               onClick={onOpenSettings}
-              className="nb-btn header-action-btn header-icon-btn"
+              className="poke-icon-btn"
               title="Configurações e Tema"
+              aria-label="Configurações"
             >
               <Settings className="icon-xs" />
             </button>

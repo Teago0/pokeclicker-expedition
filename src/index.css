@@ -1,3 +1,4 @@
+@layer legacy {
 :root {
   --bg-cream: #f6f4eb;
   --ink: #1e293b;
@@ -1474,13 +1475,13 @@ header .nb-card-sm {
 
 @media (max-width: 720px) {
   .hide-sm {
-    display: none !important;
+    display: none;
   }
 }
 
 @media (max-width: 900px) {
   .hide-md {
-    display: none !important;
+    display: none;
   }
 }
 
@@ -3657,7 +3658,7 @@ header .nb-card-sm {
   border: 1px solid rgba(250, 204, 21, 0.55);
   border-left: 3px solid #f59e0b;
   border-radius: 3px;
-  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+
   padding: 2px 7px;
   font-size: 0.65rem;
   font-weight: 700;
@@ -4171,7 +4172,7 @@ header .nb-card-sm {
 .partner-sprite-wrap {
   position: relative;
   overflow: hidden;
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+
 }
 
 .partner-sprite-wrap img {
@@ -4240,7 +4241,7 @@ header .nb-card-sm {
 .party-strip-card {
   position: relative;
   border-radius: 4px;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     inset 0 -1px 0 rgba(0, 0, 0, 0.45);
@@ -4286,15 +4287,15 @@ header .nb-card-sm {
 .left-tab-btn,
 .mart-tab-btn {
   position: relative;
-  border-radius: 3px !important;
-  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  border-radius: 3px;
+
   background-image: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.07) 0%,
     rgba(255, 255, 255, 0.07) 48%,
     rgba(0, 0, 0, 0.16) 48%,
     rgba(0, 0, 0, 0.16) 100%
-  ) !important;
+  );
   transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -4305,9 +4306,9 @@ header .nb-card-sm {
 
 /* 5. Battle Nameplate DS Bevel */
 .hud-card {
-  border-radius: 4px !important;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
-  border-left: 3.5px solid #ef4444 !important;
+  border-radius: 4px;
+
+  border-left: 3.5px solid #ef4444;
 }
 
 
@@ -4320,7 +4321,7 @@ header .nb-card-sm {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 7px 14px !important;
+  padding: 7px 14px;
 }
 
 .header-top-row {
@@ -4350,7 +4351,7 @@ header .nb-card-sm {
 }
 
 .header-icon-btn {
-  padding: 5px 8px !important;
+  padding: 5px 8px;
 }
 
 .header-hud-strip {
@@ -4379,16 +4380,16 @@ header .nb-card-sm {
 }
 
 .header-dex-btn {
-  padding: 4px 10px !important;
+  padding: 4px 10px;
 }
 
 /* 2. Left Column Tabs: Clean Labels + Sleek LED Notification Pip */
 .left-tabs-4 .left-tab-btn {
   position: relative;
-  overflow: visible !important;
-  clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 0 100%);
-  padding: 8px 4px !important;
-  font-size: 0.72rem !important;
+  overflow: visible;
+
+  padding: 8px 4px;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.01em;
 }
@@ -4410,15 +4411,15 @@ header .nb-card-sm {
 /* 3. PokéMart Tabs (.shop-tab): Angled Pokémon DS Chamfer + Sheen */
 .shop-tab {
   position: relative;
-  border-radius: 3px !important;
-  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  border-radius: 3px;
+
   background-image: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.07) 0%,
     rgba(255, 255, 255, 0.07) 48%,
     rgba(0, 0, 0, 0.16) 48%,
     rgba(0, 0, 0, 0.16) 100%
-  ) !important;
+  );
 }
 
 .shop-tab.active {
@@ -4427,9 +4428,9 @@ header .nb-card-sm {
 
 /* 4. Enemy Nameplate (.gba-status-box): Pokémon DS Chamfered Bevel */
 .gba-status-box {
-  border-radius: 3px !important;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
-  border-left: 3.5px solid #ef4444 !important;
+  border-radius: 3px;
+
+  border-left: 3.5px solid #ef4444;
 }
 
 
@@ -4488,10 +4489,10 @@ header .nb-card-sm {
 .arena-buff-chip {
   position: relative;
   overflow: hidden;
-  padding: 3px 7px 5px !important;
-  border-radius: 4px !important;
-  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
-  gap: 5px !important;
+  padding: 3px 7px 5px;
+  border-radius: 4px;
+
+  gap: 5px;
 }
 
 .arena-buff-chip.buff-frenzy {
@@ -4565,7 +4566,7 @@ header .nb-card-sm {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 6px 12px !important;
+  padding: 6px 12px;
   flex-wrap: wrap;
 }
 
@@ -4583,12 +4584,12 @@ header .nb-card-sm {
 .header-inner-slim .header-money-pill,
 .header-inner-slim .header-stat-pill,
 .header-inner-slim .header-action-btn {
-  padding: 4px 8px !important;
+  padding: 4px 8px;
   font-size: 0.72rem;
 }
 
 .header-inner-slim .header-icon-btn {
-  padding: 5px 7px !important;
+  padding: 5px 7px;
 }
 
 
@@ -4598,7 +4599,7 @@ header .nb-card-sm {
 .welcome-modal-box {
   max-width: 580px;
   width: 94vw;
-  border-top: 3px solid #facc15 !important;
+  border-top: 3px solid #facc15;
 }
 
 .welcome-header {
@@ -4690,8 +4691,8 @@ header .nb-card-sm {
 }
 
 .welcome-start-btn {
-  padding: 8px 18px !important;
-  font-size: 0.84rem !important;
+  padding: 8px 18px;
+  font-size: 0.84rem;
 }
 
 
@@ -4761,7 +4762,7 @@ header .nb-card-sm {
   width: 320px;
   max-width: 92vw;
   padding: 12px 14px;
-  border: 2px solid #facc15 !important;
+  border: 2px solid #facc15;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
   z-index: 96;
 }
@@ -4840,11 +4841,11 @@ header .nb-card-sm {
    V18: RARE CANDY BUTTON & CATCH CHAIN CHIP
    ========================================================= */
 .candy-use-btn {
-  background: linear-gradient(180deg, #38bdf8, #0284c7) !important;
-  color: #ffffff !important;
-  border-color: #7dd3fc !important;
-  font-size: 0.64rem !important;
-  padding: 2px 7px !important;
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  color: #ffffff;
+  border-color: #7dd3fc;
+  font-size: 0.64rem;
+  padding: 2px 7px;
 }
 
 .chain-chip {
@@ -4868,8 +4869,8 @@ header .nb-card-sm {
   background:
     linear-gradient(rgba(43, 76, 126, 0.08) 1px, transparent 1px),
     linear-gradient(90deg, rgba(43, 76, 126, 0.08) 1px, transparent 1px),
-    linear-gradient(155deg, #0e1f3d 0%, #152c52 55%, #0c1a34 100%) !important;
-  background-size: 28px 28px, 28px 28px, 100% 100% !important;
+    linear-gradient(155deg, #0e1f3d 0%, #152c52 55%, #0c1a34 100%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
   position: relative;
 }
 
@@ -4898,29 +4899,29 @@ header .nb-card-sm {
 
 [data-theme='rotom-dark'] .nb-card,
 [data-theme='rotom-dark'] .panel-card {
-  background: rgba(22, 43, 77, 0.92) !important;
-  border-color: #2b4c7e !important;
-  box-shadow: 0 8px 24px rgba(4, 12, 28, 0.45) !important;
+  background: rgba(22, 43, 77, 0.92);
+  border-color: #2b4c7e;
+  box-shadow: 0 8px 24px rgba(4, 12, 28, 0.45);
 }
 
 [data-theme='rotom-dark'] .nb-card-sm {
-  background: rgba(27, 53, 94, 0.82) !important;
-  border-color: #2b4c7e !important;
+  background: rgba(27, 53, 94, 0.82);
+  border-color: #2b4c7e;
 }
 
 /* Official Pokémon Selection Cursor (Pure White + Lime Indicator) */
 .switch-selected,
 [data-theme='rotom-dark'] .left-tab-btn.active,
 [data-theme='rotom-dark'] .shop-tab.active {
-  background: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #84cc16 !important;
-  box-shadow: inset 4px 0 0 #84cc16, 0 2px 10px rgba(255, 255, 255, 0.18) !important;
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #84cc16;
+  box-shadow: inset 4px 0 0 #84cc16, 0 2px 10px rgba(255, 255, 255, 0.18);
 }
 
 [data-theme='rotom-dark'] .left-tab-btn.active svg,
 [data-theme='rotom-dark'] .shop-tab.active svg {
-  color: #0f172a !important;
+  color: #0f172a;
 }
 
 /* Switch Console Button Prompts Footer */
@@ -4986,7 +4987,7 @@ header .nb-card-sm {
   background: linear-gradient(135deg, rgba(22, 43, 77, 0.94), rgba(14, 31, 61, 0.96));
   border: 2px solid #94a3b8;
   border-right: 4px solid #38bdf8;
-  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   z-index: 9;
   pointer-events: none;
@@ -5169,7 +5170,7 @@ header .nb-card-sm {
 }
 
 .za-party-card.selected {
-  border-color: #ffffff !important;
+  border-color: #ffffff;
   box-shadow: 0 0 0 2px #84cc16, 0 4px 12px rgba(132, 204, 22, 0.25);
 }
 
@@ -5280,9 +5281,9 @@ header .nb-card-sm {
 
 /* 4. Holographic Pokédex (Legends: Z-A Style) */
 .za-pokedex-modal {
-  padding: 14px 16px !important;
-  max-width: 960px !important;
-  width: 94vw !important;
+  padding: 14px 16px;
+  max-width: 960px;
+  width: 94vw;
 }
 
 .za-dex-header {
@@ -5388,8 +5389,8 @@ header .nb-card-sm {
 }
 
 .za-shiny-toggle.active {
-  background: #facc15 !important;
-  color: #0f172a !important;
+  background: #facc15;
+  color: #0f172a;
 }
 
 .za-holo-pedestal-wrap {
@@ -5494,9 +5495,9 @@ header .nb-card-sm {
 }
 
 .za-dex-tile.selected {
-  background: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #84cc16 !important;
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #84cc16;
   box-shadow: 0 0 0 2px #84cc16;
 }
 
@@ -5546,9 +5547,9 @@ header .nb-card-sm {
 
 /* 5. Pokémon Status Summary Modal (Switch Style) */
 .summary-modal-box {
-  max-width: 720px !important;
-  width: 94vw !important;
-  padding: 0 !important;
+  max-width: 720px;
+  width: 94vw;
+  padding: 0;
   overflow: hidden;
 }
 
@@ -5714,7 +5715,7 @@ header .nb-card-sm {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px !important;
+  padding: 8px 12px;
 }
 
 .summary-secondary-actions {
@@ -5746,14 +5747,14 @@ select {
 }
 
 .font-display {
-  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif !important;
-  font-weight: 800 !important;
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
 }
 
 .font-pixel,
 .font-mono {
-  font-family: 'Chakra Petch', sans-serif !important;
-  font-weight: 700 !important;
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 
@@ -5780,7 +5781,7 @@ select {
 
 [data-theme='oled-night'] body,
 [data-theme='oled-night'] .app-shell {
-  background: radial-gradient(circle at 20% 20%, #0d1629 0%, #050811 70%) !important;
+  background: radial-gradient(circle at 20% 20%, #0d1629 0%, #050811 70%);
   color: #f8fafc;
 }
 
@@ -5789,8 +5790,8 @@ select {
   background:
     linear-gradient(rgba(45, 82, 132, 0.09) 1px, transparent 1px),
     linear-gradient(90deg, rgba(45, 82, 132, 0.09) 1px, transparent 1px),
-    linear-gradient(160deg, #0b192c 0%, #102442 60%, #091526 100%) !important;
-  background-size: 28px 28px, 28px 28px, 100% 100% !important;
+    linear-gradient(160deg, #0b192c 0%, #102442 60%, #091526 100%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
   color: #f8fafc;
 }
 
@@ -5798,28 +5799,28 @@ select {
 [data-theme='rotom-dark'] .panel-card,
 [data-theme='oled-night'] .nb-card,
 [data-theme='oled-night'] .panel-card {
-  background: #132743 !important;
-  border: 1.5px solid #2d5284 !important;
-  color: #f8fafc !important;
+  background: #132743;
+  border: 1.5px solid #2d5284;
+  color: #f8fafc;
 }
 
 [data-theme='oled-night'] .nb-card,
 [data-theme='oled-night'] .panel-card {
-  background: #0b1220 !important;
+  background: #0b1220;
 }
 
 [data-theme='rotom-dark'] .nb-card-sm,
 [data-theme='rotom-dark'] .shop-item-card,
 [data-theme='oled-night'] .nb-card-sm,
 [data-theme='oled-night'] .shop-item-card {
-  background: #1b365d !important;
-  border: 1.5px solid #2d5284 !important;
-  color: #f8fafc !important;
+  background: #1b365d;
+  border: 1.5px solid #2d5284;
+  color: #f8fafc;
 }
 
 [data-theme='oled-night'] .nb-card-sm,
 [data-theme='oled-night'] .shop-item-card {
-  background: #111c33 !important;
+  background: #111c33;
 }
 
 [data-theme='rotom-dark'] .nb-btn:not(.nb-btn-primary):not(.nb-btn-accent):not(.nb-btn-red):not(.btn-emerald-unlock):not(.switch-seg-btn.active):not(.switch-selected),
@@ -5870,92 +5871,92 @@ select {
 }
 
 .switch-seg-btn.active {
-  background: #ffffff !important;
-  color: #0b192c !important;
-  border-color: #ffffff !important;
-  border-bottom: 3px solid #ef4444 !important;
+  background: #ffffff;
+  color: #0b192c;
+  border-color: #ffffff;
+  border-bottom: 3px solid #ef4444;
   box-shadow: 0 2px 8px rgba(255, 255, 255, 0.2);
 }
 
 .switch-seg-btn.active svg {
-  color: #0b192c !important;
+  color: #0b192c;
 }
 
 /* Right Column Tactile Console Tabs & QTD Selector */
 [data-theme='rotom-dark'] .shop-tab,
 [data-theme='oled-night'] .shop-tab {
-  background: #0d1e36 !important;
-  border: 1.5px solid #2d5284 !important;
-  border-bottom: 4px solid #071222 !important;
-  color: #cbd5e1 !important;
-  border-radius: 8px !important;
-  clip-path: none !important;
-  font-weight: 700 !important;
-  font-size: 0.78rem !important;
+  background: #0d1e36;
+  border: 1.5px solid #2d5284;
+  border-bottom: 4px solid #071222;
+  color: #cbd5e1;
+  border-radius: 8px;
+  clip-path: none;
+  font-weight: 700;
+  font-size: 0.78rem;
 }
 
 [data-theme='rotom-dark'] .shop-tab.active,
 [data-theme='oled-night'] .shop-tab.active {
-  background: #ffffff !important;
-  color: #0b192c !important;
-  border-color: #84cc16 !important;
-  border-bottom: 4px solid #84cc16 !important;
-  box-shadow: 0 4px 12px rgba(132, 204, 22, 0.25) !important;
+  background: #ffffff;
+  color: #0b192c;
+  border-color: #84cc16;
+  border-bottom: 4px solid #84cc16;
+  box-shadow: 0 4px 12px rgba(132, 204, 22, 0.25);
 }
 
 [data-theme='rotom-dark'] .bulk-btn,
 [data-theme='oled-night'] .bulk-btn {
-  background: #0d1e36 !important;
-  border: 1.5px solid #2d5284 !important;
-  border-bottom: 3px solid #071222 !important;
-  color: #e2e8f0 !important;
-  font-size: 0.76rem !important;
+  background: #0d1e36;
+  border: 1.5px solid #2d5284;
+  border-bottom: 3px solid #071222;
+  color: #e2e8f0;
+  font-size: 0.76rem;
 }
 
 [data-theme='rotom-dark'] .bulk-btn.nb-btn-primary,
 [data-theme='oled-night'] .bulk-btn.nb-btn-primary {
-  background: #facc15 !important;
-  color: #0b192c !important;
-  border-color: #eab308 !important;
-  border-bottom: 3px solid #a16207 !important;
+  background: #facc15;
+  color: #0b192c;
+  border-color: #eab308;
+  border-bottom: 3px solid #a16207;
 }
 
 /* 4. Crisp Party Cards 3x2 Readability (13-14px bold + shadow) */
 .za-party-card.filled {
-  background: linear-gradient(180deg, #1b365d 0%, #112440 100%) !important;
-  border-color: #2d5284 !important;
+  background: linear-gradient(180deg, #1b365d 0%, #112440 100%);
+  border-color: #2d5284;
   min-height: 94px;
 }
 
 .za-party-card.paralyzed {
-  border-color: #facc15 !important;
+  border-color: #facc15;
   opacity: 0.68;
 }
 
 .za-card-lv {
-  font-size: 0.74rem !important;
+  font-size: 0.74rem;
   color: #facc15;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .za-card-dps {
-  font-size: 0.74rem !important;
+  font-size: 0.74rem;
   color: #7dd3fc;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .za-card-name {
-  font-size: 0.82rem !important;
-  font-weight: 800 !important;
+  font-size: 0.82rem;
+  font-weight: 800;
   color: #ffffff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .za-party-card.locked {
-  background: rgba(13, 30, 54, 0.85) !important;
-  border: 1.5px dashed #2d5284 !important;
-  color: #cbd5e1 !important;
-  font-size: 0.74rem !important;
+  background: rgba(13, 30, 54, 0.85);
+  border: 1.5px dashed #2d5284;
+  color: #cbd5e1;
+  font-size: 0.74rem;
 }
 
 .za-party-card.locked small {
@@ -6022,10 +6023,10 @@ select {
 }
 
 .btn-emerald-unlock {
-  background: linear-gradient(180deg, #10b981, #059669) !important;
-  color: #ffffff !important;
-  border-color: #34d399 !important;
-  border-bottom: 3px solid #047857 !important;
+  background: linear-gradient(180deg, #10b981, #059669);
+  color: #ffffff;
+  border-color: #34d399;
+  border-bottom: 3px solid #047857;
 }
 
 /* 6. Arena Status Plate & 4 Big DS/Switch Command Buttons */
@@ -6036,28 +6037,28 @@ select {
 }
 
 .gba-status-box {
-  width: 248px !important;
-  padding: 8px 10px !important;
-  background: rgba(15, 35, 63, 0.94) !important;
-  border: 2px solid #2d5284 !important;
-  border-left: 4px solid #ef4444 !important;
+  width: 248px;
+  padding: 8px 10px;
+  background: rgba(15, 35, 63, 0.94);
+  border: 2px solid #2d5284;
+  border-left: 4px solid #ef4444;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
 }
 
 .gba-enemy-name {
-  font-size: 0.96rem !important;
-  font-weight: 800 !important;
-  color: #ffffff !important;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #ffffff;
 }
 
 .gba-lv {
-  font-size: 0.82rem !important;
-  color: #facc15 !important;
+  font-size: 0.82rem;
+  color: #facc15;
 }
 
 .gba-hp-nums {
-  font-size: 0.76rem !important;
-  color: #e2e8f0 !important;
+  font-size: 0.76rem;
+  color: #e2e8f0;
 }
 
 .gba-inline-catch {
@@ -6087,12 +6088,12 @@ select {
 .ds-cmd-btn {
   position: relative;
   overflow: hidden;
-  padding: 7px 10px !important;
-  border-radius: 9px !important;
-  border: 2px solid rgba(255, 255, 255, 0.35) !important;
-  border-bottom: 4px solid rgba(0, 0, 0, 0.45) !important;
-  justify-content: flex-start !important;
-  gap: 8px !important;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-bottom: 4px solid rgba(0, 0, 0, 0.45);
+  justify-content: flex-start;
+  gap: 8px;
 }
 
 .ds-cmd-cd-fill {
@@ -6111,37 +6112,37 @@ select {
 }
 
 .ds-cmd-fight {
-  background: linear-gradient(180deg, #dc2626, #991b1b) !important;
+  background: linear-gradient(180deg, #dc2626, #991b1b);
 }
 
 .ds-cmd-bag {
-  background: linear-gradient(180deg, #2563eb, #1e40af) !important;
+  background: linear-gradient(180deg, #2563eb, #1e40af);
 }
 
 .ds-cmd-team {
-  background: linear-gradient(180deg, #d97706, #92400e) !important;
+  background: linear-gradient(180deg, #d97706, #92400e);
 }
 
 .ds-cmd-run {
-  background: linear-gradient(180deg, #059669, #065f46) !important;
+  background: linear-gradient(180deg, #059669, #065f46);
 }
 
 .ds-cmd-text strong {
-  font-size: 0.84rem !important;
-  font-weight: 800 !important;
+  font-size: 0.84rem;
+  font-weight: 800;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
 }
 
 .ds-cmd-text span {
-  font-size: 0.72rem !important;
-  font-weight: 600 !important;
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 
 /* 7. Nintendo Switch OS System Settings Modal */
 .switch-settings-shell {
-  max-width: 780px !important;
-  width: 94vw !important;
-  padding: 0 !important;
+  max-width: 780px;
+  width: 94vw;
+  padding: 0;
   overflow: hidden;
 }
 
@@ -6339,7 +6340,7 @@ select {
 }
 
 .berry-seed-row.selected {
-  border-color: #84cc16 !important;
+  border-color: #84cc16;
   box-shadow: 0 0 0 1px #84cc16;
 }
 
@@ -6553,9 +6554,9 @@ select {
 }
 
 .hof-modal-box {
-  padding: 0 !important;
+  padding: 0;
   overflow: hidden;
-  border-color: #facc15 !important;
+  border-color: #facc15;
 }
 
 .hof-banner {
@@ -6591,4 +6592,6 @@ select {
   padding: 12px 16px;
   border-top: 1px solid #2d5284;
   flex-wrap: wrap;
+}
+
 }
