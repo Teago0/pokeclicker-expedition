@@ -30,6 +30,7 @@ import type {
   SkyEvent,
 } from '../types/game';
 import { type ComputedCombatStats, formatNumber, getBallContextBonus } from '../utils/gameMath';
+import { getGymDifficulty, getPartnerSurvivalSeconds } from '../utils/battleSystems';
 import { BattleCanvas } from './BattleCanvas';
 import { ItemSprite } from './ItemSprite';
 import { PokeballIcon, type PokeballVariant } from './PokeballIcon';
@@ -108,6 +109,12 @@ interface BattleArenaProps {
   onTriggerPayDay: () => void;
   onTriggerSignatureMove?: () => void;
   onTriggerMegaEvolution?: () => void;
+  partnerMaxHp?: number;
+  partnerHpFraction?: number;
+  partnerHitFx?: { id: number; amount: number } | null;
+  rebirthHintGym?: string | null;
+  onDismissRebirthHint?: () => void;
+  onOpenRebirth?: () => void;
 }
 
 export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
@@ -170,6 +177,12 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
   onTriggerPayDay,
   onTriggerSignatureMove,
   onTriggerMegaEvolution,
+  partnerMaxHp = 100,
+  partnerHpFraction = 1,
+  partnerHitFx = null,
+  rebirthHintGym = null,
+  onDismissRebirthHint,
+  onOpenRebirth,
 }) => {
   const enemyInfo = getPokemonById(spawnEntry.pokemonId);
   const partnerInfo = getPokemonById(partnerId);
@@ -218,7 +231,13 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
   const feverOn = feverActiveUntil > now;
   const feverSecs = Math.max(0, Math.ceil((feverActiveUntil - now) / 1000));
 
-  const platformClass = `gba-disc-platform theme-${currentRoute.theme}`;
+  const sceneryVariant =
+    currentRoute.id === 'hoenn-sky-pillar'
+      ? 'sky-pillar'
+      : currentRoute.theme;
+  const platformClass = `gba-disc-platform theme-${sceneryVariant}`;
+  const partnerHpPct = Math.max(0, Math.min(100, partnerHpFraction * 100));
+  const partnerHpNow = Math.max(0, Math.round(partnerMaxHp * partnerHpFraction));
 
   return (
     <section
@@ -353,6 +372,9 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
             theme={currentRoute.theme}
             gymType={currentRoute.gymType}
             timeOfDay={state.settings.timeOfDay || 'auto'}
+            routeId={currentRoute.id}
+            accentColor={currentRoute.accentColor}
+            reducedMotion={state.settings.reducedMotion}
           />
 
           {/* Authentic Pokémon Sky Bonus Encounter (Mew / Meowth Courier) */}
@@ -456,6 +478,31 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                     )}
                   </span>
                 </div>
+                {(() => {
+                  const diff = getGymDifficulty(pendingGymPreBattle);
+                  const survival = getPartnerSurvivalSeconds({
+                    route: pendingGymPreBattle,
+                    partnerLevel: state.starterLevel,
+                    enemyLevel:
+                      pendingGymPreBattle.spawns[pendingGymPreBattle.spawns.length - 1]
+                        ?.levelLabel || pendingGymPreBattle.order * 3,
+                    typeAdvantage: isSuperEffective,
+                    megaActive: false,
+                    adminMode,
+                  });
+                  return (
+                    <div className="gym-pre-difficulty font-mono">
+                      <span className={`gym-diff-tag tier-${diff.tier}`}>{diff.label}</span>
+                      <span>⏱ {pendingGymPreBattle.timerSeconds || 45}s</span>
+                      <span title="Tempo aproximado que seu parceiro aguenta apanhando">
+                        ❤️ Parceiro aguenta ~{Math.round(survival)}s
+                      </span>
+                      <span>
+                        HP parceiro: {partnerHpNow}/{formatNumber(partnerMaxHp)}
+                      </span>
+                    </div>
+                  );
+                })()}
                 <div className="gym-pre-actions">
                   <button className="nb-btn" onClick={onCancelGymPreBattle}>
                     Voltar
@@ -470,6 +517,24 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
 
           {gymIntroBanner && (
             <div className="gym-intro-overlay font-pixel">{gymIntroBanner}</div>
+          )}
+
+          {rebirthHintGym && (
+            <div className="rebirth-hint-dialogue" role="alertdialog" aria-label="Dica de Rebirth">
+              <p className="font-display">
+                💬 “{rebirthHintGym} é uma trava de verdade… Talvez seja hora de{' '}
+                <strong>RENASCER (Rebirth)</strong>: você mantém Pokédex, shinies e time,
+                ganha Pontos de Mestre e volta muito mais forte pela Constelação!”
+              </p>
+              <div className="rebirth-hint-actions">
+                <button type="button" className="nb-btn nb-btn-primary btn-mini" onClick={onOpenRebirth}>
+                  ✨ Abrir Rebirth
+                </button>
+                <button type="button" className="nb-btn btn-mini" onClick={onDismissRebirthHint}>
+                  Continuar treinando
+                </button>
+              </div>
+            </div>
           )}
 
           <div className="arena-overlay">
@@ -577,7 +642,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                   const cleanLabel = b.label
                     .replace(/\s*\([^)]*\)/g, '')
                     .replace(/^[^\wA-Za-zÀ-ÿ]+\s*/u, '');
-                  const isShinyBuff = b.type === 'crit' || b.label.toLowerCase().includes('shiny');
+                  const isShinyBuff = b.type === 'shiny' || b.type === 'crit' || b.label.toLowerCase().includes('shiny');
                   const buffKind =
                     b.type === 'money'
                       ? 'buff-money'
@@ -647,6 +712,33 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                       </filter>
                     </defs>
                   </svg>
+                  <div className="partner-hp-plate gen5-hp-plate" role="status" aria-label={`HP do parceiro ${partnerHpNow} de ${partnerMaxHp}`}>
+                    <div className="partner-hp-top">
+                      <span className="font-display partner-hp-name">{partnerDisplayName}</span>
+                      <span className="font-pixel partner-hp-lv">Lv.{state.starterLevel}</span>
+                    </div>
+                    <div className="gba-hp-row partner-hp-row">
+                      <span className="gba-hp-label font-mono">HP</span>
+                      <div className="gba-hp-track partner-hp-track">
+                        <div
+                          className="gba-hp-fill partner-hp-fill"
+                          style={{
+                            width: `${partnerHpPct}%`,
+                            backgroundColor:
+                              partnerHpPct > 50 ? '#22C55E' : partnerHpPct > 20 ? '#FACC15' : '#EF4444',
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <div className="font-pixel partner-hp-nums">
+                      {formatNumber(partnerHpNow)}/{formatNumber(partnerMaxHp)}
+                    </div>
+                  </div>
+                  {partnerHitFx && (
+                    <span key={partnerHitFx.id} className="partner-hit-fx font-pixel">
+                      -{formatNumber(partnerHitFx.amount)}
+                    </span>
+                  )}
                   <div className={`${platformClass} platform-lg`} />
                   {megaTransforming && (
                     <div className="mega-orb-shatter" aria-hidden="true">
@@ -695,7 +787,10 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                       <div className="mega-detransform-flash" />
                     </div>
                   )}
-                  <div className={`partner-sprite-layer ${megaTransforming ? 'partner-inside-orb' : ''}`}>
+                  <div
+                    key={partnerHitFx ? `hit-${partnerHitFx.id}` : 'partner-layer'}
+                    className={`partner-sprite-layer ${megaTransforming ? 'partner-inside-orb' : ''} ${partnerHitFx ? 'partner-was-hit' : ''}`}
+                  >
                     <PokemonSprite
                       key={megaActive ? `mega-${partnerDisplayId}` : `base-${partnerDisplayId}`}
                       pokemonId={partnerDisplayId}

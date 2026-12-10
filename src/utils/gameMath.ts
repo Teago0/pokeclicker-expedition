@@ -64,13 +64,16 @@ export function getBerryAuras(state: GameState, nowMs = Date.now()) {
 
 export const SAVE_KEY = 'pokeclicker_kanto_save_v5';
 export const BACKUP_SAVE_KEY = 'pokeclicker_kanto_save_v5_backup';
-export const CURRENT_SAVE_VERSION = 2;
+export const CURRENT_SAVE_VERSION = 3;
 
 export function createInitialState(): GameState {
   return {
     saveVersion: CURRENT_SAVE_VERSION,
     freeSpinReadyAt: 0,
     affectionHearts: 0,
+    partnerHpFraction: 1,
+    gymDefeats: {},
+    rebirthHintLastShownAt: 0,
     starter: null,
     activePartnerId: null,
     starterLevel: 1,
@@ -694,6 +697,7 @@ export function computeCombatStats(
     if (buff.type === 'click_frenzy') buffClickMult *= buff.multiplier;
     if (buff.type === 'money') buffMoneyMult *= buff.multiplier;
     if (buff.type === 'crit') buffCritForce = true;
+    if (buff.type === 'shiny') shinyChance *= buff.multiplier;
   }
 
   if (activeSkills) {
@@ -831,7 +835,14 @@ export function computeCombatStats(
 }
 
 export function canRebirth(state: GameState): boolean {
-  return state.badges.includes('cinnabar-gym') || state.unlockedRouteIndex >= 18;
+  // Desbloqueia após Celadon (4ª insígnia): a primeira trava real é
+  // Fuchsia/Saffron, então o Rebirth precisa estar disponível antes dela
+  // para ser a solução — não um prêmio tardio sem uso.
+  return (
+    state.badges.includes('celadon-gym') ||
+    state.badges.length >= 4 ||
+    state.unlockedRouteIndex >= 11
+  );
 }
 
 export function calculateRebirthPoints(state: GameState): number {
@@ -839,8 +850,24 @@ export function calculateRebirthPoints(state: GameState): number {
   const badgePts = state.badges.length * 2;
   const routePts = Math.floor(state.unlockedRouteIndex / 2);
   const moneyPts = Math.floor(Math.log10(Math.max(10, state.stats.runMoneyEarned)));
-  const pokedexPts = Math.floor(Object.keys(state.capturedSpecies).length / 15);
-  return Math.max(3, badgePts + routePts + Math.max(0, moneyPts - 6) + pokedexPts);
+  const pokedexPts = Math.floor(
+    Object.keys(state.capturedSpecies).filter((id) => state.capturedSpecies[Number(id)] > 0)
+      .length / 15
+  );
+  // Piso de 8 PM: um Rebirth logo após Celadon já compra ranks reais da
+  // Constelação (ex.: Equipe +50%/rank), senão renascer não resolve a trava.
+  return Math.max(8, badgePts + routePts + Math.max(0, moneyPts - 6) + pokedexPts);
+}
+
+/** Regra única de compra da Constelação (UI e App usam a mesma). */
+export function canBuySkillNode(state: GameState, nodeId: string): boolean {
+  const node = SKILL_TREE_NODES.find((n) => n.id === nodeId);
+  if (!node || node.id === 'center-root') return false;
+  const rank = state.skillTree[nodeId] || 0;
+  if (rank >= node.maxRank || state.masterPoints < node.cost) return false;
+  if (node.parentId && (state.skillTree[node.parentId] || 0) <= 0) return false;
+  if (node.minRebirths && state.totalRebirths < node.minRebirths) return false;
+  return true;
 }
 
 export function evaluateAchievements(state: GameState): string[] {
@@ -978,6 +1005,7 @@ export function createStateAfterRebirth(prev: GameState, gainedMp: number): Game
     purchasedUpgrades: [],
     masterPoints: prev.masterPoints + gainedMp,
     totalRebirths: prev.totalRebirths + 1,
+    partnerHpFraction: 1,
     stats: { ...prev.stats, runMoneyEarned: 0 },
   };
 }
@@ -1028,6 +1056,13 @@ export function sanitizeState(state: GameState): GameState {
     ...state,
     saveVersion: CURRENT_SAVE_VERSION,
     freeSpinReadyAt: nonNegNum(state.freeSpinReadyAt, 0),
+    partnerHpFraction:
+      typeof state.partnerHpFraction === 'number' &&
+      Number.isFinite(state.partnerHpFraction)
+        ? Math.min(1, Math.max(0, state.partnerHpFraction))
+        : 1,
+    gymDefeats: sanitizeNumMap(state.gymDefeats),
+    rebirthHintLastShownAt: nonNegNum(state.rebirthHintLastShownAt, 0),
     affectionHearts: Math.min(5, Math.floor(nonNegNum(state.affectionHearts, 0))),
     starterLevel: Math.max(1, Math.floor(nonNegNum(state.starterLevel, 1, 1))),
     starterXp: nonNegNum(state.starterXp, 0),
@@ -1172,6 +1207,9 @@ function mergeLoadedState(parsed: Partial<GameState>): GameState {
         ? parsed.activeQuests
         : initial.activeQuests,
     skillTree: { 'center-root': 1, ...(parsed.skillTree || {}) },
+    partnerHpFraction: parsed.partnerHpFraction ?? 1,
+    gymDefeats: parsed.gymDefeats || {},
+    rebirthHintLastShownAt: parsed.rebirthHintLastShownAt || 0,
     achievements: parsed.achievements || [],
   };
 }

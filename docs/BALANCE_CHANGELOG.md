@@ -60,3 +60,45 @@ Backup do código anterior: branch `backup/pre-muse-2026-12-09`.
 - Compatibilidade de save: mesma chave/schema; apenas tabelas e fórmulas.
   Jogadores existentes ficam relativamente mais fracos no late game (é o
   objetivo do rebalanceamento), sem perda de progresso.
+
+## Travas de ginásio, HP do parceiro e Rebirth útil (2026-12-09)
+
+Baseline: `docs/balance/muse-after.md` (sem HP do parceiro, timer 30–35s,
+Rebirth só após Cinnabar). Resultado: `docs/balance/muse-rebirth-after.md`
+(simulador estendido: estratégias com/sem Rebirth, TTK de entrada, timer,
+sobrevivência do parceiro e farm por ginásio; sem buffs de roleta/fever/mega
+e sem vantagem de tipo — estimativa conservadora).
+Backup do código anterior: branch `backup/pre-rebirth-gym-hp-overhaul-2026-12-09`.
+
+### Mudanças
+- Timer de ginásio +15s (30→45s, 32→47s, 35→50s).
+- Travas reais (`src/utils/battleSystems.ts`): multiplicadores de HP por
+  ginásio — Celadon x3,4, Fuchsia x3,6, Saffron x3,8, Viridian x2,6,
+  Blue x2,1, Blackthorn x13, Red x5,5, Petalburg x5, Mossdeep x45,
+  Sootopolis x22, Steven x10; Johto/Hoenn normais também sobem (antes
+  TTK de 2–8s). Pewter/Cerulean/Vermilion ficam suaves (x1,15/x0,95/x0,9).
+- Pokémon de ginásio batem a cada 2,5s: dano = % do HP máximo do parceiro/s
+  (normal 1,2–2,2%/s, trava 2,4–3,2%/s), ajustado por diferença de nível,
+  vantagem de tipo (-25%) e Mega (-45% recebido). HP máximo escala com
+  nível/espécie/evolução/insígnias/Rebirths/Constelação/shiny. Cura: +18%
+  por estágio vencido, +50% ao vencer, regen 10%/s fora de ginásio,
+  volta com 50% após derrota. Rotas normais não atacam; ADM não sofre dano.
+- Rebirth desbloqueia após Celadon (4ª insígnia) com piso de 8 PM, para ser
+  a solução das travas seguintes. Dica em diálogo após 2 derrotas no mesmo
+  ginásio (cooldown de 10 min).
+- Roleta ponderada (soma 100%): Rayquaza shiny 0,5% (duplicado vira
+  +150 QP/+3 Rare Candies/+1 Master Ball); Sorte Shiny agora é 8x chance
+  shiny por 60s de verdade.
+
+### Resultado (simulador)
+- Antes (sem conceito de Rebirth na sim): casual 178 min, padrão 91 min,
+  ativo 67 min, todos completando sem travas de ginásio.
+- Depois sem Rebirth: casual trava em Red (45/63), padrão 112 min
+  (farm de ~17 min em Red e ~16 min em Steven), ativo 62 min.
+- Depois com Rebirth: casual 85 min (1 Rebirth em Viridian, +35 PM),
+  padrão 77 min (1 Rebirth em Red, +84 PM), ativo 62 min (nem precisa).
+- TTK de entrada nas travas (5/s, sem Rebirth): Celadon 102s, Fuchsia
+  109s, Saffron 77s, Viridian 293s, Red 88s — todos acima do timer de
+  45–50s e da sobrevivência do parceiro (49–62s): sem preparo, não passa.
+- Compatibilidade: save v3 com defaults seguros (`partnerHpFraction`,
+  `gymDefeats`, `rebirthHintLastShownAt`); saves antigos carregam com HP cheio.

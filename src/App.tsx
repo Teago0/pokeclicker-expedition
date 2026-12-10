@@ -64,6 +64,8 @@ import {
   applySquadEvolution,
   calculateOfflineProgress,
   calculateRebirthPoints,
+  canBuySkillNode,
+  canRebirth,
   computeCombatStats,
   equipHeldItem,
   createInitialState,
@@ -90,6 +92,18 @@ import {
   playEvolveSound,
   playHitSound,
 } from './utils/sound';
+import {
+  ENEMY_ATTACK_INTERVAL_SEC,
+  GYM_STAGE_HEAL_FRACTION,
+  PARTNER_DEFEAT_RECOVERY_FRACTION,
+  PARTNER_REGEN_PCT_PER_SEC,
+  applyPartnerDamage,
+  getEnemyAttackDamageFraction,
+  getPartnerMaxHp,
+  grantShinyRayquaza,
+  healPartnerFraction,
+  shouldShowRebirthHint,
+} from './utils/battleSystems';
 import { HeaderBar } from './components/HeaderBar';
 import { TeamColumn } from './components/TeamColumn';
 import {
@@ -99,7 +113,7 @@ import {
 } from './components/BattleArena';
 import { PokeMartColumn } from './components/PokeMartColumn';
 import { OfflineModal, RegionStarterModal, StarterModal } from './components/Modals';
-import type { WheelReward } from './components/LuckyWheelModal';
+import type { WheelReward } from './data/wheelRewards';
 
 const PokedexModal = lazy(() =>
   import('./components/PokedexModal').then((m) => ({ default: m.PokedexModal }))
@@ -193,6 +207,14 @@ export function App() {
   const megaTransformTokenRef = useRef<number>(0);
   const [megaDetransforming, setMegaDetransforming] = useState<boolean>(false);
   const [adminMode, setAdminMode] = useState<boolean>(false);
+  const adminModeRef = useRef(false);
+  const isMegaActiveRef = useRef(false);
+  useEffect(() => {
+    adminModeRef.current = adminMode;
+  }, [adminMode]);
+  // Feedback do golpe inimigo no parceiro + dica de Rebirth (diálogo).
+  const [partnerHitFx, setPartnerHitFx] = useState<{ id: number; amount: number } | null>(null);
+  const [rebirthHintGym, setRebirthHintGym] = useState<string | null>(null);
 
   const previewPartnerId =
     state.activePartnerId ||
@@ -214,6 +236,9 @@ export function App() {
     nowClock
   );
   const isMegaActive = activeMegaStone !== null;
+  useEffect(() => {
+    isMegaActiveRef.current = isMegaActive;
+  }, [isMegaActive]);
   const megaActiveUntil = isMegaActive && megaActivation ? megaActivation.activeUntil : 0;
   const prevMegaActiveRef = useRef<boolean>(false);
   useEffect(() => {
@@ -534,6 +559,42 @@ export function App() {
       }
     }
   }, [pushCombatLog]);
+
+  // Derrota no ginásio (timer ou parceiro desmaiado): volta para a rota
+  // anterior sem punição destrutiva, parceiro recupera metade do HP e,
+  // após derrotas repetidas, surge a dica de Rebirth em diálogo Pokémon.
+  const handleGymDefeat = useCallback(
+    (route: (typeof KANTO_ROUTES)[number], reason: 'timer' | 'faint') => {
+      gymTimerRef.current = null;
+      setGymTimer(null);
+      const cur = stateRef.current;
+      const defeats = ((cur.gymDefeats || {})[route.id] || 0) + 1;
+      const nowMs = Date.now();
+      const showHint = shouldShowRebirthHint({
+        gymDefeats: defeats,
+        canRebirthNow: canRebirth(cur),
+        lastHintAt: cur.rebirthHintLastShownAt || 0,
+        nowMs,
+      });
+      const fallbackIdx = Math.max(0, cur.currentRouteIndex - 1);
+      setState((s) => ({
+        ...s,
+        currentRouteIndex: fallbackIdx,
+        partnerHpFraction: PARTNER_DEFEAT_RECOVERY_FRACTION,
+        gymDefeats: { ...(s.gymDefeats || {}), [route.id]: defeats },
+        rebirthHintLastShownAt: showHint ? nowMs : s.rebirthHintLastShownAt || 0,
+      }));
+      spawnEnemyForRoute(fallbackIdx, 0);
+      if (showHint) setRebirthHintGym(route.gymLeader || route.name);
+      showToast(
+        reason === 'faint'
+          ? `💫 Seu parceiro desmaiou contra ${route.gymLeader}! Recupere o HP e treine mais.`
+          : `Tempo esgotado contra ${route.gymLeader}! Treine mais.`,
+        false
+      );
+    },
+    [showToast, spawnEnemyForRoute]
+  );
 
   const handleSelectRoute = useCallback(
     (index: number) => {
@@ -926,6 +987,16 @@ export function App() {
           equippedHeldItems: nextHeld,
           activeResearch: nextActiveRes,
           completedResearch: nextCompletedRes,
+          partnerHpFraction: route.isGym
+            ? healPartnerFraction(
+                prev.partnerHpFraction ?? 1,
+                gymWonFinal ? 0.5 : GYM_STAGE_HEAL_FRACTION
+              )
+            : prev.partnerHpFraction ?? 1,
+          gymDefeats:
+            gymWonFinal && prev.gymDefeats
+              ? { ...prev.gymDefeats, [route.id]: 0 }
+              : prev.gymDefeats || {},
           incubatingEggs: nextEggs,
           activeQuests: nextQuests,
           stats: {
@@ -1074,6 +1145,7 @@ export function App() {
   const playSecondAccRef = useRef(0);
   const regenAccRef = useRef(0);
   const paraTimerRef = useRef(0);
+  const enemyAttackAccRef = useRef(0);
   const lastTickPerfRef = useRef(0);
 
   useEffect(() => {
@@ -1097,15 +1169,58 @@ export function App() {
       if (curRoute.isGym && gymTimerRef.current !== null) {
         const nextTimer = gymTimerRef.current - dtSec;
         if (nextTimer <= 0) {
-          gymTimerRef.current = null;
-          setGymTimer(null);
-          const fallbackIdx = Math.max(0, stateRef.current.currentRouteIndex - 1);
-          setState((s) => ({ ...s, currentRouteIndex: fallbackIdx }));
-          spawnEnemyForRoute(fallbackIdx, 0);
-          showToast(`Tempo esgotado contra ${curRoute.gymLeader}! Treine mais.`, false);
-        } else {
-          gymTimerRef.current = nextTimer;
-          setGymTimer(nextTimer);
+          handleGymDefeat(curRoute, 'timer');
+          return;
+        }
+        gymTimerRef.current = nextTimer;
+        setGymTimer(nextTimer);
+
+        // O Pokémon do ginásio bate de volta a cada 2,5s.
+        enemyAttackAccRef.current += dtSec;
+        if (enemyAttackAccRef.current >= ENEMY_ATTACK_INTERVAL_SEC) {
+          enemyAttackAccRef.current = 0;
+          const cur = stateRef.current;
+          const curPartnerId =
+            cur.activePartnerId ||
+            (cur.starter ? getStarterEvolutionId(cur.starter, cur.starterLevel) : 4);
+          const variance = 0.85 + Math.random() * 0.3;
+          const damageFraction =
+            getEnemyAttackDamageFraction({
+              route: curRoute,
+              partnerLevel: cur.starterLevel,
+              enemyLevel:
+                enemyRef.current.spawnEntry.levelLabel || curRoute.order * 3 + 2,
+              typeAdvantage: hasTypeAdvantage(
+                getPokemonById(curPartnerId).types,
+                getPokemonById(enemyRef.current.spawnEntry.pokemonId).types
+              ),
+              megaActive: isMegaActiveRef.current,
+              adminMode: adminModeRef.current,
+              dtSec: ENEMY_ATTACK_INTERVAL_SEC,
+            }) * variance;
+          if (damageFraction > 0) {
+            const result = applyPartnerDamage(cur.partnerHpFraction ?? 1, damageFraction);
+            if (result.fainted) {
+              handleGymDefeat(curRoute, 'faint');
+              return;
+            }
+            setState((s) => ({ ...s, partnerHpFraction: result.fraction }));
+            setPartnerHitFx({
+              id: fxIdRef.current++,
+              amount: Math.max(
+                1,
+                Math.round(damageFraction * getPartnerMaxHp(cur, curPartnerId))
+              ),
+            });
+          }
+        }
+      } else {
+        enemyAttackAccRef.current = 0;
+        // Regen fora de ginásio: rotas normais nunca punem o parceiro.
+        const frac = stateRef.current.partnerHpFraction ?? 1;
+        if (frac < 1) {
+          const healed = healPartnerFraction(frac, PARTNER_REGEN_PCT_PER_SEC * dtSec);
+          setState((s) => ({ ...s, partnerHpFraction: healed }));
         }
       }
 
@@ -1178,7 +1293,7 @@ export function App() {
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [state.starter, handleEnemyDefeated, showToast, spawnEnemyForRoute]);
+  }, [state.starter, handleEnemyDefeated, handleGymDefeat]);
 
   useEffect(() => {
     if (!state.starter) return;
@@ -1687,64 +1802,110 @@ export function App() {
 
   const handleWheelResult = (reward: WheelReward, usedQp: boolean) => {
     const now = Date.now();
-    if (!usedQp) {
-      setState((prev) => ({ ...prev, freeSpinReadyAt: now + 120000 }));
-    } else {
-      setState((prev) => ({ ...prev, questPoints: Math.max(0, prev.questPoints - 20) }));
-    }
+    const charge = (prev: GameState): GameState =>
+      usedQp
+        ? { ...prev, questPoints: Math.max(0, prev.questPoints - 20) }
+        : { ...prev, freeSpinReadyAt: now + 120000 };
 
-    if (reward.type === 'frenzy') {
-      playEventSound(state.settings.soundEnabled, state.settings.volume);
-      setActiveBuffs((prev) => [
-        ...prev,
-        {
-          id: `wheel-${now}`,
-          label: '🔥 Roleta 3x Dano',
-          type: 'frenzy',
-          multiplier: 3,
-          expiresAt: now + 30000,
-        },
-      ]);
-    } else if (reward.type === 'money') {
-      playCoinSound(state.settings.soundEnabled, state.settings.volume);
-      const gain = Math.max(250, Math.round(combat.totalDps * 120));
-      setState((prev) => ({
-        ...prev,
-        money: prev.money + gain,
-        stats: {
-          ...prev.stats,
-          totalMoneyEarned: prev.stats.totalMoneyEarned + gain,
-          runMoneyEarned: prev.stats.runMoneyEarned + gain,
-        },
-      }));
-    } else if (reward.type === 'qp') {
-      playCoinSound(state.settings.soundEnabled, state.settings.volume);
-      setState((prev) => ({ ...prev, questPoints: prev.questPoints + 20 }));
-    } else if (reward.type === 'egg') {
-      playCatchSound(state.settings.soundEnabled, state.settings.volume);
-      setState((prev) => ({
-        ...prev,
-        incubatingEggs:
-          prev.incubatingEggs.length < prev.eggSlots
-            ? [...prev.incubatingEggs, createEgg('raro')]
-            : prev.incubatingEggs,
-        questPoints:
-          prev.incubatingEggs.length >= prev.eggSlots
-            ? prev.questPoints + 30
-            : prev.questPoints,
-      }));
-    } else if (reward.type === 'shiny_boost') {
-      playEvolveSound(state.settings.soundEnabled, state.settings.volume);
-      setActiveBuffs((prev) => [
-        ...prev,
-        {
-          id: `wheel-shiny-${now}`,
-          label: '✨ Sorte Roleta',
-          type: 'crit',
-          multiplier: 1,
-          expiresAt: now + 45000,
-        },
-      ]);
+    switch (reward.type) {
+      case 'frenzy':
+        playEventSound(state.settings.soundEnabled, state.settings.volume);
+        setState(charge);
+        setActiveBuffs((prev) => [
+          ...prev,
+          { id: `wheel-${now}`, label: '🔥 Roleta 3x Dano', type: 'frenzy', multiplier: 3, expiresAt: now + 30000 },
+        ]);
+        break;
+      case 'money':
+      case 'money_jackpot': {
+        playCoinSound(state.settings.soundEnabled, state.settings.volume);
+        const base = Math.max(250, Math.round(combat.totalDps * 120));
+        const gain = reward.type === 'money_jackpot' ? base * 3 : base;
+        setState((prev) => {
+          const charged = charge(prev);
+          return {
+            ...charged,
+            money: charged.money + gain,
+            stats: {
+              ...charged.stats,
+              totalMoneyEarned: charged.stats.totalMoneyEarned + gain,
+              runMoneyEarned: charged.stats.runMoneyEarned + gain,
+            },
+          };
+        });
+        break;
+      }
+      case 'qp':
+        playCoinSound(state.settings.soundEnabled, state.settings.volume);
+        setState((prev) => {
+          const charged = charge(prev);
+          return { ...charged, questPoints: charged.questPoints + 25 };
+        });
+        break;
+      case 'egg':
+        playCatchSound(state.settings.soundEnabled, state.settings.volume);
+        setState((prev) => {
+          const charged = charge(prev);
+          const full = charged.incubatingEggs.length >= charged.eggSlots;
+          return {
+            ...charged,
+            incubatingEggs: full ? charged.incubatingEggs : [...charged.incubatingEggs, createEgg('raro')],
+            questPoints: full ? charged.questPoints + 30 : charged.questPoints,
+          };
+        });
+        break;
+      case 'shiny_boost':
+        // Agora é sorte shiny de verdade: 8x chance por 60s.
+        playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+        setState(charge);
+        setActiveBuffs((prev) => [
+          ...prev,
+          { id: `wheel-shiny-${now}`, label: '✨ Sorte Shiny 8x', type: 'shiny', multiplier: 8, expiresAt: now + 60000 },
+        ]);
+        break;
+      case 'rare_candy':
+        playEventSound(state.settings.soundEnabled, state.settings.volume);
+        setState((prev) => {
+          const charged = charge(prev);
+          return { ...charged, rareCandies: (charged.rareCandies || 0) + 2 };
+        });
+        break;
+      case 'shards': {
+        playCoinSound(state.settings.soundEnabled, state.settings.volume);
+        const shardTypes = ['fogo', 'agua', 'planta', 'eletrico', 'psiquico', 'pedra'] as const;
+        const picked = shardTypes[Math.floor(Math.random() * shardTypes.length)];
+        setState((prev) => {
+          const charged = charge(prev);
+          return {
+            ...charged,
+            shards: { ...charged.shards, [picked]: (charged.shards?.[picked] || 0) + 5 },
+          };
+        });
+        break;
+      }
+      case 'master_ball':
+        playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+        setState((prev) => {
+          const charged = charge(prev);
+          return { ...charged, masterBallCharges: charged.masterBallCharges + 1 };
+        });
+        break;
+      case 'heal':
+        playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+        setState((prev) => ({ ...charge(prev), partnerHpFraction: 1 }));
+        break;
+      case 'rayquaza_shiny': {
+        playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+        const alreadyShiny = (stateRef.current.shinySpecies[384] || 0) > 0;
+        setState((prev) => grantShinyRayquaza(charge(prev)).state);
+        showToast(
+          alreadyShiny
+            ? '🐉✨ Rayquaza Shiny repetido! Convertido em +150 QP, +3 Rare Candies e +1 Master Ball!'
+            : '🐉✨ JACKPOT! Você ganhou um RAYQUAZA SHINY! Equipe-o no time/parceiro!',
+          true
+        );
+        return;
+      }
     }
     showToast(`Roleta: ${reward.label}!`, true);
   };
@@ -2161,9 +2322,8 @@ export function App() {
 
   const handleBuySkillNode = (nodeId: string) => {
     const node = SKILL_TREE_NODES.find((n) => n.id === nodeId);
-    if (!node) return;
+    if (!node || !canBuySkillNode(state, nodeId)) return;
     const rank = state.skillTree[nodeId] || 0;
-    if (rank >= node.maxRank || state.masterPoints < node.cost) return;
     playEvolveSound(state.settings.soundEnabled, state.settings.volume);
     setState((prev) => ({
       ...prev,
@@ -2691,6 +2851,15 @@ export function App() {
             onTriggerTacticalBall={handleTriggerTacticalBall}
             onTriggerPayDay={handleTriggerPayDay}
             onTriggerSignatureMove={handleTriggerSignatureMove}
+            partnerMaxHp={getPartnerMaxHp(state, partnerId)}
+            partnerHpFraction={state.partnerHpFraction ?? 1}
+            partnerHitFx={partnerHitFx}
+            rebirthHintGym={rebirthHintGym}
+            onDismissRebirthHint={() => setRebirthHintGym(null)}
+            onOpenRebirth={() => {
+              setRebirthHintGym(null);
+              setShowSkillTree(true);
+            }}
           />
         </div>
 

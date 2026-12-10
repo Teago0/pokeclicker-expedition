@@ -1699,3 +1699,263 @@ a:focus-visible,
   from { opacity: 0.35; transform: scale(0.96); }
   to { opacity: 0; transform: scale(1); }
 }
+
+/* =========================================================
+   RODADA REBIRTH / GINÁSIOS / ROLETA / CENÁRIOS (2026-12-09)
+   ========================================================= */
+
+/* --- HP do parceiro (placa clássica segmentada) --- */
+.partner-hp-plate {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 26px);
+  transform: translateX(-50%);
+  width: 168px;
+  padding: 6px 10px 5px;
+  border: 2.5px solid var(--menu-ink, #20242b);
+  border-radius: 4px 12px 4px 4px;
+  background: var(--menu-paper, #fff8e7);
+  color: var(--menu-ink, #20242b);
+  box-shadow: 3px 3px 0 rgba(32, 36, 43, 0.45);
+  z-index: 6;
+  pointer-events: none;
+}
+.partner-hp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.partner-hp-name { font-size: 0.78rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.partner-hp-lv { font-size: 0.62rem; }
+.partner-hp-row { margin: 3px 0 2px; }
+.partner-hp-track {
+  background: repeating-linear-gradient(90deg, rgba(0,0,0,0.28) 0 2px, transparent 2px 14px), #091322;
+}
+.partner-hp-fill { transition: width 320ms ease-out, background-color 200ms ease; }
+.partner-hp-nums { font-size: 0.62rem; text-align: right; }
+.partner-hit-fx {
+  position: absolute;
+  left: 58%;
+  bottom: calc(100% - 40px);
+  z-index: 7;
+  color: #FCA5A5;
+  font-size: 0.95rem;
+  text-shadow: 2px 2px 0 #7F1D1D;
+  pointer-events: none;
+  animation: partnerHitFloat 900ms ease-out both;
+}
+@keyframes partnerHitFloat {
+  0% { opacity: 0; transform: translateY(8px) scale(0.85); }
+  18% { opacity: 1; transform: translateY(0) scale(1.12); }
+  100% { opacity: 0; transform: translateY(-26px) scale(1); }
+}
+.partner-was-hit .partner-arena-sprite { animation: partnerHitShake 420ms ease-out; }
+@keyframes partnerHitShake {
+  0%, 100% { transform: translateX(0); filter: brightness(1); }
+  20% { transform: translateX(-7px); filter: brightness(2.2) saturate(0.3); }
+  45% { transform: translateX(6px); filter: brightness(1.6); }
+  70% { transform: translateX(-3px); }
+}
+
+/* --- Dica de Rebirth (diálogo Pokémon) --- */
+.rebirth-hint-dialogue {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: min(520px, calc(100% - 24px));
+  z-index: 30;
+  padding: 12px 16px 10px;
+  border: 3px solid var(--menu-ink, #20242b);
+  outline: 2px solid var(--menu-paper, #fff8e7);
+  border-radius: 6px;
+  background: var(--menu-paper, #fff8e7);
+  color: var(--menu-ink, #20242b);
+  box-shadow: 5px 5px 0 rgba(32, 36, 43, 0.5);
+  animation: rebirthHintIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rebirth-hint-dialogue p { margin: 0 0 8px; font-size: 0.88rem; line-height: 1.35; }
+.rebirth-hint-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@keyframes rebirthHintIn {
+  from { opacity: 0; transform: translate(-50%, 16px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* --- Pré-batalha: dificuldade / sobrevivência --- */
+.gym-pre-difficulty {
+  display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center;
+  justify-content: center; margin: 8px 0 2px; font-size: 0.74rem;
+}
+.gym-diff-tag {
+  padding: 2px 9px; border: 2px solid var(--menu-ink, #20242b); border-radius: 999px;
+  font-weight: 800; background: #E2E8F0; color: #20242b;
+}
+.gym-diff-tag.tier-wall { background: #FECACA; }
+.gym-diff-tag.tier-elite { background: #E9D5FF; }
+
+/* --- Plataformas por cenário (sombra de contato / laje) --- */
+.gba-disc-platform.theme-sky-pillar {
+  background: radial-gradient(ellipse at center, rgba(71,85,105,0.95) 0%, rgba(51,65,85,0.85) 58%, rgba(110,231,183,0.25) 78%, transparent 72%);
+  clip-path: polygon(6% 38%, 28% 12%, 68% 8%, 94% 36%, 88% 74%, 58% 94%, 22% 90%, 4% 66%);
+}
+.gba-disc-platform.theme-cave {
+  background: radial-gradient(ellipse at center, rgba(71,85,105,0.9) 0%, rgba(30,41,59,0.85) 62%, transparent 74%);
+}
+.gba-disc-platform.theme-water {
+  background: radial-gradient(ellipse at center, rgba(186,230,253,0.55) 0%, rgba(56,189,248,0.35) 55%, transparent 74%);
+}
+.gba-disc-platform.theme-gym,
+.gba-disc-platform.theme-elite-four {
+  background: radial-gradient(ellipse at center, rgba(15,23,42,0.72) 0%, rgba(15,23,42,0.45) 58%, transparent 74%);
+}
+
+/* --- Roleta ponderada --- */
+.wheel-jackpot-banner {
+  margin: 0 0 12px; padding: 8px 12px; text-align: center;
+  border: 2.5px solid var(--menu-ink, #20242b); border-radius: 6px;
+  background: linear-gradient(90deg, #064E3B, #065F46 45%, #92400E);
+  color: #FEF9C3; font-size: 0.82rem;
+  box-shadow: 3px 3px 0 rgba(32,36,43,0.45);
+}
+.wheel-stage { position: relative; }
+.wheel-stage.is-spinning .wheel-pointer { animation: wheelPointerTick 140ms ease-in-out infinite alternate; }
+@keyframes wheelPointerTick {
+  from { transform: translateX(-50%) rotate(-9deg); }
+  to { transform: translateX(-50%) rotate(9deg); }
+}
+.wheel-disc { transition-property: transform; transition-timing-function: cubic-bezier(0.12, 0.72, 0.08, 1); }
+.wheel-slice-winner path { filter: brightness(1.35); }
+.wheel-legend-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wheel-legend-item { gap: 6px; }
+.wheel-legend-text { flex: 1; min-width: 0; }
+.wheel-legend-chance { font-size: 0.66rem; opacity: 0.85; white-space: nowrap; }
+.wheel-legend-item.is-jackpot {
+  grid-column: 1 / -1;
+  border: 2px solid #FACC15; border-radius: 6px;
+  background: linear-gradient(90deg, rgba(6,78,59,0.9), rgba(146,64,14,0.85));
+  color: #FEF9C3; font-weight: 800;
+}
+.wheel-legend-item.is-winner { outline: 2.5px solid #FACC15; border-radius: 6px; }
+.wheel-result-banner.is-jackpot {
+  background: linear-gradient(90deg, #064E3B, #B45309);
+  color: #FEF9C3; border: 2.5px solid #FACC15;
+  animation: wheelJackpotPulse 700ms ease-in-out infinite alternate;
+}
+@keyframes wheelJackpotPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.035); }
+}
+
+/* --- Constelação de Talentos --- */
+.constellation-canvas {
+  background:
+    radial-gradient(circle at 50% 8%, rgba(239,68,68,0.16), transparent 42%),
+    radial-gradient(circle at 92% 50%, rgba(59,130,246,0.16), transparent 42%),
+    radial-gradient(circle at 50% 94%, rgba(34,197,94,0.15), transparent 42%),
+    radial-gradient(circle at 8% 50%, rgba(168,85,247,0.16), transparent 42%),
+    radial-gradient(rgba(255,255,255,0.16) 1px, transparent 1.4px),
+    #0B0F17;
+  background-size: auto, auto, auto, auto, 26px 26px, auto;
+  border: 2.5px solid #334155;
+  touch-action: none;
+}
+.constellation-progress {
+  display: flex; align-items: center; gap: 10px; font-size: 0.74rem; padding: 0 4px;
+}
+.constellation-progress-track {
+  flex: 1; height: 10px; border: 2px solid var(--menu-ink, #20242b);
+  border-radius: 999px; background: #1E293B; overflow: hidden;
+}
+.constellation-progress-fill {
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #FACC15 0 10px, #EAB308 10px 20px);
+  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.constellation-node {
+  background: radial-gradient(circle at 35% 30%, #24344D, #111827 72%);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+.constellation-node.owned {
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--branch, #FACC15) 55%, #111827), #111827 78%);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--branch, #FACC15) 65%, transparent);
+}
+.constellation-node:hover { transform: translate(-50%, -50%) scale(1.14); z-index: 9; }
+.constellation-node.selected {
+  outline: 3px solid #FFFFFF;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--branch, #FACC15) 55%, transparent),
+    0 0 20px color-mix(in srgb, var(--branch, #FACC15) 70%, transparent);
+}
+.constellation-node.tier-keystone::before {
+  content: ''; position: absolute; inset: -7px; z-index: -1;
+  border: 2px solid var(--branch, #FACC15); border-radius: 10px;
+  transform: rotate(45deg); opacity: 0.75;
+}
+.constellation-node.maxed .c-node-rank { background: #FACC15; color: #20242b; font-weight: 800; }
+.c-node-pips {
+  position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%);
+  display: flex; gap: 2px; pointer-events: none;
+}
+.c-node-pips .pip {
+  width: 6px; height: 6px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.65); background: rgba(15,23,42,0.85);
+}
+.c-node-pips .pip.on { background: var(--branch, #FACC15); border-color: #FFF; }
+.c-node-burst { position: absolute; inset: 0; pointer-events: none; }
+.c-node-burst span {
+  position: absolute; left: 50%; top: 50%; width: 6px; height: 6px;
+  border-radius: 50%; background: #FDE047;
+  animation: nodeBurst 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform: rotate(var(--burst-angle)) translateX(0);
+}
+@keyframes nodeBurst {
+  0% { opacity: 1; transform: rotate(var(--burst-angle)) translateX(10px) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--burst-angle)) translateX(42px) scale(0.3); }
+}
+.constellation-node.just-unlocked { animation: nodeUnlockPop 650ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes nodeUnlockPop {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  40% { transform: translate(-50%, -50%) scale(1.32); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+.available-link { animation: energy-flow 1.6s linear infinite; }
+.constellation-inspector {
+  border-left: 6px solid var(--branch, #FACC15);
+  animation: inspectorIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes inspectorIn {
+  from { opacity: 0.4; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 640px) {
+  .partner-hp-plate { width: 132px; padding: 5px 8px 4px; }
+  .partner-hp-name { font-size: 0.68rem; }
+  .wheel-legend-grid { grid-template-columns: 1fr; }
+  .constellation-canvas { height: 360px; }
+}
+
+/* Movimento reduzido: novas animações desligadas. */
+@media (prefers-reduced-motion: reduce) {
+  .partner-hit-fx, .partner-was-hit .partner-arena-sprite,
+  .rebirth-hint-dialogue, .wheel-stage.is-spinning .wheel-pointer,
+  .wheel-result-banner.is-jackpot, .c-node-burst span,
+  .constellation-node.just-unlocked, .constellation-inspector,
+  .energy-flow-line, .available-link, .constellation-node.available-pulse {
+    animation: none !important;
+  }
+  .constellation-node, .constellation-transform-layer,
+  .constellation-progress-fill, .partner-hp-fill { transition: none !important; }
+  .wheel-disc { transition-duration: 1ms !important; }
+}
+[data-reduced-motion='true'] .partner-hit-fx,
+[data-reduced-motion='true'] .partner-was-hit .partner-arena-sprite,
+[data-reduced-motion='true'] .rebirth-hint-dialogue,
+[data-reduced-motion='true'] .wheel-stage.is-spinning .wheel-pointer,
+[data-reduced-motion='true'] .wheel-result-banner.is-jackpot,
+[data-reduced-motion='true'] .c-node-burst span,
+[data-reduced-motion='true'] .constellation-node.just-unlocked,
+[data-reduced-motion='true'] .constellation-inspector,
+[data-reduced-motion='true'] .energy-flow-line,
+[data-reduced-motion='true'] .available-link,
+[data-reduced-motion='true'] .constellation-node.available-pulse {
+  animation: none !important;
+}
+[data-reduced-motion='true'] .constellation-node,
+[data-reduced-motion='true'] .constellation-progress-fill,
+[data-reduced-motion='true'] .partner-hp-fill { transition: none !important; }

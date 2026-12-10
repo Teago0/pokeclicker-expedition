@@ -1,5 +1,9 @@
 import type { RouteData, RouteSpawnEntry } from '../types/game';
 import { JOHTO_HOENN_ROUTES } from './johtoHoennRoutes';
+import {
+  GYM_TIMER_BONUS_SECONDS,
+  getGymDifficulty,
+} from '../utils/battleSystems';
 
 const S = (
   pokemonId: number,
@@ -649,7 +653,12 @@ export function getRouteBalanceScale(order: number): {
 
 export const KANTO_ROUTES: RouteData[] = RAW_ROUTES.map((route) => {
   const scale = getRouteBalanceScale(route.order);
-  if (scale.hp === 1 && scale.money === 1 && scale.xp === 1) return route;
+  // Travas de ginásio + timer maior valem para TODOS os ginásios, inclusive
+  // os iniciais (ordens <= 3, que antes retornavam sem escala).
+  const gymDifficulty = getGymDifficulty(route);
+  const timerSeconds = route.isGym
+    ? (route.timerSeconds || 30) + GYM_TIMER_BONUS_SECONDS
+    : route.timerSeconds;
   // Ginásios já têm HP total muito maior que uma rota; escala mais suave
   // evita ginásio impossível contra o timer de 30s no late game.
   // Correção por segmento: a tabela original tem saltos bruscos em Hoenn
@@ -666,7 +675,8 @@ export const KANTO_ROUTES: RouteData[] = RAW_ROUTES.map((route) => {
             : 1;
   const hpScale =
     (route.isGym && route.order > 13 ? Math.pow(scale.hp, 0.8) : scale.hp) *
-    segmentHp;
+    segmentHp *
+    gymDifficulty.hpMultiplier;
   // Rotas tardias pedem mais abates: duração vem de jogar a rota, não de um
   // único paredão de HP (e rende mais capturas/XP no caminho).
   const requiredKillsToUnlockNext =
@@ -675,6 +685,7 @@ export const KANTO_ROUTES: RouteData[] = RAW_ROUTES.map((route) => {
       : route.requiredKillsToUnlockNext;
   return {
     ...route,
+    timerSeconds,
     requiredKillsToUnlockNext,
     spawns: route.spawns.map((spawn) => ({
       ...spawn,

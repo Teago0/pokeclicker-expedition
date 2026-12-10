@@ -612,3 +612,150 @@ describe('Avanço automático de rota', () => {
     ).toBeNull();
   });
 });
+
+import {
+  applyPartnerDamage,
+  getEnemyAttackDamageFraction,
+  getGymDifficulty,
+  getPartnerMaxHp,
+  getPartnerSurvivalSeconds,
+  grantShinyRayquaza,
+  healPartnerFraction,
+  shouldShowRebirthHint,
+} from '../src/utils/battleSystems';
+import {
+  WHEEL_REWARDS,
+  WHEEL_TOTAL_WEIGHT,
+  getWheelSlices,
+  pickWheelReward,
+} from '../src/data/wheelRewards';
+import { canBuySkillNode, canRebirth, calculateRebirthPoints } from '../src/utils/gameMath';
+
+describe('Partner HP / dano de ginásio (rodada Rebirth)', () => {
+  it('HP máximo escala com nível, insígnias e rebirths', () => {
+    const base = createInitialState();
+    base.starterLevel = 10;
+    const low = getPartnerMaxHp(base, 4);
+    base.starterLevel = 50;
+    base.badges = ['a', 'b', 'c', 'd'];
+    base.totalRebirths = 2;
+    expect(getPartnerMaxHp(base, 6)).toBeGreaterThan(low * 3);
+  });
+
+  it('inimigo só bate em ginásio; mega reduz e ADM anula', () => {
+    const gym = KANTO_ROUTES.find((r) => r.id === 'celadon-gym')!;
+    const route = KANTO_ROUTES.find((r) => r.id === 'route-1')!;
+    const common = {
+      partnerLevel: 30, enemyLevel: 32, typeAdvantage: false,
+      megaActive: false, adminMode: false, dtSec: 2.5,
+    };
+    const normal = getEnemyAttackDamageFraction({ ...common, route: gym });
+    expect(normal).toBeGreaterThan(0);
+    expect(getEnemyAttackDamageFraction({ ...common, route })).toBe(0);
+    expect(
+      getEnemyAttackDamageFraction({ ...common, route: gym, megaActive: true })
+    ).toBeLessThan(normal);
+    expect(
+      getEnemyAttackDamageFraction({ ...common, route: gym, adminMode: true })
+    ).toBe(0);
+    expect(
+      getPartnerSurvivalSeconds({ ...common, route: gym })
+    ).toBeGreaterThan(30);
+  });
+
+  it('dano pode desmaiar e cura respeita o teto', () => {
+    expect(applyPartnerDamage(0.1, 0.25)).toEqual({ fraction: 0, fainted: true });
+    expect(applyPartnerDamage(1, 0.1).fainted).toBe(false);
+    expect(healPartnerFraction(0.9, 0.5)).toBe(1);
+  });
+
+  it('travas têm HP e dano maiores que ginásios normais; timer ganhou +15s', () => {
+    const celadon = KANTO_ROUTES.find((r) => r.id === 'celadon-gym')!;
+    const pewter = KANTO_ROUTES.find((r) => r.id === 'pewter-gym')!;
+    expect(getGymDifficulty(celadon).tier).toBe('wall');
+    expect(getGymDifficulty(celadon).hpMultiplier).toBeGreaterThan(
+      getGymDifficulty(pewter).hpMultiplier
+    );
+    expect(celadon.timerSeconds).toBe(45);
+    expect(pewter.timerSeconds).toBe(45);
+  });
+});
+
+describe('Rebirth: desbloqueio, dica e skill tree', () => {
+  it('desbloqueia após Celadon com piso de PM útil', () => {
+    const base = createInitialState();
+    expect(canRebirth(base)).toBe(false);
+    base.badges = ['pewter-gym', 'cerulean-gym', 'vermilion-gym', 'celadon-gym'];
+    base.unlockedRouteIndex = 11;
+    expect(canRebirth(base)).toBe(true);
+    expect(calculateRebirthPoints(base)).toBeGreaterThanOrEqual(8);
+  });
+
+  it('dica só após derrotas repetidas, com cooldown anti-spam', () => {
+    const now = 10_000_000;
+    expect(shouldShowRebirthHint({ gymDefeats: 1, canRebirthNow: true, lastHintAt: 0, nowMs: now })).toBe(false);
+    expect(shouldShowRebirthHint({ gymDefeats: 2, canRebirthNow: false, lastHintAt: 0, nowMs: now })).toBe(false);
+    expect(shouldShowRebirthHint({ gymDefeats: 2, canRebirthNow: true, lastHintAt: 0, nowMs: now })).toBe(true);
+    expect(shouldShowRebirthHint({ gymDefeats: 5, canRebirthNow: true, lastHintAt: now - 1000, nowMs: now })).toBe(false);
+  });
+
+  it('compra de nó exige pai, PM e rebirths mínimos', () => {
+    const base = createInitialState();
+    base.masterPoints = 99;
+    expect(canBuySkillNode(base, 'e-1')).toBe(true);
+    expect(canBuySkillNode(base, 'e-2a')).toBe(false);
+    base.skillTree = { 'center-root': 1, 'e-1': 1, 'e-2a': 1, 'e-3': 1 };
+    expect(canBuySkillNode(base, 'e-4-mega')).toBe(false);
+    base.totalRebirths = 1;
+    expect(canBuySkillNode(base, 'e-4-mega')).toBe(true);
+  });
+});
+
+describe('Roleta ponderada + Rayquaza shiny', () => {
+  it('probabilidades somam 100% e jackpot é raro (0,5%)', () => {
+    expect(WHEEL_TOTAL_WEIGHT).toBe(100);
+    const jackpot = WHEEL_REWARDS.find((r) => r.type === 'rayquaza_shiny')!;
+    expect(jackpot.weight).toBe(0.5);
+    expect(pickWheelReward(0.999).type).toBe('rayquaza_shiny');
+    expect(pickWheelReward(0).type).toBe('money');
+    const slices = getWheelSlices();
+    expect(slices[slices.length - 1].endDeg).toBeCloseTo(360);
+  });
+
+  it('concede shiny Rayquaza uma vez e converte duplicado', () => {
+    const base = createInitialState();
+    const first = grantShinyRayquaza(base);
+    expect(first.grantedShiny).toBe(true);
+    expect(first.state.shinySpecies[384]).toBe(1);
+    expect(first.state.capturedSpecies[384]).toBe(1);
+    expect(first.state.stats.totalShiniesCaught).toBe(1);
+    const dup = grantShinyRayquaza(first.state);
+    expect(dup.grantedShiny).toBe(false);
+    expect(dup.state.shinySpecies[384]).toBe(1);
+    expect(dup.state.questPoints).toBe(first.state.questPoints + 150);
+    expect(dup.state.rareCandies).toBe(first.state.rareCandies + 3);
+    expect(dup.state.masterBallCharges).toBe(first.state.masterBallCharges + 1);
+    expect(dup.state.stats.totalShiniesCaught).toBe(1);
+  });
+});
+
+describe('Save antigo: migração segura', () => {
+  it('defaults de HP/derrotas/dica e clamp de valores inválidos', () => {
+    const old = createInitialState() as unknown as Record<string, unknown>;
+    delete old.partnerHpFraction;
+    delete old.gymDefeats;
+    delete old.rebirthHintLastShownAt;
+    const clean = sanitizeState(old as never);
+    expect(clean.partnerHpFraction).toBe(1);
+    expect(clean.gymDefeats).toEqual({});
+    expect(clean.rebirthHintLastShownAt).toBe(0);
+    expect(clean.saveVersion).toBe(CURRENT_SAVE_VERSION);
+
+    const bad = createInitialState();
+    bad.partnerHpFraction = 7;
+    bad.gymDefeats = { 'celadon-gym': -2 };
+    const clamped = sanitizeState(bad);
+    expect(clamped.partnerHpFraction).toBe(1);
+    expect(clamped.gymDefeats).toEqual({});
+  });
+});

@@ -279,7 +279,7 @@ export interface ActiveSkillCooldowns {
 export interface ActiveBuff {
   id: string;
   label: string;
-  type: 'frenzy' | 'click_frenzy' | 'money' | 'crit';
+  type: 'frenzy' | 'click_frenzy' | 'money' | 'crit' | 'shiny';
   multiplier: number;
   expiresAt: number;
 }
@@ -396,6 +396,12 @@ export interface GameState {
   affectionHearts?: number;
   ownedMegaStones?: string[];
   claimedRegionStarters?: RegionId[];
+  /** Fração (0–1) do HP do parceiro; máximo é derivado (battleSystems). */
+  partnerHpFraction?: number;
+  /** Derrotas por ginásio (timer/desmaio), para a dica de Rebirth. */
+  gymDefeats?: Record<string, number>;
+  /** Última exibição da dica de Rebirth (anti-spam). */
+  rebirthHintLastShownAt?: number;
   starter: StarterId | null;
   activePartnerId: number | null;
   starterLevel: number;

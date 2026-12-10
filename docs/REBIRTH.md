@@ -1,6 +1,6 @@
 # Especificação de Rebirth (Prestígio)
 
-Ao executar o **Rebirth** na Árvore de Talentos (após derrotar a Liga Pokémon / Campeão Blue):
+Ao executar o **Rebirth** na Árvore de Talentos (desbloqueado após vencer o Ginásio de Celadon, 4ª insígnia; piso de 8 PM por Rebirth):
 
 ## O que É MANTIDO (Persistente entre runs)
 - **Pokédex completa:** `seenSpecies`, `defeatedSpecies`, `capturedSpecies`, `shinySpecies`
@@ -18,6 +18,7 @@ Ao executar o **Rebirth** na Árvore de Talentos (após derrotar a Liga Pokémon
 - `helpers` → `{}`
 - `purchasedUpgrades` → `[]`
 - `stats.runMoneyEarned` → `0`
+- `partnerHpFraction` → `1` (parceiro renasce com HP cheio)
 
 ## Estado Transitório de Combate (sempre limpo)
 - `gymTimer` → `null`
