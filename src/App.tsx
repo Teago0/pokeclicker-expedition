@@ -106,6 +106,7 @@ import {
 } from './utils/battleSystems';
 import { HeaderBar } from './components/HeaderBar';
 import { isBattleTowerUnlocked } from './utils/nextGoal';
+import { createKeyboardHoldTracker, startHoldAttackTimer } from './utils/holdAttack';
 import { TeamColumn } from './components/TeamColumn';
 import {
   BattleArena,
@@ -1655,34 +1656,92 @@ export function App() {
     triggerClickAttack(xPct, yPct);
   };
 
+  // "Segurar para atacar": mouse/toque e teclado compartilham a MESMA
+  // cadência (HOLD_ATTACK_INTERVAL_MS). O teclado ignora os repeats do
+  // sistema operacional; o primeiro keydown ataca uma vez e o intervalo
+  // cuida do resto, igual ao mouse segurado.
+  const holdAttackStopRef = useRef<(() => void) | null>(null);
+  const mouseHoldActiveRef = useRef(false);
+  const keyboardHoldTrackerRef = useRef(createKeyboardHoldTracker());
+
+  const startHoldAttack = useCallback(
+    (source: 'mouse' | 'keyboard') => {
+      if (holdAttackStopRef.current) return;
+      holdAttackStopRef.current = startHoldAttackTimer(() => {
+        if (source === 'keyboard') {
+          triggerClickAttack(46 + Math.random() * 8, 44 + Math.random() * 8);
+        } else {
+          triggerClickAttack(66 + Math.random() * 10, 40 + Math.random() * 10, false);
+        }
+      });
+    },
+    [triggerClickAttack]
+  );
+
+  const stopHoldAttackIfIdle = useCallback(() => {
+    if (mouseHoldActiveRef.current || keyboardHoldTrackerRef.current.isHolding()) return;
+    holdAttackStopRef.current?.();
+    holdAttackStopRef.current = null;
+  }, []);
+
+  const handleEnemyHoldStart = useCallback(() => {
+    if (!(stateRef.current.settings.holdToAttack ?? true)) return;
+    mouseHoldActiveRef.current = true;
+    startHoldAttack('mouse');
+  }, [startHoldAttack]);
+
+  const handleEnemyHoldEnd = useCallback(() => {
+    mouseHoldActiveRef.current = false;
+    stopHoldAttackIfIdle();
+  }, [stopHoldAttackIfIdle]);
+
+  useEffect(() => {
+    return () => {
+      holdAttackStopRef.current?.();
+      holdAttackStopRef.current = null;
+    };
+  }, []);
+
+  const anyModalOpen =
+    showPokedex ||
+    showMap ||
+    showWheel ||
+    showTower ||
+    showSkillTree ||
+    showAchievements ||
+    showSettings ||
+    showWelcome ||
+    showTour ||
+    showBag ||
+    hallOfFameView !== null ||
+    summaryPokemonId !== null ||
+    pendingGymIndex !== null;
+
+  // Abrir modal/tour encerra o hold do teclado (nada atacando escondido).
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    keyboardHoldTrackerRef.current.clear();
+    stopHoldAttackIfIdle();
+  }, [anyModalOpen, stopHoldAttackIfIdle]);
+
   // PC Keyboard Shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!stateRef.current.starter) return;
-      if (
-        showPokedex ||
-        showMap ||
-        showWheel ||
-        showTower ||
-        showSkillTree ||
-        showAchievements ||
-        showSettings ||
-        showWelcome ||
-        showTour ||
-        showBag ||
-        hallOfFameView !== null ||
-        summaryPokemonId !== null ||
-        pendingGymIndex !== null
-      ) {
-        return;
-      }
+      if (anyModalOpen) return;
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
       if (e.code === 'Space' || e.code === 'Enter') {
-        if (e.repeat && !(stateRef.current.settings.holdToAttack ?? true)) return;
         e.preventDefault();
+        const action = keyboardHoldTrackerRef.current.press(
+          e.code,
+          e.repeat,
+          stateRef.current.settings.holdToAttack ?? true
+        );
+        if (action === 'ignore') return;
         triggerClickAttack(46 + Math.random() * 8, 44 + Math.random() * 8);
+        if (action === 'attack-and-hold') startHoldAttack('keyboard');
       } else if (e.key === '1') {
         handleTriggerXAttack();
       } else if (e.key === '2') {
@@ -1703,47 +1762,24 @@ export function App() {
         setShowMap(true);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    showPokedex,
-    showMap,
-    showWheel,
-    showTower,
-    showSkillTree,
-    showAchievements,
-    showSettings,
-    showWelcome,
-    showTour,
-    showBag,
-    hallOfFameView,
-    summaryPokemonId,
-    pendingGymIndex,
-    triggerClickAttack,
-    handleSelectRoute,
-  ]);
-
-  const holdAttackTimerRef = useRef<number | null>(null);
-  const handleEnemyHoldStart = useCallback(() => {
-    if (!(stateRef.current.settings.holdToAttack ?? true)) return;
-    if (holdAttackTimerRef.current) window.clearInterval(holdAttackTimerRef.current);
-    holdAttackTimerRef.current = window.setInterval(() => {
-      triggerClickAttack(66 + Math.random() * 10, 40 + Math.random() * 10, false);
-    }, 240);
-  }, [triggerClickAttack]);
-
-  const handleEnemyHoldEnd = useCallback(() => {
-    if (holdAttackTimerRef.current) {
-      window.clearInterval(holdAttackTimerRef.current);
-      holdAttackTimerRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (holdAttackTimerRef.current) window.clearInterval(holdAttackTimerRef.current);
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' && e.code !== 'Enter') return;
+      if (keyboardHoldTrackerRef.current.release(e.code)) stopHoldAttackIfIdle();
     };
-  }, []);
+    const onBlur = () => {
+      keyboardHoldTrackerRef.current.clear();
+      mouseHoldActiveRef.current = false;
+      stopHoldAttackIfIdle();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [anyModalOpen, triggerClickAttack, handleSelectRoute, startHoldAttack, stopHoldAttackIfIdle]);
 
   // Accessibility Auto-Click (2 clicks/s, balanced 85% dmg, combo up to 1.4x)
   useEffect(() => {
