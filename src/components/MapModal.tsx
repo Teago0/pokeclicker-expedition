@@ -98,6 +98,13 @@ export const MapModal: React.FC<MapModalProps> = ({
           </button>
         </div>
 
+        <div className="map-legend font-mono" aria-label="Legenda do mapa">
+          <span><span className="map-legend-dot is-current" /> Você está aqui</span>
+          <span><span className="map-legend-dot is-unlocked" /> Desbloqueada</span>
+          <span><span className="map-legend-dot is-locked" /> Bloqueada</span>
+          <span><span className="map-legend-dot is-gym" /> Ginásio / Liga</span>
+        </div>
+
         {activeRegion === 'kanto' ? (
           <KantoMinimap
             currentRouteIndex={currentRouteIndex <= 26 ? currentRouteIndex : 0}

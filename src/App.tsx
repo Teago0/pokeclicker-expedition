@@ -105,6 +105,7 @@ import {
   shouldShowRebirthHint,
 } from './utils/battleSystems';
 import { HeaderBar } from './components/HeaderBar';
+import { isBattleTowerUnlocked } from './utils/nextGoal';
 import { TeamColumn } from './components/TeamColumn';
 import {
   BattleArena,
@@ -2749,6 +2750,8 @@ export function App() {
         onOpenWheel={() => setShowWheel(true)}
         onOpenSkillTree={() => setShowSkillTree(true)}
         onOpenAchievements={() => setShowAchievements(true)}
+        towerUnlocked={isBattleTowerUnlocked(state)}
+        onOpenTower={() => setShowTower(true)}
         onOpenSettings={() => setShowSettings(true)}
         onActivateAdminMode={handleActivateAdminMode}
       />

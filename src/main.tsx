@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client';
 import './styles/layers.css';
 import './styles/tokens.css';
 import './styles/themes.css';
-import './styles/components.css';
 import './index.css';
 import './styles/app-overrides.css';
 import './styles/pokemon-menu.css';

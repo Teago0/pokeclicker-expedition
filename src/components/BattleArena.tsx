@@ -255,6 +255,19 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
   // Placa de HP do parceiro: só em boss battle (ginásio/liga/campeão).
   const showPartnerHpPlate = shouldShowPartnerHpPlate(currentRoute);
 
+  // Cartão de rota: aparece só quando a área muda e some sozinho.
+  const [routeCardRouteId, setRouteCardRouteId] = React.useState<string | null>(null);
+  const prevRouteIdRef = React.useRef(currentRoute.id);
+  React.useEffect(() => {
+    if (prevRouteIdRef.current === currentRoute.id) return;
+    prevRouteIdRef.current = currentRoute.id;
+    setRouteCardRouteId(currentRoute.id);
+    const id = window.setTimeout(() => setRouteCardRouteId(null), 2400);
+    return () => window.clearTimeout(id);
+  }, [currentRoute.id]);
+  const regionLabel =
+    currentRoute.region === 'johto' ? 'Johto' : currentRoute.region === 'hoenn' ? 'Hoenn' : 'Kanto';
+
   return (
     <section
       className="panel-column arena-column-locked"
@@ -392,6 +405,14 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
             accentColor={currentRoute.accentColor}
             reducedMotion={state.settings.reducedMotion}
           />
+
+          {routeCardRouteId === currentRoute.id && (
+            <div className="route-arrival-card" aria-hidden="true">
+              <span className="route-arrival-region font-mono">{regionLabel}</span>
+              <strong className="font-display route-arrival-name">{currentRoute.name}</strong>
+              <span className="route-arrival-subtitle">{currentRoute.subtitle}</span>
+            </div>
+          )}
 
           {/* Authentic Pokémon Sky Bonus Encounter (Mew / Meowth Courier) */}
           {skyEvent && (
@@ -627,7 +648,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                     {formatNumber(spawnEntry.hp)}
                     {!currentRoute.isGym && (
                       <span className="gba-inline-catch">
-                        {' '}• {state.masterBallCharges > 0 ? 'Master 100%' : `${Math.round(effectiveCatchRate * 100)}%`}
+                        {' '}• Captura {state.masterBallCharges > 0 ? 'Master 100%' : `${Math.round(effectiveCatchRate * 100)}%`}
                       </span>
                     )}
                   </span>
@@ -848,6 +869,11 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                 <div className={`${platformClass} platform-sm`} />
                 <div className={`capture-ball-wobble ${captureAnim.caught ? 'caught' : 'escaped'}`}>
                   <PokeballIcon variant={captureAnim.variant} size={46} />
+                  {captureAnim.caught && (
+                    <span className="capture-stars" aria-hidden="true">
+                      <span>✦</span><span>✦</span><span>✦</span>
+                    </span>
+                  )}
                 </div>
               </div>
             ) : (
@@ -864,16 +890,18 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                 }`}
                 aria-label={`Atacar ${enemyInfo.name}`}
               >
-                <div className={`${platformClass} platform-sm`} />
+                <div className={`${platformClass} platform-sm enemy-platform`} key={`platform-${spawnKey}`} />
                 <span key={spawnKey} className="spawn-puff" />
-                <PokemonSprite
-                  pokemonId={enemyInfo.id}
-                  name={enemyInfo.name}
-                  shiny={isShiny}
-                  animated={true}
-                  size={96}
-                  className={`enemy-sprite ${isHit ? 'animate-enemy-hit' : ''}`}
-                />
+                <span key={`enter-${spawnKey}`} className="enemy-enter">
+                  <PokemonSprite
+                    pokemonId={enemyInfo.id}
+                    name={enemyInfo.name}
+                    shiny={isShiny}
+                    animated={true}
+                    size={96}
+                    className={`enemy-sprite ${isHit ? 'animate-enemy-hit' : ''}`}
+                  />
+                </span>
               </button>
             )}
 
@@ -923,7 +951,10 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                 }`}
               >
                 <div className="ds-dialogue-text-row">
-                  <span>{statusText}</span>
+                  <span>
+                    {statusText}
+                    <span key={statusText} className="ds-dialogue-cursor" aria-hidden="true">▼</span>
+                  </span>
                   {mysteryGiftReady && (
                     <button
                       type="button"

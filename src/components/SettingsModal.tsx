@@ -439,6 +439,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {statusMsg && <p className="settings-status-msg">{statusMsg}</p>}
 
                 <div className="reset-zone" style={{ marginTop: 12 }}>
+                  <p className="reset-warning" role="note">
+                    Atenção: o reset apaga permanentemente todo o progresso deste save
+                    (Pokédex, insígnias, itens e Rebirths). Exporte o save antes se quiser voltar.
+                  </p>
                   {confirmStep === 0 && (
                     <button
                       type="button"

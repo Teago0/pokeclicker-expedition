@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Award, Clock, MousePointerClick, Sparkles, X } from 'lucide-react';
+import { Award, Clock, MousePointerClick, Sparkles, Target, X } from 'lucide-react';
 import { KANTO_ROUTES } from '../data/kantoCampaign';
 import { KANTO_POKEDEX, getPokemonById } from '../data/kantoPokedex';
 import { ACHIEVEMENTS } from '../data/shopAndSkills';
-import type { AchievementTier, GameState } from '../types/game';
+import type { AchievementTier, GameState, RegionId } from '../types/game';
+import { getNextGoal } from '../utils/nextGoal';
 import { formatNumber, getTrainerRank } from '../utils/gameMath';
 import { KantoBadgeIcon } from './KantoBadgeIcon';
 import { PokemonSprite } from './PokemonSprite';
@@ -25,6 +26,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
   onClose,
 }) => {
   const [tierFilter, setTierFilter] = useState<'all' | AchievementTier>('all');
+  const [badgeRegion, setBadgeRegion] = useState<RegionId>('kanto');
   const [badgeShineMap, setBadgeShineMap] = useState<Record<string, number>>({});
   const unlockedCount = state.achievements.length;
   const rank = getTrainerRank(unlockedCount);
@@ -35,7 +37,10 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
   const dexPct = Math.round((uniqueCaught / 386) * 100);
   const favId = state.activePartnerId || 25;
   const favPoke = getPokemonById(favId);
-  const gymRoutes = KANTO_ROUTES.filter((r) => r.isGym && r.order <= 19);
+  const gymRoutes = KANTO_ROUTES.filter(
+    (r) => r.isGym && !r.isEliteFour && r.badgeName && (r.region || 'kanto') === badgeRegion
+  ).slice(0, 8);
+  const nextGoal = getNextGoal(state);
 
   const mins = Math.floor((state.stats.totalPlaySeconds || 0) / 60);
   const hrs = Math.floor(mins / 60);
@@ -103,6 +108,37 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
             <div className="ds-tc-stat">
               <span>Pokédex: <strong>{uniqueCaught}/386 ({dexPct}%)</strong></span>
             </div>
+          </div>
+
+          <div className="next-goal-box" role="status">
+            <span className="next-goal-label font-mono">
+              <Target className="icon-xs" /> Próxima Meta
+            </span>
+            <strong className="font-display next-goal-title">{nextGoal.title}</strong>
+            <span className="next-goal-detail">{nextGoal.detail}</span>
+            {nextGoal.target !== undefined && nextGoal.target > 0 && (
+              <span className="next-goal-track" aria-hidden="true">
+                <span
+                  className="next-goal-fill"
+                  style={{ width: `${Math.min(100, ((nextGoal.progress || 0) / nextGoal.target) * 100)}%` }}
+                />
+              </span>
+            )}
+          </div>
+
+          <div className="ds-tc-badge-regions" role="tablist" aria-label="Insígnias por região">
+            {(['kanto', 'johto', 'hoenn'] as RegionId[]).map((region) => (
+              <button
+                key={region}
+                type="button"
+                role="tab"
+                aria-selected={badgeRegion === region}
+                className={`ds-tc-region-btn ${badgeRegion === region ? 'active' : ''}`}
+                onClick={() => setBadgeRegion(region)}
+              >
+                {region === 'kanto' ? 'Kanto' : region === 'johto' ? 'Johto' : 'Hoenn'}
+              </button>
+            ))}
           </div>
 
           {/* 8 Polishable Gym Badges */}

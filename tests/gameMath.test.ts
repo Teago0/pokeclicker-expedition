@@ -38,6 +38,7 @@ import {
   CURRENT_SAVE_VERSION,
 } from '../src/utils/gameMath';
 import { shouldShowPartnerHpPlate } from '../src/utils/battleSystems';
+import { getNextGoal, isBattleTowerUnlocked } from '../src/utils/nextGoal';
 import {
   CONSTELLATION_MAX_ZOOM,
   CONSTELLATION_MIN_ZOOM,
@@ -1009,5 +1010,86 @@ describe('Progresso offline (sessão noturna 2026-12-09)', () => {
     const eightHours = calculateOfflineProgress(offlineReadyState(now - 8 * 3_600_000), now);
     expect(longAway!.kills).toBe(eightHours!.kills);
     expect(longAway!.secondsAway).toBe(24 * 3600);
+  });
+});
+
+describe('Torre de Batalha: gate e save antigo', () => {
+  it('fica bloqueada antes de Misty e desbloqueia com cerulean-gym', () => {
+    const state = createInitialState();
+    expect(isBattleTowerUnlocked(state)).toBe(false);
+    state.badges = ['pewter-gym'];
+    expect(isBattleTowerUnlocked(state)).toBe(false);
+    state.badges = ['pewter-gym', 'cerulean-gym'];
+    expect(isBattleTowerUnlocked(state)).toBe(true);
+  });
+
+  it('preserva BP e andar de save antigo na sanitização', () => {
+    const state = createInitialState();
+    state.battlePoints = 180;
+    state.towerFloor = 7;
+    const sanitized = sanitizeState(state);
+    expect(sanitized.battlePoints).toBe(180);
+    expect(sanitized.towerFloor).toBe(7);
+  });
+});
+
+describe('Próxima Meta derivada', () => {
+  it('prioriza ovo pronto para chocar', () => {
+    const state = createInitialState();
+    state.incubatingEggs = [
+      { uid: 'e1', rarity: 'raro', name: 'Ovo Raro', progress: 85, requiredKills: 85, pool: [147] },
+    ];
+    expect(getNextGoal(state).kind).toBe('egg');
+  });
+
+  it('prioriza missão completa e expedição pronta sobre a rota', () => {
+    const state = createInitialState();
+    state.activeQuests[0].progress = state.activeQuests[0].target;
+    expect(getNextGoal(state).kind).toBe('quest');
+    state.activeQuests[0].progress = 0;
+    state.activeExpeditions = [
+      { uid: 'x1', missionId: 'exp-diglett', pokemonId: 50, startedAt: 0, endsAt: 1000 },
+    ];
+    expect(getNextGoal(state, 2000).kind).toBe('expedition');
+  });
+
+  it('mostra abates restantes para desbloquear a próxima rota', () => {
+    const state = createInitialState();
+    const route = KANTO_ROUTES[0];
+    state.currentRouteIndex = 0;
+    state.unlockedRouteIndex = 0;
+    state.routeKills[route.id] = route.requiredKillsToUnlockNext - 3;
+    const goal = getNextGoal(state);
+    expect(goal.kind).toBe('route');
+    expect(goal.target).toBe(route.requiredKillsToUnlockNext);
+    expect(goal.detail).toContain('3');
+  });
+
+  it('aponta o próximo ginásio quando a rota atual está completa', () => {
+    const state = createInitialState();
+    state.currentRouteIndex = 1;
+    state.unlockedRouteIndex = 5;
+    for (const spawn of KANTO_ROUTES[1].spawns) state.capturedSpecies[spawn.pokemonId] = 1;
+    const goal = getNextGoal(state);
+    expect(goal.kind).toBe('gym');
+    expect(goal.title).toContain('Pewter');
+  });
+
+  it('funciona com estado inicial/antigo sem campos novos', () => {
+    const state = createInitialState();
+    const goal = getNextGoal(state);
+    expect(goal.title.length).toBeGreaterThan(0);
+    expect(goal.detail.length).toBeGreaterThan(0);
+  });
+
+  it('no fim do jogo sugere Rebirth ou conclusão, sem inventar meta', () => {
+    const state = createInitialState();
+    state.badges = KANTO_ROUTES.filter((r) => r.isGym).map((r) => r.id);
+    state.currentRouteIndex = KANTO_ROUTES.length - 1;
+    state.unlockedRouteIndex = KANTO_ROUTES.length - 1;
+    for (const spawn of KANTO_ROUTES[state.currentRouteIndex].spawns) {
+      state.capturedSpecies[spawn.pokemonId] = 1;
+    }
+    expect(['rebirth', 'achievement', 'complete']).toContain(getNextGoal(state).kind);
   });
 });

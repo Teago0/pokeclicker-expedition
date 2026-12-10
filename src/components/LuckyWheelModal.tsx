@@ -131,12 +131,12 @@ export const LuckyWheelModal: React.FC<LuckyWheelModalProps> = ({
                       x={lx.toFixed(2)}
                       y={ly.toFixed(2)}
                       fill="#FFFFFF"
-                      fontSize={reward.jackpot ? 15 : 11}
+                      fontSize={reward.jackpot ? 16 : 12.5}
                       fontWeight="800"
                       textAnchor="middle"
                       dominantBaseline="middle"
                       transform={`rotate(${textRotate}, ${lx.toFixed(2)}, ${ly.toFixed(2)})`}
-                      style={{ paintOrder: 'stroke', stroke: '#0F172A', strokeWidth: '2.5px' }}
+                      style={{ paintOrder: 'stroke', stroke: '#0F172A', strokeWidth: '3px' }}
                     >
                       {reward.shortLabel}
                     </text>

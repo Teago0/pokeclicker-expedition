@@ -1,6 +1,7 @@
 import React from 'react';
 import {
-  Award,
+  Building2,
+  Lock,
   Backpack,
   BookOpen,
   Compass,
@@ -35,6 +36,8 @@ interface HeaderBarProps {
   onOpenWheel: () => void;
   onOpenSkillTree: () => void;
   onOpenAchievements: () => void;
+  towerUnlocked?: boolean;
+  onOpenTower?: () => void;
   onOpenSettings: () => void;
   onActivateAdminMode?: () => void;
 }
@@ -57,6 +60,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
   onOpenWheel,
   onOpenSkillTree,
   onOpenAchievements,
+  towerUnlocked = false,
+  onOpenTower,
   onOpenSettings,
   onActivateAdminMode,
 }) => {
@@ -135,7 +140,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
           <button
             type="button"
             onClick={onOpenAchievements}
-            className="poke-nav-btn hide-sm"
+            className="poke-nav-btn poke-medal-btn"
             title="Insígnias & Cartão de Treinador"
           >
             <Medal className="icon-xs" style={{ color: '#FACC15' }} />
@@ -187,12 +192,13 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
           <div className="poke-util-cluster">
             <button
               type="button"
-              onClick={onOpenAchievements}
-              className="poke-icon-btn"
-              title="Conquistas & Cartão de Treinador"
-              aria-label="Conquistas"
+              onClick={towerUnlocked ? onOpenTower : undefined}
+              disabled={!towerUnlocked}
+              className={`poke-icon-btn poke-tower-btn ${towerUnlocked ? '' : 'is-locked'}`}
+              title={towerUnlocked ? 'Torre de Batalha' : 'Torre de Batalha — vença Misty no Ginásio de Cerulean para desbloquear'}
+              aria-label={towerUnlocked ? 'Torre de Batalha' : 'Torre de Batalha bloqueada: vença Misty no Ginásio de Cerulean'}
             >
-              <Award className="icon-xs" />
+              {towerUnlocked ? <Building2 className="icon-xs" /> : <Lock className="icon-xs" />}
             </button>
 
             <button

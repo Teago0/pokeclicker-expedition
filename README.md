@@ -11,8 +11,7 @@ Jogo incremental (clicker/idle) ambientado em Kanto, desenvolvido com **React 19
 - `node scripts/fetch-sprites.mjs` — Sincroniza os sprites estáticos de Pokémon (1–151) e itens para `public/sprites/`
 
 ## Arquitetura & Pastas
-- `src/styles/` — Design System modular em `@layer` (`layers.css`, `tokens.css`, `themes.css`, `components.css`, `app-overrides.css`) com 3 temas (`rotom-dark`, `oled-night`, `light`)
-- `src/components/ui/` — Componentes base (`Button`, `Card`, `Modal`, `Tag`, `ProgressBar`, `ScrollArea`, `LockedState`)
+- `src/styles/` — Design System modular em `@layer` (`layers.css`, `tokens.css`, `themes.css`, `app-overrides.css`, `pokemon-menu.css`) com 3 temas (`rotom-dark`, `oled-night`, `light`)
 - `src/utils/gameMath.ts` — Matemática pura de combate, compras em massa `O(1)`, evolução, Rebirth, sanitização e persistência (`pokeclicker_kanto_save_v5` + backup automático)
 - `src/hooks/useNow.ts` — Relógio compartilhado de 1s via `useSyncExternalStore`
 - `docs/` — Auditoria de UI (`docs/ui-audit/`), baseline de performance (`docs/perf/BASELINE.md`), especificação de Rebirth (`docs/REBIRTH.md`) e curvas de balanceamento (`docs/balance/`, `docs/BALANCE_CHANGELOG.md`)
