@@ -1,7 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { KANTO_ROUTES } from '../src/data/kantoCampaign';
 import { KANTO_POKEDEX, getPokemonGeneration } from '../src/data/kantoPokedex';
-import { MEGA_STONES, isFinalEvolution } from '../src/data/systemsData';
+import {
+  MEGA_STONES,
+  getMegaStoneForPokemon,
+  isFinalEvolution,
+  isMegaEvolutionUnlocked,
+} from '../src/data/systemsData';
 import {
   applySquadEvolution,
   computeCombatStats,
@@ -330,5 +335,40 @@ describe('Regressões 2026-12-09 (save, held items, balanceamento)', () => {
         expect(spawn.rewardMoney).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+
+describe('Mega evolução inata do Rayquaza', () => {
+  it('libera Mega Rayquaza ao capturar, sem pedra comprada ou equipada', () => {
+    const mega = getMegaStoneForPokemon(384, []);
+    expect(mega?.id).toBe('rayquazite');
+    expect(mega?.stoneFree).toBe(true);
+    expect(mega?.cost).toBe(0);
+    expect(mega?.qpCost).toBe(0);
+    expect(isMegaEvolutionUnlocked(mega, [], {})).toBe(false);
+    expect(isMegaEvolutionUnlocked(mega, [], { 384: 1 })).toBe(true);
+  });
+
+  it('mantém a exigência de pedra para os demais e escolhe a pedra possuída', () => {
+    const charizardY = getMegaStoneForPokemon(6, ['charizardite-y']);
+    expect(charizardY?.id).toBe('charizardite-y');
+    expect(isMegaEvolutionUnlocked(charizardY, [], { 6: 1 })).toBe(false);
+    expect(isMegaEvolutionUnlocked(charizardY, ['charizardite-y'], { 6: 1 })).toBe(true);
+  });
+
+  it('preserva save antigo com a esfera do Rayquaza sem duplicar o item', () => {
+    const base = createInitialState();
+    base.capturedSpecies = { 384: 1 };
+    base.ownedMegaStones = ['rayquazite', 'rayquazite'];
+    const clean = sanitizeState(base);
+    expect(clean.ownedMegaStones).toEqual(['rayquazite']);
+    expect(
+      isMegaEvolutionUnlocked(
+        getMegaStoneForPokemon(384, clean.ownedMegaStones),
+        clean.ownedMegaStones,
+        clean.capturedSpecies
+      )
+    ).toBe(true);
   });
 });

@@ -75,7 +75,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(({
   };
 
   return (
-    <header className="app-header">
+    <header className="app-header" data-tour-target="header">
       <div className="poke-topbar">
         {/* Left: Official PokéClicker Brand */}
         <div className="poke-brand">

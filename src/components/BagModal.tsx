@@ -323,11 +323,13 @@ export const BagModal: React.FC<BagModalProps> = ({
         {tab === 'mega' && (
           <div className="bag-tab-body">
             <p className="modal-subtitle-sm" style={{ marginBottom: 10 }}>
-              Itens de <strong>Late-Game</strong> (acelerados após Rebirth). Só podem ser ativados na batalha quando o Parceiro estiver na <strong>evolução final</strong>!
+              Itens de <strong>Late-Game</strong> (acelerados após Rebirth). Só podem ser ativados na batalha quando o Parceiro estiver na <strong>evolução final</strong>! <strong>Rayquaza é exceção:</strong> mega evolui pelo próprio poder, sem pedra.
             </p>
             <div className="bag-stones-grid-3x2" style={{ maxHeight: '54vh', overflowY: 'auto', paddingRight: 4 }}>
               {MEGA_STONES.map((stone) => {
                 const owned = (state.ownedMegaStones || []).includes(stone.id);
+                const innate = Boolean(stone.stoneFree);
+                const innateUnlocked = innate && (state.capturedSpecies[stone.basePokemonId] || 0) > 0;
                 const basePoke = getPokemonById(stone.basePokemonId);
                 const canAfford = state.money >= stone.cost && state.questPoints >= stone.qpCost;
                 const finalReady = !SQUAD_EVOLUTIONS[stone.basePokemonId] && !STONE_EVOLUTIONS.some((r) => r.fromId === stone.basePokemonId);
@@ -346,9 +348,9 @@ export const BagModal: React.FC<BagModalProps> = ({
                         <strong className="bag-stone-name">{stone.name}</strong>
                         <span
                           className="font-mono bag-qty-pill"
-                          style={{ color: owned ? '#4ADE80' : stone.color }}
+                          style={{ color: owned || innateUnlocked ? '#4ADE80' : stone.color }}
                         >
-                          {owned ? '✓ Adquirida' : regionTag}
+                          {innate ? (innateUnlocked ? '✓ Inata' : 'SEM PEDRA') : owned ? '✓ Adquirida' : regionTag}
                         </span>
                       </div>
                     </div>
@@ -362,12 +364,16 @@ export const BagModal: React.FC<BagModalProps> = ({
                     <button
                       type="button"
                       className="nb-btn btn-mini nb-btn-primary bag-stone-buy-btn"
-                      disabled={owned || !canAfford}
+                      disabled={innate || owned || !canAfford}
                       onClick={() => onBuyMegaStone(stone.id)}
                     >
-                      {owned
-                        ? 'Mega Pedra Liberada ✓'
-                        : `₽ ${formatNumber(stone.cost)} + ${stone.qpCost} QP`}
+                      {innate
+                        ? innateUnlocked
+                          ? 'Mega inata liberada ✓'
+                          : 'Capture Rayquaza • sem pedra'
+                        : owned
+                          ? 'Mega Pedra Liberada ✓'
+                          : `₽ ${formatNumber(stone.cost)} + ${stone.qpCost} QP`}
                     </button>
                   </div>
                 );

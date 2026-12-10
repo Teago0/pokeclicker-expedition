@@ -31,6 +31,7 @@ import {
   MEGA_STONES,
   getMegaStoneForPokemon,
   isFinalEvolution,
+  isMegaEvolutionUnlocked,
   mapTypeToShard,
 } from './data/systemsData';
 import type {
@@ -189,13 +190,15 @@ export function App() {
     state.activePartnerId ||
     (state.starter ? getStarterEvolutionId(state.starter, state.starterLevel) : 4);
   const previewMegaStone = useMemo(
-    () => getMegaStoneForPokemon(previewPartnerId),
-    [previewPartnerId]
+    () => getMegaStoneForPokemon(previewPartnerId, state.ownedMegaStones || []),
+    [previewPartnerId, state.ownedMegaStones]
   );
-  const hasOwnedMegaStone = Boolean(
-    previewMegaStone && (state.ownedMegaStones || []).includes(previewMegaStone.id)
+  const canMegaEvolve = isMegaEvolutionUnlocked(
+    previewMegaStone,
+    state.ownedMegaStones || [],
+    state.capturedSpecies
   );
-  const isMegaActive = nowClock < megaActiveUntil && hasOwnedMegaStone;
+  const isMegaActive = nowClock < megaActiveUntil && canMegaEvolve;
   const prevMegaActiveRef = useRef<boolean>(false);
   useEffect(() => {
     if (prevMegaActiveRef.current && !isMegaActive && !megaTransforming) {
@@ -1359,7 +1362,7 @@ export function App() {
       }));
 
       setSignatureCharge((prev) => Math.min(100, prev + 8));
-      if (hasOwnedMegaStone && now > megaActiveUntilRef.current) {
+      if (canMegaEvolve && now > megaActiveUntilRef.current) {
         const chargeStep = 3.5 + (combatRef.current.megaDurationBonusSec > 0 ? 1 : 0);
         setMegaGauge((prev) => Math.min(100, prev + chargeStep));
       }
@@ -1473,6 +1476,7 @@ export function App() {
         showAchievements ||
         showSettings ||
         showWelcome ||
+        showTour ||
         showBag ||
         hallOfFameView !== null ||
         summaryPokemonId !== null ||
@@ -1517,6 +1521,11 @@ export function App() {
     showSkillTree,
     showAchievements,
     showSettings,
+    showWelcome,
+    showTour,
+    showBag,
+    hallOfFameView,
+    summaryPokemonId,
     pendingGymIndex,
     triggerClickAttack,
     handleSelectRoute,
@@ -2146,7 +2155,7 @@ export function App() {
 
   const handleBuyMegaStone = (stoneId: string) => {
     const stone = MEGA_STONES.find((m) => m.id === stoneId);
-    if (!stone) return;
+    if (!stone || stone.stoneFree) return;
     if ((state.ownedMegaStones || []).includes(stoneId)) return;
     if (state.money < stone.cost || state.questPoints < stone.qpCost) return;
     playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
@@ -2160,7 +2169,7 @@ export function App() {
   };
 
   const handleActivateMega = () => {
-    if (!previewMegaStone || !hasOwnedMegaStone) return;
+    if (!previewMegaStone || !canMegaEvolve) return;
     if (megaTransforming) return;
     const now = Date.now();
     if (adminMode && now < megaActiveUntilRef.current) {
@@ -2179,7 +2188,12 @@ export function App() {
     const durationMs = adminMode
       ? 365 * 86_400_000
       : (30 + (combat.megaDurationBonusSec || 0)) * 1000;
-    // Transform sprite while opaque black orb covers the Pokemon (~300ms), before orb shatters (1500ms)
+    const reducedMotion =
+      state.settings.reducedMotion ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const transformMs = reducedMotion ? 260 : 1800;
+    const revealMs = reducedMotion ? 40 : 680;
+    // Troca o sprite enquanto a esfera opaca cobre o Pokémon; a quebra revela a mega forma.
     window.setTimeout(() => {
       const endAt = Date.now() + durationMs;
       megaActiveUntilRef.current = endAt;
@@ -2191,7 +2205,7 @@ export function App() {
           ? prev.achievements
           : [...prev.achievements, 'mega-evolve-1'],
       }));
-    }, 300);
+    }, revealMs);
     window.setTimeout(() => {
       setMegaTransforming(false);
       showToast(
@@ -2200,7 +2214,7 @@ export function App() {
           : `🧬 ${previewMegaStone.megaName} despertou! (${previewMegaStone.damageMult}x Dano por ${Math.round(durationMs / 1000)}s)`,
         true
       );
-    }, 1500);
+    }, transformMs);
   };
 
   const handleSelectRegionalStarter = (region: RegionId, pokemonId: number) => {
@@ -2456,7 +2470,7 @@ export function App() {
       />
 
       <main className="main-grid">
-        <div className={`col-slot ${mobileTab === 'team' ? 'mobile-active' : ''}`}>
+        <div className={`col-slot ${mobileTab === 'team' ? 'mobile-active' : ''}`} data-tour-target="team">
           <TeamColumn
             state={state}
             combat={combat}
@@ -2484,7 +2498,7 @@ export function App() {
           />
         </div>
 
-        <div className={`col-slot ${mobileTab === 'arena' ? 'mobile-active' : ''}`}>
+        <div className={`col-slot ${mobileTab === 'arena' ? 'mobile-active' : ''}`} data-tour-target="arena">
           <BattleArena
             state={state}
             combat={combat}
@@ -2531,7 +2545,7 @@ export function App() {
             adminMode={adminMode}
             activeMegaName={previewMegaStone?.megaName}
             activeMegaPokemonId={previewMegaStone?.megaPokemonId}
-            partnerHasMegaStone={hasOwnedMegaStone}
+            partnerCanMegaEvolve={canMegaEvolve}
             partnerIsFinalEvo={isFinalEvolution(partnerId)}
             onTriggerMegaEvolution={handleActivateMega}
             onAttackClick={handleAttackClick}
@@ -2556,7 +2570,7 @@ export function App() {
           />
         </div>
 
-        <div className={`col-slot ${mobileTab === 'mart' ? 'mobile-active' : ''}`}>
+        <div className={`col-slot ${mobileTab === 'mart' ? 'mobile-active' : ''}`} data-tour-target="mart">
           <PokeMartColumn
             state={state}
             combat={combat}
@@ -2573,6 +2587,7 @@ export function App() {
       <nav className="mobile-bottom-nav">
         <button
           className={`mobile-tab-btn ${mobileTab === 'team' ? 'active' : ''}`}
+          data-tour-target="team"
           onClick={() => setMobileTab('team')}
         >
           <Users className="icon-sm" />
@@ -2580,6 +2595,7 @@ export function App() {
         </button>
         <button
           className={`mobile-tab-btn ${mobileTab === 'arena' ? 'active' : ''}`}
+          data-tour-target="arena"
           onClick={() => setMobileTab('arena')}
         >
           <Swords className="icon-sm" />
@@ -2587,6 +2603,7 @@ export function App() {
         </button>
         <button
           className={`mobile-tab-btn ${mobileTab === 'mart' ? 'active' : ''}`}
+          data-tour-target="mart"
           onClick={() => setMobileTab('mart')}
         >
           <ShoppingBag className="icon-sm" />

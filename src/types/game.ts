@@ -229,6 +229,8 @@ export interface MegaStoneDef {
   qpCost: number;
   color: string;
   damageMult: number;
+  /** Mega evolução inata: não exige comprar nem equipar uma Mega Stone. */
+  stoneFree?: boolean;
 }
 
 export type AchievementTier = 'bronze' | 'silver' | 'gold' | 'master';

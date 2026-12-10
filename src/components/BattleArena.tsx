@@ -83,7 +83,7 @@ interface BattleArenaProps {
   adminMode?: boolean;
   activeMegaName?: string;
   activeMegaPokemonId?: number;
-  partnerHasMegaStone?: boolean;
+  partnerCanMegaEvolve?: boolean;
   partnerIsFinalEvo?: boolean;
   mysteryGiftReady: boolean;
   spawnKey: number;
@@ -145,7 +145,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
   adminMode = false,
   activeMegaName,
   activeMegaPokemonId,
-  partnerHasMegaStone = false,
+  partnerCanMegaEvolve = false,
   partnerIsFinalEvo = false,
   mysteryGiftReady,
   spawnKey,
@@ -617,20 +617,43 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                   <div className={`${platformClass} platform-lg`} />
                   {megaTransforming && (
                     <div className="mega-orb-shatter" aria-hidden="true">
+                      <div className="mega-energy-vortex" />
+                      <div className="mega-orb-ring mega-orb-ring--outer" />
+                      <div className="mega-orb-ring mega-orb-ring--inner" />
                       <div className="mega-orb-shockwave" />
+                      <div className="mega-orb-shockwave mega-orb-shockwave--late" />
                       <div className="mega-orb-core">
+                        <span className="mega-orb-facet mega-orb-facet--a" />
+                        <span className="mega-orb-facet mega-orb-facet--b" />
+                        <span className="mega-orb-facet mega-orb-facet--c" />
                         <svg viewBox="0 0 120 120" className="mega-orb-cracks">
-                          <path d="M60 8 L54 36 L68 58 L46 82 L60 112" />
-                          <path d="M12 56 L40 48 L68 58 L92 42 L110 54" />
-                          <path d="M26 24 L48 44 M94 26 L70 48 M28 96 L52 72 M92 94 L72 68" />
+                          <path className="mega-crack mega-crack--1" d="M60 6 L54 34 L68 58 L47 84 L60 114" />
+                          <path className="mega-crack mega-crack--2" d="M10 56 L39 48 L68 58 L93 41 L112 54" />
+                          <path className="mega-crack mega-crack--3" d="M25 22 L48 44 M96 24 L70 48 M27 98 L52 72 M94 96 L72 68" />
+                          <path className="mega-crack mega-crack--4" d="M60 6 L76 30 L68 58 L88 82 L60 114 M10 56 L36 72 L47 84" />
                         </svg>
+                        <span className="mega-orb-flash" />
                       </div>
+                      {Array.from({ length: 12 }, (_, i) => (
+                        <span
+                          key={i}
+                          className="mega-particle"
+                          style={{ '--mega-angle': `${i * 30}deg`, '--mega-delay': `${(i % 4) * 45}ms` } as React.CSSProperties}
+                        />
+                      ))}
                       <span className="mega-shard s1" />
                       <span className="mega-shard s2" />
                       <span className="mega-shard s3" />
                       <span className="mega-shard s4" />
                       <span className="mega-shard s5" />
                       <span className="mega-shard s6" />
+                      <span className="mega-shard s7" />
+                      <span className="mega-shard s8" />
+                      <span className="mega-shard s9" />
+                      <span className="mega-shard s10" />
+                      <span className="mega-reveal-label font-pixel">
+                        {activeMegaName || 'MEGA EVOLUÇÃO'}
+                      </span>
                     </div>
                   )}
                   {megaDetransforming && (
@@ -764,7 +787,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
               <div style={{ display: 'flex', gap: '6px', width: '100%' }}>
                 <button
                   type="button"
-                  style={{ flex: partnerHasMegaStone ? 1 : '1 1 100%' }}
+                  style={{ flex: partnerCanMegaEvolve ? 1 : '1 1 100%' }}
                   className={`ds-signature-bar ${signatureCharge >= 100 ? 'ready challenge-pulse' : ''}`}
                   disabled={signatureCharge < 100}
                   onClick={onTriggerSignatureMove}
@@ -777,14 +800,14 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                   <span className="ds-signature-label font-mono">
                     <kbd className="ds-kbd-inline">Q</kbd>
                     {signatureCharge >= 100
-                      ? partnerHasMegaStone
+                      ? partnerCanMegaEvolve
                         ? 'GOLPE ESPECIAL!'
                         : `ASSINATURA (${partnerInfo.name})!`
                       : `PP: ${Math.floor(signatureCharge)}%`}
                   </span>
                 </button>
 
-                {partnerHasMegaStone && (() => {
+                {partnerCanMegaEvolve && (() => {
                   const megaActive = megaActiveUntil > now;
                   const megaSecLeft = megaActive ? Math.max(1, Math.ceil((megaActiveUntil - now) / 1000)) : 0;
                   const megaReady = adminMode

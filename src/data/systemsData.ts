@@ -479,7 +479,9 @@ export const MEGA_STONES: MegaStoneDef[] = [
   { id: 'metagrossite', name: 'Metagrossite', basePokemonId: 376, megaPokemonId: 10076, megaName: 'Mega Metagross', cost: 110000000000000, qpCost: 620, color: '#6366F1', damageMult: 5.2 },
   { id: 'latiasite', name: 'Latiasite', basePokemonId: 380, megaPokemonId: 10062, megaName: 'Mega Latias', cost: 180000000000000, qpCost: 700, color: '#EF4444', damageMult: 5.4 },
   { id: 'latiosite', name: 'Latiosite', basePokemonId: 381, megaPokemonId: 10063, megaName: 'Mega Latios', cost: 180000000000000, qpCost: 700, color: '#3B82F6', damageMult: 5.4 },
-  { id: 'rayquazite', name: 'Esfera de Rayquaza', basePokemonId: 384, megaPokemonId: 10079, megaName: 'Mega Rayquaza', cost: 500000000000000, qpCost: 900, color: '#10B981', damageMult: 6.0 },
+  // Rayquaza mega evolui pelo próprio poder (Ascensão do Dragão), sem Mega Stone.
+  // O id antigo é mantido para saves que já compraram a esfera continuarem válidos.
+  { id: 'rayquazite', name: 'Ascensão Inata de Rayquaza', basePokemonId: 384, megaPokemonId: 10079, megaName: 'Mega Rayquaza', cost: 0, qpCost: 0, color: '#10B981', damageMult: 6.0, stoneFree: true },
 ];
 
 export function getMegaStoneForPokemon(
@@ -490,6 +492,16 @@ export function getMegaStoneForPokemon(
   if (candidates.length === 0) return null;
   const owned = candidates.find((m) => ownedMegaStones.includes(m.id));
   return owned ?? candidates[0];
+}
+
+export function isMegaEvolutionUnlocked(
+  mega: MegaStoneDef | null | undefined,
+  ownedMegaStones: string[] = [],
+  capturedSpecies: Record<string, number> = {}
+): boolean {
+  if (!mega) return false;
+  if (mega.stoneFree) return (capturedSpecies[mega.basePokemonId] || 0) > 0;
+  return ownedMegaStones.includes(mega.id);
 }
 
 export function isFinalEvolution(pokemonId: number): boolean {
