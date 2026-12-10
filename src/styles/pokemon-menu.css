@@ -2221,7 +2221,10 @@ a:focus-visible,
 .enemy-enter { display: inline-block; animation: enemyEnter 260ms ease-out both; }
 @keyframes enemyEnter { from { transform: translateX(64px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 .enemy-platform { animation: enemyPlatformPulse 320ms ease-out both; }
-@keyframes enemyPlatformPulse { 0% { transform: scaleX(0.72); opacity: 0.55; } 100% { transform: scaleX(1); opacity: 1; } }
+/* translateX(-50%) precisa estar nos keyframes: sem ele a animação sobrescreve
+   a centralização de .gba-disc-platform e a plataforma desliza meia largura
+   para a direita, para fora debaixo do sprite. */
+@keyframes enemyPlatformPulse { 0% { transform: translateX(-50%) scaleX(0.72); opacity: 0.55; } 100% { transform: translateX(-50%) scaleX(1); opacity: 1; } }
 .capture-ball-wobble { position: relative; }
 .capture-ball-wobble.caught { animation: captureWobble 750ms ease-in-out both; }
 @keyframes captureWobble {
@@ -2231,7 +2234,10 @@ a:focus-visible,
   68% { transform: rotate(-7deg) translateY(1px); }
   85%, 100% { transform: rotate(0) translateY(0); }
 }
-.capture-stars { position: absolute; inset: -14px -18px auto; display: flex; justify-content: space-between; color: #facc15; font-size: 15px; text-shadow: 0 1px 0 #20242b; pointer-events: none; animation: captureStars 750ms ease-out both; }
+/* Reset explícito: a regra antiga em index.css dava fundo amarelo, borda e
+   padding (cápsula) que cobria a Pokébola. Aqui são só as estrelas. */
+.capture-stars { position: absolute; inset: -20px -24px auto; display: flex; justify-content: space-between; background: transparent; border: none; padding: 0; border-radius: 0; color: #facc15; font-size: 19px; line-height: 1; text-shadow: 0 1px 0 #20242b, 1px 0 0 #20242b, -1px 0 0 #20242b, 0 -1px 0 #20242b, 0 2px 3px rgba(32,36,43,0.45); pointer-events: none; animation: captureStars 750ms ease-out both; }
+.capture-stars > span:nth-child(2) { transform: translateY(-7px); }
 @keyframes captureStars { 0%, 55% { opacity: 0; transform: translateY(6px) scale(0.6); } 80%, 100% { opacity: 1; transform: translateY(-4px) scale(1.15); } }
 .ds-dialogue-cursor { display: inline-block; margin-left: 6px; font-size: 0.62em; color: var(--menu-red); animation: dialogueCursorBlink 0.9s steps(2, start) infinite; }
 @keyframes dialogueCursorBlink { to { visibility: hidden; } }

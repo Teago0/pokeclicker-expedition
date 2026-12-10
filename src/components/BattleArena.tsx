@@ -871,7 +871,7 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                   <PokeballIcon variant={captureAnim.variant} size={46} />
                   {captureAnim.caught && (
                     <span className="capture-stars" aria-hidden="true">
-                      <span>✦</span><span>✦</span><span>✦</span>
+                      <span>★</span><span>★</span><span>★</span>
                     </span>
                   )}
                 </div>
