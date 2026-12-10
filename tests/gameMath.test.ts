@@ -37,10 +37,14 @@ import {
 } from '../src/utils/gameMath';
 import { shouldShowPartnerHpPlate } from '../src/utils/battleSystems';
 import {
+  CONSTELLATION_MAX_ZOOM,
+  CONSTELLATION_MIN_ZOOM,
   CONSTELLATION_WORLD_H,
   CONSTELLATION_WORLD_W,
   computeConstellationFitZoom,
   constellationWorldCenterOnCanvas,
+  normalizeConstellationWheelDelta,
+  zoomConstellationAtCursor,
 } from '../src/utils/constellationView';
 
 function mockLocalStorage() {
@@ -797,5 +801,77 @@ describe('Constelação: abre centrada e enquadrada', () => {
       expect(zoom).toBeLessThanOrEqual(0.78);
     }
     expect(computeConstellationFitZoom(0, 0)).toBe(0.72);
+  });
+});
+
+describe('Constelação: zoom com scroll ancorado no cursor', () => {
+  // Ponto do mundo (relativo ao centro dele) sob o cursor, dada a vista.
+  const worldUnderCursor = (
+    view: { zoom: number; pan: { x: number; y: number } },
+    cursor: { x: number; y: number }
+  ) => ({
+    x: (cursor.x - view.pan.x) / view.zoom,
+    y: (cursor.y - view.pan.y) / view.zoom,
+  });
+
+  it('scroll para cima aproxima e para baixo afasta, proporcional ao delta', () => {
+    const view = { zoom: 0.72, pan: { x: 0, y: 0 } };
+    const cursor = { x: 120, y: -80 };
+    const zoomIn = zoomConstellationAtCursor(view, cursor, -100);
+    const zoomOut = zoomConstellationAtCursor(view, cursor, 100);
+    const smallStep = zoomConstellationAtCursor(view, cursor, -10);
+    expect(zoomIn.zoom).toBeGreaterThan(view.zoom);
+    expect(zoomOut.zoom).toBeLessThan(view.zoom);
+    expect(smallStep.zoom).toBeGreaterThan(view.zoom);
+    expect(smallStep.zoom).toBeLessThan(zoomIn.zoom);
+    expect(zoomConstellationAtCursor(view, cursor, 0)).toBe(view);
+  });
+
+  it('o ponto da árvore sob o mouse permanece sob o mouse', () => {
+    const view = { zoom: 0.72, pan: { x: 40, y: -25 } };
+    for (const cursor of [{ x: 200, y: 130 }, { x: -310, y: -190 }, { x: 0, y: 0 }]) {
+      for (const deltaY of [-100, 100, -25]) {
+        const next = zoomConstellationAtCursor(view, cursor, deltaY);
+        const before = worldUnderCursor(view, cursor);
+        const after = worldUnderCursor(next, cursor);
+        expect(after.x).toBeCloseTo(before.x, 8);
+        expect(after.y).toBeCloseTo(before.y, 8);
+      }
+    }
+  });
+
+  it('respeita limites de zoom e de pan sem saltos', () => {
+    const cursor = { x: 400, y: 260 };
+    let view = { zoom: 1.5, pan: { x: 0, y: 0 } };
+    for (let i = 0; i < 10; i++) view = zoomConstellationAtCursor(view, cursor, -100);
+    expect(view.zoom).toBe(CONSTELLATION_MAX_ZOOM);
+    expect(Math.abs(view.pan.x)).toBeLessThanOrEqual(560);
+    expect(Math.abs(view.pan.y)).toBeLessThanOrEqual(440);
+
+    view = { zoom: 0.45, pan: { x: 500, y: 400 } };
+    for (let i = 0; i < 10; i++) view = zoomConstellationAtCursor(view, cursor, 100);
+    expect(view.zoom).toBe(CONSTELLATION_MIN_ZOOM);
+    expect(Math.abs(view.pan.x)).toBeLessThanOrEqual(560);
+    expect(Math.abs(view.pan.y)).toBeLessThanOrEqual(440);
+  });
+
+  it('normaliza deltaMode linha/página e Ctrl+pinch é mais sensível', () => {
+    expect(normalizeConstellationWheelDelta(3, 1)).toBe(48);
+    expect(normalizeConstellationWheelDelta(1, 2)).toBe(400);
+    expect(normalizeConstellationWheelDelta(100, 0)).toBe(100);
+
+    const view = { zoom: 0.72, pan: { x: 0, y: 0 } };
+    const cursor = { x: 0, y: 0 };
+    // 3 linhas (Firefox) aproxima de forma perceptível, sem explodir.
+    const lineStep = zoomConstellationAtCursor(view, cursor, -3, 1);
+    expect(lineStep.zoom).toBeGreaterThan(0.75);
+    expect(lineStep.zoom).toBeLessThan(0.85);
+    // Delta de página tem teto por evento.
+    const pageStep = zoomConstellationAtCursor(view, cursor, -1, 2);
+    expect(pageStep.zoom).toBeLessThanOrEqual(view.zoom * Math.exp(0.45) + 1e-9);
+    // Mesmo delta pequeno: pinch (Ctrl) mexe mais que scroll comum.
+    const pinch = zoomConstellationAtCursor(view, cursor, -5, 0, true);
+    const plain = zoomConstellationAtCursor(view, cursor, -5, 0, false);
+    expect(pinch.zoom).toBeGreaterThan(plain.zoom);
   });
 });

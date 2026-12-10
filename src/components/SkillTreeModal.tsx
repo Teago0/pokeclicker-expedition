@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Crown, RotateCcw, Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { SKILL_TREE_NODES } from '../data/shopAndSkills';
 import type { GameState, SkillBranch } from '../types/game';
@@ -6,7 +6,11 @@ import { calculateRebirthPoints, canRebirth } from '../utils/gameMath';
 import {
   CONSTELLATION_WORLD_H,
   CONSTELLATION_WORLD_W,
+  clampConstellationPan,
+  clampConstellationZoom,
   computeConstellationFitZoom,
+  zoomConstellationAtCursor,
+  type ConstellationView,
 } from '../utils/constellationView';
 import { ItemSprite } from './ItemSprite';
 
@@ -82,8 +86,15 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
   // Pan & Zoom state — zoom inicial enquadra o mundo inteiro no canvas.
   const canvasRef = useRef<HTMLDivElement>(null);
   const [fitZoom, setFitZoom] = useState(0.72);
-  const [zoom, setZoom] = useState(0.72);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
+  // Zoom e pan juntos: o scroll ajusta os dois de uma vez (âncora no cursor).
+  const [view, setView] = useState<ConstellationView>({ zoom: 0.72, pan: { x: 0, y: 0 } });
+  const { zoom, pan } = view;
+  // Espelho síncrono para o listener de wheel (não-passivo, fora do React)
+  // sempre partir da vista atual, mesmo em eventos rápidos em sequência.
+  const viewRef = useRef(view);
+  useEffect(() => {
+    viewRef.current = view;
+  }, [view]);
   // Enquanto o jogador não mexer (pan/zoom manual), a árvore abre e
   // permanece centrada/enquadrada: recalcula o fit após o mount e em
   // resize do canvas (ex.: modal animando, rotação no mobile).
@@ -95,14 +106,41 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
       const fit = computeConstellationFitZoom(el.clientWidth, el.clientHeight);
       setFitZoom(fit);
       if (!userMovedRef.current) {
-        setZoom(fit);
-        setPan({ x: 0, y: 0 });
+        setView({ zoom: fit, pan: { x: 0, y: 0 } });
       }
     };
     applyFit();
     const observer = new ResizeObserver(applyFit);
     observer.observe(el);
     return () => observer.disconnect();
+  }, []);
+  // Scroll do mouse (e Ctrl+scroll/pinch de trackpad) dá zoom ancorado no
+  // cursor. Listener nativo não-passivo: o onWheel do React é passivo e não
+  // impediria a página/modal de rolar junto.
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const cursor = {
+        x: e.clientX - rect.left - el.clientLeft - el.clientWidth / 2,
+        y: e.clientY - rect.top - el.clientTop - el.clientHeight / 2,
+      };
+      const next = zoomConstellationAtCursor(
+        viewRef.current,
+        cursor,
+        e.deltaY,
+        e.deltaMode,
+        e.ctrlKey
+      );
+      if (next === viewRef.current) return;
+      userMovedRef.current = true;
+      viewRef.current = next;
+      setView(next);
+    };
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
   }, []);
   const dragRef = useRef<{ active: boolean; startX: number; startY: number; origX: number; origY: number }>({
     active: false,
@@ -150,10 +188,7 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
     Math.min(selectedNode.maxRank, selectedRank + 1) * selectedNode.valuePerRank * 100
   );
 
-  const clampPan = (x: number, y: number) => ({
-    x: Math.min(560, Math.max(-560, x)),
-    y: Math.min(440, Math.max(-440, y)),
-  });
+  const clampPan = (x: number, y: number) => clampConstellationPan({ x, y });
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
     dragRef.current = {
@@ -167,12 +202,13 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current.active) return;
     userMovedRef.current = true;
-    setPan(
-      clampPan(
+    setView((v) => ({
+      ...v,
+      pan: clampPan(
         dragRef.current.origX + (e.clientX - dragRef.current.startX),
         dragRef.current.origY + (e.clientY - dragRef.current.startY)
-      )
-    );
+      ),
+    }));
   };
   const handlePointerUp = () => {
     dragRef.current.active = false;
@@ -285,7 +321,7 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
               <button
                 type="button"
                 className="nb-btn btn-icon-sm"
-                onClick={() => { userMovedRef.current = true; setZoom((z) => Math.min(1.6, +(z + 0.12).toFixed(2))); }}
+                onClick={() => { userMovedRef.current = true; setView((v) => ({ ...v, zoom: clampConstellationZoom(+(v.zoom + 0.12).toFixed(2)) })); }}
                 title="Aproximar"
               >
                 <ZoomIn className="icon-xs" />
@@ -293,7 +329,7 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
               <button
                 type="button"
                 className="nb-btn btn-icon-sm"
-                onClick={() => { userMovedRef.current = true; setZoom((z) => Math.max(0.38, +(z - 0.12).toFixed(2))); }}
+                onClick={() => { userMovedRef.current = true; setView((v) => ({ ...v, zoom: clampConstellationZoom(+(v.zoom - 0.12).toFixed(2)) })); }}
                 title="Afastar"
               >
                 <ZoomOut className="icon-xs" />
@@ -308,8 +344,7 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
                     ? computeConstellationFitZoom(el.clientWidth, el.clientHeight)
                     : fitZoom;
                   setFitZoom(fit);
-                  setZoom(fit);
-                  setPan({ x: 0, y: 0 });
+                  setView({ zoom: fit, pan: { x: 0, y: 0 } });
                 }}
                 title="Centralizar"
               >
@@ -318,7 +353,7 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
             </div>
 
             <span className="constellation-hint font-mono">
-              Arraste para explorar • aproxime ou selecione um nó para ver o nome
+              Scroll dá zoom • arraste para explorar • selecione um nó para ver o nome
             </span>
             <div
               className="constellation-transform-layer"
