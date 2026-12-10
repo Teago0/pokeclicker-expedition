@@ -1,8 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Crown, RotateCcw, Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { SKILL_TREE_NODES } from '../data/shopAndSkills';
 import type { GameState, SkillBranch } from '../types/game';
 import { calculateRebirthPoints, canRebirth } from '../utils/gameMath';
+import {
+  CONSTELLATION_WORLD_H,
+  CONSTELLATION_WORLD_W,
+  computeConstellationFitZoom,
+} from '../utils/constellationView';
 import { ItemSprite } from './ItemSprite';
 
 interface SkillTreeModalProps {
@@ -28,8 +33,8 @@ const BRANCH_COLORS: Record<SkillBranch, string> = {
  * muito espaço negativo entre os ramos. Coordenadas num mundo de 900x700,
  * bem maior que o antigo 600x520, para nós/labels/pips não colidirem.
  */
-const WORLD_W = 900;
-const WORLD_H = 700;
+const WORLD_W = CONSTELLATION_WORLD_W;
+const WORLD_H = CONSTELLATION_WORLD_H;
 const NODE_LAYOUT: Record<string, { x: number; y: number; label?: 'above' | 'left' | 'right' }> = {
   'center-root': { x: 450, y: 350 },
   'n-1': { x: 450, y: 212 },
@@ -79,13 +84,25 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
   const [fitZoom, setFitZoom] = useState(0.72);
   const [zoom, setZoom] = useState(0.72);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  useEffect(() => {
+  // Enquanto o jogador não mexer (pan/zoom manual), a árvore abre e
+  // permanece centrada/enquadrada: recalcula o fit após o mount e em
+  // resize do canvas (ex.: modal animando, rotação no mobile).
+  const userMovedRef = useRef(false);
+  useLayoutEffect(() => {
     const el = canvasRef.current;
     if (!el) return;
-    const fit = Math.min(el.clientWidth / (WORLD_W + 40), el.clientHeight / (WORLD_H + 40));
-    const clamped = Math.min(0.78, Math.max(0.38, +fit.toFixed(2)));
-    setFitZoom(clamped);
-    setZoom(clamped);
+    const applyFit = () => {
+      const fit = computeConstellationFitZoom(el.clientWidth, el.clientHeight);
+      setFitZoom(fit);
+      if (!userMovedRef.current) {
+        setZoom(fit);
+        setPan({ x: 0, y: 0 });
+      }
+    };
+    applyFit();
+    const observer = new ResizeObserver(applyFit);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
   const dragRef = useRef<{ active: boolean; startX: number; startY: number; origX: number; origY: number }>({
     active: false,
@@ -149,6 +166,7 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
   };
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current.active) return;
+    userMovedRef.current = true;
     setPan(
       clampPan(
         dragRef.current.origX + (e.clientX - dragRef.current.startX),
@@ -267,7 +285,7 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
               <button
                 type="button"
                 className="nb-btn btn-icon-sm"
-                onClick={() => setZoom((z) => Math.min(1.6, +(z + 0.12).toFixed(2)))}
+                onClick={() => { userMovedRef.current = true; setZoom((z) => Math.min(1.6, +(z + 0.12).toFixed(2))); }}
                 title="Aproximar"
               >
                 <ZoomIn className="icon-xs" />
@@ -275,7 +293,7 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
               <button
                 type="button"
                 className="nb-btn btn-icon-sm"
-                onClick={() => setZoom((z) => Math.max(0.38, +(z - 0.12).toFixed(2)))}
+                onClick={() => { userMovedRef.current = true; setZoom((z) => Math.max(0.38, +(z - 0.12).toFixed(2))); }}
                 title="Afastar"
               >
                 <ZoomOut className="icon-xs" />
@@ -284,7 +302,13 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
                 type="button"
                 className="nb-btn btn-icon-sm"
                 onClick={() => {
-                  setZoom(fitZoom);
+                  userMovedRef.current = false;
+                  const el = canvasRef.current;
+                  const fit = el
+                    ? computeConstellationFitZoom(el.clientWidth, el.clientHeight)
+                    : fitZoom;
+                  setFitZoom(fit);
+                  setZoom(fit);
                   setPan({ x: 0, y: 0 });
                 }}
                 title="Centralizar"

@@ -35,6 +35,13 @@ import {
   BACKUP_SAVE_KEY,
   CURRENT_SAVE_VERSION,
 } from '../src/utils/gameMath';
+import { shouldShowPartnerHpPlate } from '../src/utils/battleSystems';
+import {
+  CONSTELLATION_WORLD_H,
+  CONSTELLATION_WORLD_W,
+  computeConstellationFitZoom,
+  constellationWorldCenterOnCanvas,
+} from '../src/utils/constellationView';
 
 function mockLocalStorage() {
   const store: Record<string, string> = {};
@@ -757,5 +764,38 @@ describe('Save antigo: migração segura', () => {
     const clamped = sanitizeState(bad);
     expect(clamped.partnerHpFraction).toBe(1);
     expect(clamped.gymDefeats).toEqual({});
+  });
+});
+
+describe('Placa de HP do parceiro: só em boss battle', () => {
+  it('oculta em rota comum e mostra em ginásio/liga/campeão', () => {
+    expect(shouldShowPartnerHpPlate({ isGym: false })).toBe(false);
+    expect(shouldShowPartnerHpPlate({ isGym: true })).toBe(true);
+    const gym = KANTO_ROUTES.find((r) => r.isGym);
+    const route = KANTO_ROUTES.find((r) => !r.isGym);
+    expect(gym && shouldShowPartnerHpPlate(gym)).toBe(true);
+    expect(route && shouldShowPartnerHpPlate(route)).toBe(false);
+  });
+});
+
+describe('Constelação: abre centrada e enquadrada', () => {
+  it('centro do mundo coincide com o centro do canvas sem pan', () => {
+    for (const [w, h] of [[855, 540], [360, 500], [1200, 540]] as const) {
+      expect(constellationWorldCenterOnCanvas(w, h, { x: 0, y: 0 })).toEqual({
+        x: w / 2,
+        y: h / 2,
+      });
+    }
+  });
+
+  it('zoom inicial enquadra o mundo inteiro no canvas', () => {
+    for (const [w, h] of [[855, 540], [360, 500], [700, 500]] as const) {
+      const zoom = computeConstellationFitZoom(w, h);
+      expect(CONSTELLATION_WORLD_W * zoom).toBeLessThanOrEqual(w + 1);
+      expect(CONSTELLATION_WORLD_H * zoom).toBeLessThanOrEqual(h + 1);
+      expect(zoom).toBeGreaterThanOrEqual(0.38);
+      expect(zoom).toBeLessThanOrEqual(0.78);
+    }
+    expect(computeConstellationFitZoom(0, 0)).toBe(0.72);
   });
 });

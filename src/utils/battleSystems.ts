@@ -82,6 +82,18 @@ export function getGymDifficulty(route: Pick<RouteData, 'id' | 'isGym'>): GymDif
   return GYM_DIFFICULTY[route.id] || DEFAULT_GYM_DIFFICULTY;
 }
 
+/**
+ * A placa de HP do parceiro só aparece em boss battle (ginásio, Elite
+ * Four, campeão/lenda — rotas isGym, onde há contra-ataque e o HP
+ * importa). Em rota comum/farm ela fica oculta, como pedido; a
+ * regeneração fora de ginásio continua valendo por baixo.
+ */
+export function shouldShowPartnerHpPlate(
+  route: Pick<RouteData, 'isGym'>
+): boolean {
+  return route.isGym;
+}
+
 /** Segundos extras de timer em todos os ginásios (pedido: "um pouco mais"). */
 export const GYM_TIMER_BONUS_SECONDS = 15;
 

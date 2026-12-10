@@ -9,7 +9,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { KANTO_ROUTES } from '../data/kantoCampaign';
-import { TYPE_COLORS, getPokemonById } from '../data/kantoPokedex';
+import { TYPE_COLORS, getPokemonById, getXpForNextLevel } from '../data/kantoPokedex';
 import {
   GYM_FIELD_EFFECTS,
   PARTNER_ARENA_SPRITE_BOX,
@@ -30,7 +30,11 @@ import type {
   SkyEvent,
 } from '../types/game';
 import { type ComputedCombatStats, formatNumber, getBallContextBonus } from '../utils/gameMath';
-import { getGymDifficulty, getPartnerSurvivalSeconds } from '../utils/battleSystems';
+import {
+  getGymDifficulty,
+  getPartnerSurvivalSeconds,
+  shouldShowPartnerHpPlate,
+} from '../utils/battleSystems';
 import { BattleCanvas } from './BattleCanvas';
 import { ItemSprite } from './ItemSprite';
 import { PokeballIcon, type PokeballVariant } from './PokeballIcon';
@@ -238,6 +242,18 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
   const platformClass = `gba-disc-platform theme-${sceneryVariant}`;
   const partnerHpPct = Math.max(0, Math.min(100, partnerHpFraction * 100));
   const partnerHpNow = Math.max(0, Math.round(partnerMaxHp * partnerHpFraction));
+  const megaActive = megaActiveUntil > now && Boolean(activeMegaPokemonId);
+  const partnerDisplayId =
+    megaActive && activeMegaPokemonId ? activeMegaPokemonId : partnerInfo.id;
+  const partnerDisplayName =
+    megaActive && activeMegaName ? activeMegaName : partnerInfo.name;
+  const partnerXpNeeded = Math.max(1, getXpForNextLevel(state.starterLevel));
+  const partnerXpPct = Math.max(
+    0,
+    Math.min(100, (state.starterXp / partnerXpNeeded) * 100)
+  );
+  // Placa de HP do parceiro: só em boss battle (ginásio/liga/campeão).
+  const showPartnerHpPlate = shouldShowPartnerHpPlate(currentRoute);
 
   return (
     <section
@@ -678,9 +694,6 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
 
             {/* Partner Standing on GBA Player Platform (bottom-left, official Back Sprite or Mega Form) */}
             {(() => {
-              const megaActive = megaActiveUntil > now && Boolean(activeMegaPokemonId);
-              const partnerDisplayId = megaActive && activeMegaPokemonId ? activeMegaPokemonId : partnerInfo.id;
-              const partnerDisplayName = megaActive && activeMegaName ? activeMegaName : partnerInfo.name;
               return (
                 <div className={`gba-player-partner ${megaActive ? 'mega-evolved-aura' : ''}`} aria-hidden="true">
                   {/* Brilho mega abraçando o contorno: filtro SVG a partir do
@@ -712,28 +725,6 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                       </filter>
                     </defs>
                   </svg>
-                  <div className="partner-hp-plate gen5-hp-plate" role="status" aria-label={`HP do parceiro ${partnerHpNow} de ${partnerMaxHp}`}>
-                    <div className="partner-hp-top">
-                      <span className="font-display partner-hp-name">{partnerDisplayName}</span>
-                      <span className="font-pixel partner-hp-lv">Lv.{state.starterLevel}</span>
-                    </div>
-                    <div className="gba-hp-row partner-hp-row">
-                      <span className="gba-hp-label font-mono">HP</span>
-                      <div className="gba-hp-track partner-hp-track">
-                        <div
-                          className="gba-hp-fill partner-hp-fill"
-                          style={{
-                            width: `${partnerHpPct}%`,
-                            backgroundColor:
-                              partnerHpPct > 50 ? '#22C55E' : partnerHpPct > 20 ? '#FACC15' : '#EF4444',
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <div className="font-pixel partner-hp-nums">
-                      {formatNumber(partnerHpNow)}/{formatNumber(partnerMaxHp)}
-                    </div>
-                  </div>
                   {partnerHitFx && (
                     <span key={partnerHitFx.id} className="partner-hit-fx font-pixel">
                       -{formatNumber(partnerHitFx.amount)}
@@ -809,6 +800,47 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                 </div>
               );
             })()}
+
+            {/* Placa de HP do parceiro: só em boss battle, embaixo à
+                direita como nos jogos clássicos (inimigo: topo esquerdo). */}
+            {showPartnerHpPlate && (
+              <div
+                className="partner-hp-plate gen5-hp-plate"
+                role="status"
+                aria-label={`HP do parceiro ${partnerHpNow} de ${partnerMaxHp}`}
+              >
+                <div className="partner-hp-top">
+                  <span className="font-display partner-hp-name">{partnerDisplayName}</span>
+                  <span className="font-pixel partner-hp-lv">Lv.{state.starterLevel}</span>
+                </div>
+                <div className="gba-hp-row partner-hp-row">
+                  <span className="gba-hp-label font-mono">HP</span>
+                  <div className="gba-hp-track partner-hp-track">
+                    <div
+                      className="gba-hp-fill partner-hp-fill"
+                      style={{
+                        width: `${partnerHpPct}%`,
+                        backgroundColor:
+                          partnerHpPct > 50 ? '#22C55E' : partnerHpPct > 20 ? '#FACC15' : '#EF4444',
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className="font-pixel partner-hp-nums">
+                  {formatNumber(partnerHpNow)}/{formatNumber(partnerMaxHp)}
+                </div>
+                <div
+                  className="partner-exp-row"
+                  role="img"
+                  aria-label={`EXP ${formatNumber(state.starterXp)} de ${formatNumber(partnerXpNeeded)}`}
+                >
+                  <span className="partner-exp-label font-mono">EXP</span>
+                  <div className="partner-exp-track">
+                    <div className="partner-exp-fill" style={{ width: `${partnerXpPct}%` }} />
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Enemy Sprite on GBA Enemy Platform (center-right - smaller background) */}
             {captureAnim ? (
