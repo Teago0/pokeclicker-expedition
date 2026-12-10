@@ -452,63 +452,79 @@ export const TeamColumn: React.FC<TeamColumnProps> = React.memo(({
                 const isParalyzed = paralyzedSlotIndex === idx;
 
                 return (
-                  <button
+                  <div
                     key={pid}
-                    type="button"
-                    onClick={() => onOpenSummary(pid)}
                     className={`za-party-card filled ${isPartner ? 'selected' : ''} ${isParalyzed ? 'paralyzed' : ''}`}
                     style={{ '--slot-accent': primaryColor } as React.CSSProperties}
-                    title={`${info.name} Lv.${sLvl} — ⚡ ${formatNumber(pwr)} DPS (Clique para Resumo)`}
                   >
                     <div className="za-card-top">
                       <span className="za-card-lv font-pixel">Lv.{sLvl}</span>
-                      {heldId ? (
-                        <span
-                          className="za-held-pill"
-                          title={HELD_ITEMS.find((h) => h.id === heldId)?.name}
-                        >
+                      <button
+                        type="button"
+                        className={heldId ? 'za-held-pill za-held-btn' : 'za-held-empty-pill za-held-btn font-mono'}
+                        onClick={() => setPickingItemFor(pid)}
+                        title={
+                          heldId
+                            ? `${HELD_ITEMS.find((h) => h.id === heldId)?.name} — clique para trocar o item`
+                            : `Equipar um item em ${info.name}`
+                        }
+                        aria-label={
+                          heldId
+                            ? `Trocar item de ${info.name}`
+                            : `Equipar item em ${info.name}`
+                        }
+                      >
+                        {heldId ? (
                           <ItemSprite itemSlug={heldId} alt={heldId} size={14} />
-                        </span>
-                      ) : (
-                        <span className="za-held-empty-pill font-mono">+ Item</span>
-                      )}
+                        ) : (
+                          '+ Item'
+                        )}
+                      </button>
                     </div>
 
-                    <div
-                      className="za-card-sprite"
-                      style={{
-                        background: `radial-gradient(circle, ${primaryColor}33 0%, transparent 72%)`,
-                      }}
+                    <button
+                      type="button"
+                      className="za-card-main"
+                      onClick={() => onOpenSummary(pid)}
+                      title={`${info.name} Lv.${sLvl} — ⚡ ${formatNumber(pwr)} DPS (Clique para Resumo)`}
+                      aria-label={`Abrir resumo de ${info.name}`}
                     >
-                      <PokemonSprite
-                        pokemonId={pid}
-                        name={info.name}
-                        shiny={shiny}
-                        animated={true}
-                        size={32}
-                      />
-                    </div>
-
-                    <div className="za-card-footer">
-                      <span className="za-card-name font-display">{info.name}</span>
-                      <span className="za-card-dps-line font-mono">
-                        {isParalyzed ? '⚡ PRZ' : `⚡ ${formatNumber(pwr)}/s`}
-                      </span>
-                      <span className="za-card-inspect-hint">Inspecionar</span>
-                    </div>
-
-                    <div className="za-card-xp-footer" title={`XP ${sXp}/${sXpNeed}`}>
-                      <div className="za-card-xp-track">
-                        <div
-                          className="za-card-xp-fill"
-                          style={{ width: `${sXpPct}%`, backgroundColor: primaryColor }}
+                      <span
+                        className="za-card-sprite"
+                        style={{
+                          background: `radial-gradient(circle, ${primaryColor}33 0%, transparent 72%)`,
+                        }}
+                      >
+                        <PokemonSprite
+                          pokemonId={pid}
+                          name={info.name}
+                          shiny={shiny}
+                          animated={true}
+                          size={32}
                         />
-                      </div>
-                      <span className="za-card-xp-label font-mono">
-                        XP {formatNumber(sXp)}/{formatNumber(sXpNeed)}
                       </span>
-                    </div>
-                  </button>
+
+                      <span className="za-card-footer">
+                        <span className="za-card-name font-display">{info.name}</span>
+                        <span className="za-card-dps-line font-mono">
+                          {isParalyzed ? '⚡ PRZ' : `⚡ ${formatNumber(pwr)}/s`}
+                        </span>
+                        <span className="za-card-inspect-hint">Inspecionar</span>
+                      </span>
+
+                      <span className="za-card-xp-footer" title={`XP ${sXp}/${sXpNeed}`}>
+                        <span className="za-card-xp-track">
+                          <span
+                            className="za-card-xp-fill"
+                            style={{ width: `${sXpPct}%`, backgroundColor: primaryColor }}
+                          />
+                        </span>
+                        <span className="za-card-xp-label font-mono">
+                          XP {formatNumber(sXp)}/{formatNumber(sXpNeed)}
+                        </span>
+                      </span>
+                    </button>
+                  </div>
                 );
               })}
 

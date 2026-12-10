@@ -20,7 +20,10 @@
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 10px;
-  --font-display: 'Silkscreen', 'Chakra Petch', 'Outfit', system-ui, sans-serif;
+  /* Silkscreen é larga demais para nomes/diálogo/comandos (cortava texto);
+     ela fica só nos títulos curtos. O resto usa Chakra Petch, que mantém
+     a cara de menu de jogo sem estourar as caixas. */
+  --font-display: 'Chakra Petch', 'Outfit', system-ui, sans-serif;
   --font-pixel: 'Silkscreen', 'Chakra Petch', ui-monospace, monospace;
 }
 
@@ -892,4 +895,220 @@ a:focus-visible,
   gap: 8px;
   padding-inline: 10px 30px;
   min-width: 0;
+}
+
+/* --- Correções pós-feedback 2 (2026-12-09): sem cortes, rodapé fixo ------ */
+/* Títulos curtos em Silkscreen, em tamanho que cabe na caixa. */
+.header-title,
+.panel-title,
+.route-name,
+.modal-title {
+  font-family: var(--font-pixel);
+}
+
+.header-title {
+  font-size: 17px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.panel-title {
+  font-size: 12px;
+}
+
+.route-name {
+  font-size: 13px;
+}
+
+.modal-title {
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+/* Subtítulos e comandos em Chakra Petch: legível e sem ellipsis. */
+.subsection-title {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  overflow: visible;
+  text-overflow: clip;
+  padding-left: 2px;
+}
+
+.ds-cmd-text strong {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.ds-white-dialogue-box {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+/* Respiro interno para outline/sombra dos cards não serem cortados
+   pelo overflow da coluna (títulos e slot selecionado à esquerda). */
+.team-subsection {
+  padding-inline: 6px;
+  scrollbar-gutter: stable;
+}
+
+.za-party-grid-3x2 {
+  padding: 4px;
+}
+
+.shop-list {
+  padding-inline: 4px;
+  scrollbar-gutter: stable;
+}
+
+/* Card do time: área principal e botão de item são botões separados. */
+.za-party-card.filled {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 6px;
+  cursor: default;
+}
+
+.za-card-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.za-held-btn {
+  cursor: pointer;
+  font: inherit;
+}
+
+.za-held-btn:hover {
+  border-color: var(--menu-yellow);
+  color: var(--text-primary);
+}
+
+.za-card-xp-track,
+.za-card-xp-fill {
+  display: block;
+}
+
+/* Botão de compra desabilitado continua legível (não some no fundo). */
+.nb-btn:disabled {
+  opacity: 1;
+  background: linear-gradient(180deg, #8a8266, #6f684f);
+  color: #f7f2df;
+  border-color: var(--menu-ink);
+  box-shadow: 0 2px 0 var(--menu-ink);
+  cursor: not-allowed;
+}
+
+[data-theme='light'] .nb-btn:disabled {
+  background: linear-gradient(180deg, #d8cda6, #bfb183);
+  color: #4a4230;
+}
+
+/* Desktop: shell em coluna de altura fixa, grade encolhe e rola por dentro,
+   rodapé sempre visível e sem layout shift ao clicar. */
+@media (min-width: 1081px) {
+  .app-shell {
+    box-sizing: border-box;
+  }
+
+  .app-header {
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+
+  .main-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .col-slot {
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .panel-column {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .panel-column > .panel-card {
+    min-height: 0;
+  }
+
+  .flex-grow-card {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .team-subsection,
+  .shop-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .arena-column-locked {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .battle-stage-flex {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .switch-footer-bar {
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 5;
+  }
+}
+
+/* Slot do time: altura suficiente para o rótulo de XP não cortar.
+   Precisa vencer a altura fixa com !important de app-overrides.css e
+   manter os seis slots uniformes. */
+.za-party-card,
+.za-party-card.filled,
+.za-party-card.empty,
+.za-party-card.locked {
+  height: 118px !important;
+  min-height: 118px !important;
+  max-height: 118px !important;
+}
+
+.za-card-sprite {
+  height: 30px !important;
+}
+
+.za-card-xp-label {
+  line-height: 1.25;
+  padding-bottom: 1px;
+  overflow: visible;
+}
+
+/* O contorno amarelo já marca o parceiro; o cursor sobre a barra de XP
+   só atrapalhava a leitura. */
+.za-party-card.selected::before {
+  content: none;
 }
