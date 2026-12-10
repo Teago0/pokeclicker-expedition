@@ -1712,9 +1712,15 @@ body,
 }
 
 .mega-evolved-aura .partner-arena-sprite {
-  /* O respiro interno da caixa (regra .mega-sprite-glow abaixo) impede que
-     o blur seja cortado nas bordas retas do <img> quadrado. */
-  filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.55)) drop-shadow(0 0 3px rgba(56, 189, 248, 0.65));
+  /* SEM drop-shadow no <img>: o alpha dos GIFs mega (Showdown) encosta nas
+     bordas do canvas (39 dos 41 megas; o Mega Rayquaza ocupa quase todo o
+     quadro de 244x173 com as fitas), então o blur do drop-shadow preenchia
+     o retângulo do sprite e era cortado em bordas retas — o "quadrado de
+     luz". Padding/respiro na caixa não resolveu porque o brilho continua
+     sendo gerado a partir do retângulo de conteúdo do GIF. O efeito mega
+     agora é a aura radial atrás do sprite (.partner-sprite-layer::before
+     abaixo), que não depende do alpha do asset. */
+  filter: none;
 }
 
 .mega-orb-shatter {
@@ -2061,18 +2067,63 @@ body,
 }
 
 .mega-evolved-aura .partner-arena-sprite.mega-sprite-glow {
-  /* Caixa 32px maior com padding de 16px: o sprite continua com 215px e na
-     mesma posição (margens negativas compensam), mas o drop-shadow ganha
-     respiro para desvanecer seguindo o alpha em vez de cortar no quadrado
-     do <img> — asas/caudas de megas largos encostam nas bordas do GIF. */
-  box-sizing: border-box;
-  width: 247px !important;
-  height: 247px !important;
-  max-width: 247px !important;
-  max-height: 247px !important;
-  padding: 16px;
-  margin: -16px -16px -34px;
-  overflow: visible;
+  width: 215px !important;
+  height: 215px !important;
+  max-width: 215px !important;
+  max-height: 215px !important;
+  margin-bottom: -18px;
+}
+
+/* Aura mega: elipse radial suave atrás do sprite. O gradiente chega a
+   transparente bem antes da borda do pseudo-elemento, então não existe
+   nenhuma borda reta para aparecer — diferente do drop-shadow no <img>. */
+.mega-evolved-aura .partner-sprite-layer::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: 310px;
+  height: 250px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(168, 85, 247, 0.4) 0%,
+    rgba(99, 102, 241, 0.27) 38%,
+    rgba(56, 189, 248, 0.15) 58%,
+    rgba(56, 189, 248, 0) 72%
+  );
+  transform: translate(-50%, -52%);
+  pointer-events: none;
+  animation: megaAuraPulse 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes megaAuraPulse {
+  from {
+    opacity: 0.75;
+    transform: translate(-50%, -52%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -52%) scale(1.04);
+  }
+}
+
+@media (max-width: 640px) {
+  .mega-evolved-aura .partner-sprite-layer::before {
+    width: 260px;
+    height: 212px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mega-evolved-aura .partner-sprite-layer::before {
+    animation: none;
+  }
+}
+
+[data-reduced-motion='true'] .mega-evolved-aura .partner-sprite-layer::before {
+  animation: none;
 }
 
 
