@@ -4221,8 +4221,8 @@ header .nb-card-sm {
 }
 
 .partner-arena-sprite {
-  max-width: 144px;
-  max-height: 144px;
+  max-width: 132px;
+  max-height: 132px;
   object-fit: contain;
 }
 

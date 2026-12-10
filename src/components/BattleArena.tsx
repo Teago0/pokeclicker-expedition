@@ -10,7 +10,11 @@ import {
 } from 'lucide-react';
 import { KANTO_ROUTES } from '../data/kantoCampaign';
 import { TYPE_COLORS, getPokemonById } from '../data/kantoPokedex';
-import { GYM_FIELD_EFFECTS } from '../data/systemsData';
+import {
+  GYM_FIELD_EFFECTS,
+  PARTNER_ARENA_SPRITE_BOX,
+  getMegaPartnerSpriteBoxSize,
+} from '../data/systemsData';
 import { useNow } from '../hooks/useNow';
 import type {
   ActiveBuff,
@@ -614,6 +618,35 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
               const partnerDisplayName = megaActive && activeMegaName ? activeMegaName : partnerInfo.name;
               return (
                 <div className={`gba-player-partner ${megaActive ? 'mega-evolved-aura' : ''}`} aria-hidden="true">
+                  {/* Brilho mega abraçando o contorno: filtro SVG a partir do
+                      alpha do sprite, com região expandida para o blur não
+                      ser cortado no retângulo do GIF (o "quadrado de luz"
+                      do drop-shadow). Roxo externo + azul interno, como o
+                      brilho original. */}
+                  <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+                    <defs>
+                      <filter
+                        id="mega-contour-glow"
+                        x="-35%"
+                        y="-35%"
+                        width="170%"
+                        height="170%"
+                        colorInterpolationFilters="sRGB"
+                      >
+                        <feGaussianBlur in="SourceAlpha" stdDeviation="4.5" result="blurOuter" />
+                        <feFlood floodColor="#a855f7" floodOpacity="0.6" />
+                        <feComposite in2="blurOuter" operator="in" result="glowOuter" />
+                        <feGaussianBlur in="SourceAlpha" stdDeviation="1.8" result="blurInner" />
+                        <feFlood floodColor="#38bdf8" floodOpacity="0.75" />
+                        <feComposite in2="blurInner" operator="in" result="glowInner" />
+                        <feMerge>
+                          <feMergeNode in="glowOuter" />
+                          <feMergeNode in="glowInner" />
+                          <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                      </filter>
+                    </defs>
+                  </svg>
                   <div className={`${platformClass} platform-lg`} />
                   {megaTransforming && (
                     <div className="mega-orb-shatter" aria-hidden="true">
@@ -670,7 +703,11 @@ export const BattleArena: React.FC<BattleArenaProps> = React.memo(({
                       shiny={partnerShiny}
                       back={true}
                       animated={true}
-                      size={megaActive ? 204 : 146}
+                      size={
+                        megaActive && activeMegaPokemonId
+                          ? getMegaPartnerSpriteBoxSize(activeMegaPokemonId)
+                          : PARTNER_ARENA_SPRITE_BOX
+                      }
                       className={`partner-arena-sprite ${megaActive ? 'mega-sprite-glow' : ''}`}
                     />
                   </div>

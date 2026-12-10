@@ -29,9 +29,13 @@ import {
   EXPEDITION_MISSIONS,
   GYM_FIELD_EFFECTS,
   MEGA_STONES,
+  type MegaActivation,
+  createMegaActivation,
+  getActiveMegaStone,
   getMegaStoneForPokemon,
   isFinalEvolution,
   isMegaEvolutionUnlocked,
+  isPartnerSwitchBlockedByMega,
   mapTypeToShard,
 } from './data/systemsData';
 import type {
@@ -178,12 +182,15 @@ export function App() {
 
   const nowClock = useNow();
 
-  // Mega Evolution State
+  // Mega Evolution State — ativação vinculada ao parceiro que mega evoluiu,
+  // para a mega forma nunca ser herdada ao trocar de parceiro.
   const [megaGauge, setMegaGauge] = useState<number>(0);
-  const [megaActiveUntil, setMegaActiveUntil] = useState<number>(0);
-  const megaActiveUntilRef = useRef<number>(0);
-  megaActiveUntilRef.current = megaActiveUntil;
+  const [megaActivation, setMegaActivation] = useState<MegaActivation | null>(null);
+  const megaActivationRef = useRef<MegaActivation | null>(null);
+  megaActivationRef.current = megaActivation;
   const [megaTransforming, setMegaTransforming] = useState<boolean>(false);
+  const megaTransformingPartnerIdRef = useRef<number | null>(null);
+  const megaTransformTokenRef = useRef<number>(0);
   const [megaDetransforming, setMegaDetransforming] = useState<boolean>(false);
   const [adminMode, setAdminMode] = useState<boolean>(false);
 
@@ -199,7 +206,15 @@ export function App() {
     state.ownedMegaStones || [],
     state.capturedSpecies
   );
-  const isMegaActive = nowClock < megaActiveUntil && canMegaEvolve;
+  const activeMegaStone = getActiveMegaStone(
+    megaActivation,
+    previewPartnerId,
+    state.ownedMegaStones || [],
+    state.capturedSpecies,
+    nowClock
+  );
+  const isMegaActive = activeMegaStone !== null;
+  const megaActiveUntil = isMegaActive && megaActivation ? megaActivation.activeUntil : 0;
   const prevMegaActiveRef = useRef<boolean>(false);
   useEffect(() => {
     if (prevMegaActiveRef.current && !isMegaActive && !megaTransforming) {
@@ -210,7 +225,7 @@ export function App() {
     }
     prevMegaActiveRef.current = isMegaActive;
   }, [isMegaActive, megaTransforming]);
-  const megaMultiplier = isMegaActive && previewMegaStone ? previewMegaStone.damageMult : 1;
+  const megaMultiplier = activeMegaStone ? activeMegaStone.damageMult : 1;
 
   const combat = useMemo(
     () =>
@@ -1423,7 +1438,7 @@ export function App() {
       }));
 
       setSignatureCharge((prev) => Math.min(100, prev + 8));
-      if (canMegaEvolve && now > megaActiveUntilRef.current) {
+      if (canMegaEvolve && now > (megaActivationRef.current?.activeUntil ?? 0)) {
         const chargeStep = 3.5 + (combatRef.current.megaDurationBonusSec > 0 ? 1 : 0);
         setMegaGauge((prev) => Math.min(100, prev + chargeStep));
       }
@@ -2171,6 +2186,11 @@ export function App() {
       payDayCdUntil: 0,
     });
     setComboMult(1.0);
+    megaTransformTokenRef.current += 1;
+    megaTransformingPartnerIdRef.current = null;
+    setMegaTransforming(false);
+    setMegaActivation(null);
+    setMegaGauge(0);
     setFeverPct(0);
     feverActiveUntilRef.current = 0;
     setFeverActiveUntil(0);
@@ -2232,18 +2252,29 @@ export function App() {
   const handleActivateMega = () => {
     if (!previewMegaStone || !canMegaEvolve) return;
     if (megaTransforming) return;
+    const partnerAtActivation = previewPartnerId;
+    const stoneAtActivation = previewMegaStone;
     const now = Date.now();
-    if (adminMode && now < megaActiveUntilRef.current) {
-      megaActiveUntilRef.current = 0;
-      setMegaActiveUntil(0);
+    const currentActiveStone = getActiveMegaStone(
+      megaActivationRef.current,
+      partnerAtActivation,
+      state.ownedMegaStones || [],
+      state.capturedSpecies,
+      now
+    );
+    if (adminMode && currentActiveStone) {
+      setMegaActivation(null);
       setMegaGauge(100);
       setMegaDetransforming(true);
       window.setTimeout(() => setMegaDetransforming(false), 750);
-      showToast(`🧬 ${previewMegaStone.megaName} desativado (Modo ADM).`, false);
+      showToast(`🧬 ${currentActiveStone.megaName} desativado (Modo ADM).`, false);
       return;
     }
-    if (!adminMode && (megaGauge < 100 || now < megaActiveUntilRef.current)) return;
+    if (!adminMode && (megaGauge < 100 || currentActiveStone)) return;
     if (!adminMode) setMegaGauge(0);
+    const token = megaTransformTokenRef.current + 1;
+    megaTransformTokenRef.current = token;
+    megaTransformingPartnerIdRef.current = partnerAtActivation;
     setMegaTransforming(true);
     playEvolveSound(state.settings.soundEnabled, state.settings.volume);
     const durationMs = adminMode
@@ -2254,11 +2285,19 @@ export function App() {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const transformMs = reducedMotion ? 260 : 1800;
     const revealMs = reducedMotion ? 40 : 680;
+    const stillSamePartner = () => {
+      if (megaTransformTokenRef.current !== token) return false;
+      const cur = stateRef.current;
+      const curPartnerId =
+        cur.activePartnerId ||
+        (cur.starter ? getStarterEvolutionId(cur.starter, cur.starterLevel) : 4);
+      return curPartnerId === partnerAtActivation;
+    };
     // Troca o sprite enquanto a esfera opaca cobre o Pokémon; a quebra revela a mega forma.
     window.setTimeout(() => {
+      if (!stillSamePartner()) return;
       const endAt = Date.now() + durationMs;
-      megaActiveUntilRef.current = endAt;
-      setMegaActiveUntil(endAt);
+      setMegaActivation(createMegaActivation(partnerAtActivation, stoneAtActivation, endAt));
       if (adminMode) setMegaGauge(100);
       setState((prev) => ({
         ...prev,
@@ -2268,14 +2307,37 @@ export function App() {
       }));
     }, revealMs);
     window.setTimeout(() => {
+      if (megaTransformTokenRef.current !== token) return;
+      megaTransformingPartnerIdRef.current = null;
       setMegaTransforming(false);
+      if (!stillSamePartner()) return;
       showToast(
         adminMode
-          ? `🧬 ${previewMegaStone.megaName} ativado em Modo Infinito (ADM)!`
-          : `🧬 ${previewMegaStone.megaName} despertou! (${previewMegaStone.damageMult}x Dano por ${Math.round(durationMs / 1000)}s)`,
+          ? `🧬 ${stoneAtActivation.megaName} ativado em Modo Infinito (ADM)!`
+          : `🧬 ${stoneAtActivation.megaName} despertou! (${stoneAtActivation.damageMult}x Dano por ${Math.round(durationMs / 1000)}s)`,
         true
       );
     }, transformMs);
+  };
+
+  // Troca de parceiro centralizada: bloqueada durante a mega evolução
+  // (inclusive no ADM), com feedback claro ao jogador.
+  const handleSelectPartner = (id: number): boolean => {
+    if (id === previewPartnerId) return true;
+    if (
+      isPartnerSwitchBlockedByMega({
+        activation: megaActivationRef.current,
+        transformingPartnerId: megaTransformingPartnerIdRef.current,
+        currentPartnerId: previewPartnerId,
+        nextPartnerId: id,
+      })
+    ) {
+      showToast('🧬 Não é possível trocar de parceiro durante a Mega Evolução!', false);
+      return false;
+    }
+    setState((prev) => syncPartnerSquadState({ ...prev, activePartnerId: id }));
+    showToast(`${getPokemonById(id).name} definido como Parceiro ativo!`, false);
+    return true;
   };
 
   const handleSelectRegionalStarter = (region: RegionId, pokemonId: number) => {
@@ -2484,6 +2546,7 @@ export function App() {
   };
 
   const handleResetSave = () => {
+    resetTransientCombatState();
     const fresh = createInitialState();
     saveGameState(fresh);
     setState(fresh);
@@ -2536,8 +2599,8 @@ export function App() {
             state={state}
             combat={combat}
             paralyzedSlotIndex={paralyzedSlotIndex}
-            activeMegaPokemonId={isMegaActive ? previewMegaStone?.megaPokemonId : undefined}
-            activeMegaName={isMegaActive ? previewMegaStone?.megaName : undefined}
+            activeMegaPokemonId={activeMegaStone?.megaPokemonId}
+            activeMegaName={activeMegaStone?.megaName}
             onOpenPokedex={() => setShowPokedex(true)}
             onOpenSummary={(pid) => setSummaryPokemonId(pid)}
             onPetPartner={handlePetPartner}
@@ -2604,8 +2667,8 @@ export function App() {
             megaTransforming={megaTransforming}
             megaDetransforming={megaDetransforming}
             adminMode={adminMode}
-            activeMegaName={previewMegaStone?.megaName}
-            activeMegaPokemonId={previewMegaStone?.megaPokemonId}
+            activeMegaName={(activeMegaStone ?? previewMegaStone)?.megaName}
+            activeMegaPokemonId={(activeMegaStone ?? previewMegaStone)?.megaPokemonId}
             partnerCanMegaEvolve={canMegaEvolve}
             partnerIsFinalEvo={isFinalEvolution(partnerId)}
             onTriggerMegaEvolution={handleActivateMega}
@@ -2704,9 +2767,8 @@ export function App() {
           state={state}
           onClose={() => setShowPokedex(false)}
           onSelectPartner={(id) => {
-            setState((prev) => syncPartnerSquadState({ ...prev, activePartnerId: id }));
+            handleSelectPartner(id);
             setShowPokedex(false);
-            showToast(`${getPokemonById(id).name} definido como Parceiro ativo!`, false);
           }}
           onToggleSquadMember={handleToggleSquadMember}
           onEquipBestSquad={handleEquipBestSquad}
@@ -2805,8 +2867,7 @@ export function App() {
           onEquipHeldItem={handleEquipHeldItem}
           onRemoveFromSquad={handleToggleSquadMember}
           onSetPartner={(id) => {
-            setState((prev) => syncPartnerSquadState({ ...prev, activePartnerId: id }));
-            showToast(`${getPokemonById(id).name} definido como Parceiro ativo!`, false);
+            if (!handleSelectPartner(id)) setSummaryPokemonId(null);
           }}
         />
       )}

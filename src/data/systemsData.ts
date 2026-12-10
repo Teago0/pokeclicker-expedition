@@ -504,6 +504,166 @@ export function isMegaEvolutionUnlocked(
   return ownedMegaStones.includes(mega.id);
 }
 
+/**
+ * Ativação mega vinculada a quem mega evoluiu. Antes o estado mega era só um
+ * temporizador global (`megaActiveUntil`): ao trocar de parceiro, o novo
+ * Pokémon herdava a mega forma se tivesse pedra própria (exploit de
+ * "compartilhar" Mega Stones). Agora a ativação carrega parceiro + pedra e
+ * só vale para esse parceiro, com a pedra/condição desbloqueada.
+ */
+export interface MegaActivation {
+  partnerId: number;
+  megaStoneId: string;
+  megaPokemonId: number;
+  activeUntil: number;
+}
+
+export function createMegaActivation(
+  partnerId: number,
+  stone: MegaStoneDef,
+  activeUntil: number
+): MegaActivation {
+  return {
+    partnerId,
+    megaStoneId: stone.id,
+    megaPokemonId: stone.megaPokemonId,
+    activeUntil,
+  };
+}
+
+/** Pedra mega efetivamente ativa para o parceiro atual, ou null. */
+export function getActiveMegaStone(
+  activation: MegaActivation | null | undefined,
+  partnerId: number,
+  ownedMegaStones: string[] = [],
+  capturedSpecies: Record<string, number> = {},
+  now: number = Date.now()
+): MegaStoneDef | null {
+  if (!activation || now >= activation.activeUntil) return null;
+  if (activation.partnerId !== partnerId) return null;
+  const stone = MEGA_STONES.find((m) => m.id === activation.megaStoneId);
+  if (!stone) return null;
+  if (stone.basePokemonId !== partnerId) return null;
+  if (stone.megaPokemonId !== activation.megaPokemonId) return null;
+  if (!isMegaEvolutionUnlocked(stone, ownedMegaStones, capturedSpecies)) return null;
+  return stone;
+}
+
+/**
+ * Regra justa: durante a mega evolução (incluindo a animação de
+ * transformação) não é possível trocar de parceiro. Vale também no ADM,
+ * para o modo teste não mascarar o exploit.
+ */
+export function isPartnerSwitchBlockedByMega(args: {
+  activation: MegaActivation | null | undefined;
+  transformingPartnerId?: number | null;
+  currentPartnerId: number;
+  nextPartnerId: number;
+  now?: number;
+}): boolean {
+  const { activation, transformingPartnerId, currentPartnerId, nextPartnerId } = args;
+  const now = args.now ?? Date.now();
+  if (nextPartnerId === currentPartnerId) return false;
+  if (transformingPartnerId != null && transformingPartnerId === currentPartnerId) {
+    return true;
+  }
+  return (
+    activation != null &&
+    activation.partnerId === currentPartnerId &&
+    now < activation.activeUntil
+  );
+}
+
+/**
+ * Dimensionamento do parceiro na arena. O inimigo usa caixa de 96px; o
+ * parceiro normal usava 144px e o mega 215px (conteúdo até 215px, +49%
+ * sobre o normal e muito além da plataforma de 144px — "todo mundo
+ * gigante"). Como os GIFs mega preenchem o canvas, o conteúdo exibido é
+ * praticamente a caixa. Normalizamos com tetos de conteúdo: parceiro
+ * normal 132px; mega imponente, mas com largura ≤180px e altura ≤165px,
+ * usando o aspecto real do canvas de cada mega (medido nos GIFs Showdown
+ * de costas) para formas largas não ficarem baixas demais nem as altas
+ * estourarem a arena.
+ */
+export const PARTNER_ARENA_SPRITE_BOX = 132;
+export const MEGA_PARTNER_MAX_CONTENT_WIDTH = 180;
+export const MEGA_PARTNER_MAX_CONTENT_HEIGHT = 165;
+
+/** Canvas (largura x altura) dos GIFs mega de costas (Showdown/PokéAPI). */
+export const MEGA_SPRITE_CANVAS: Record<number, readonly [number, number]> = {
+  10033: [131, 92],
+  10034: [186, 100],
+  10035: [256, 184],
+  10036: [107, 108],
+  10037: [109, 109],
+  10038: [123, 94],
+  10039: [131, 86],
+  10040: [130, 103],
+  10041: [184, 127],
+  10042: [164, 145],
+  10043: [56, 99],
+  10044: [71, 103],
+  10045: [127, 116],
+  10046: [70, 104],
+  10047: [113, 100],
+  10048: [98, 105],
+  10049: [126, 119],
+  10050: [110, 110],
+  10051: [106, 101],
+  10052: [86, 79],
+  10053: [155, 98],
+  10054: [127, 115],
+  10055: [77, 122],
+  10056: [86, 104],
+  10057: [101, 101],
+  10062: [192, 80],
+  10063: [195, 83],
+  10064: [128, 81],
+  10065: [123, 96],
+  10066: [77, 72],
+  10067: [136, 151],
+  10070: [92, 107],
+  10071: [78, 87],
+  10072: [128, 125],
+  10073: [219, 64],
+  10074: [64, 89],
+  10076: [158, 101],
+  10079: [244, 173],
+  10087: [107, 89],
+  10089: [243, 84],
+  10090: [77, 78],
+};
+
+/** Caixa quadrada (object-contain) do sprite mega do parceiro. */
+export function getMegaPartnerSpriteBoxSize(megaPokemonId: number): number {
+  const canvas = MEGA_SPRITE_CANVAS[megaPokemonId];
+  if (!canvas) return MEGA_PARTNER_MAX_CONTENT_HEIGHT;
+  const aspect = canvas[0] / canvas[1];
+  return Math.round(
+    Math.min(
+      MEGA_PARTNER_MAX_CONTENT_WIDTH,
+      MEGA_PARTNER_MAX_CONTENT_HEIGHT * Math.max(1, aspect)
+    )
+  );
+}
+
+/** Tamanho do conteúdo exibido (canvas ajustado à caixa, object-contain). */
+export function getMegaPartnerSpriteContentSize(megaPokemonId: number): {
+  box: number;
+  width: number;
+  height: number;
+} {
+  const box = getMegaPartnerSpriteBoxSize(megaPokemonId);
+  const canvas = MEGA_SPRITE_CANVAS[megaPokemonId];
+  if (!canvas) return { box, width: box, height: box };
+  const scale = box / Math.max(canvas[0], canvas[1]);
+  return {
+    box,
+    width: Math.round(canvas[0] * scale),
+    height: Math.round(canvas[1] * scale),
+  };
+}
+
 export function isFinalEvolution(pokemonId: number): boolean {
   if (SQUAD_EVOLUTIONS[pokemonId]) return false;
   if (STONE_EVOLUTIONS.some((r) => r.fromId === pokemonId)) return false;

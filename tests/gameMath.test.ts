@@ -2,10 +2,17 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { KANTO_ROUTES } from '../src/data/kantoCampaign';
 import { KANTO_POKEDEX, getPokemonGeneration } from '../src/data/kantoPokedex';
 import {
+  MEGA_PARTNER_MAX_CONTENT_HEIGHT,
+  MEGA_PARTNER_MAX_CONTENT_WIDTH,
   MEGA_STONES,
+  PARTNER_ARENA_SPRITE_BOX,
+  createMegaActivation,
+  getActiveMegaStone,
+  getMegaPartnerSpriteContentSize,
   getMegaStoneForPokemon,
   isFinalEvolution,
   isMegaEvolutionUnlocked,
+  isPartnerSwitchBlockedByMega,
 } from '../src/data/systemsData';
 import {
   applySquadEvolution,
@@ -371,6 +378,143 @@ describe('Mega evolução inata do Rayquaza', () => {
         clean.capturedSpecies
       )
     ).toBe(true);
+  });
+});
+
+describe('Exploit de troca de parceiro durante mega evolução', () => {
+  const now = 1_000_000;
+  const charizardX = getMegaStoneForPokemon(6, ['charizardite-x'])!;
+  const activation = createMegaActivation(6, charizardX, now + 30_000);
+
+  it('bloqueia trocar de parceiro enquanto a mega está ativa', () => {
+    expect(
+      isPartnerSwitchBlockedByMega({
+        activation,
+        currentPartnerId: 6,
+        nextPartnerId: 9, // Blastoise
+        now,
+      })
+    ).toBe(true);
+    expect(
+      isPartnerSwitchBlockedByMega({
+        activation,
+        currentPartnerId: 6,
+        nextPartnerId: 65, // Alakazam
+        now,
+      })
+    ).toBe(true);
+    // Reselecionar o mesmo parceiro não é troca.
+    expect(
+      isPartnerSwitchBlockedByMega({
+        activation,
+        currentPartnerId: 6,
+        nextPartnerId: 6,
+        now,
+      })
+    ).toBe(false);
+  });
+
+  it('bloqueia a troca também durante a animação de transformação', () => {
+    expect(
+      isPartnerSwitchBlockedByMega({
+        activation: null,
+        transformingPartnerId: 6,
+        currentPartnerId: 6,
+        nextPartnerId: 9,
+        now,
+      })
+    ).toBe(true);
+  });
+
+  it('libera a troca depois que a mega acaba', () => {
+    expect(
+      isPartnerSwitchBlockedByMega({
+        activation,
+        currentPartnerId: 6,
+        nextPartnerId: 9,
+        now: now + 30_000,
+      })
+    ).toBe(false);
+    expect(
+      getActiveMegaStone(activation, 6, ['charizardite-x'], { 6: 1 }, now + 30_000)
+    ).toBeNull();
+  });
+
+  it('novo parceiro nunca herda a mega de outro Pokémon', () => {
+    // Mesmo possuindo a Blastoisinite, o Blastoise não entra mega com a
+    // ativação do Charizard.
+    expect(
+      getActiveMegaStone(
+        activation,
+        9,
+        ['charizardite-x', 'blastoisinite'],
+        { 6: 1, 9: 1 },
+        now
+      )
+    ).toBeNull();
+    // E o dono da ativação continua mega normalmente.
+    expect(
+      getActiveMegaStone(activation, 6, ['charizardite-x'], { 6: 1 }, now)?.id
+    ).toBe('charizardite-x');
+  });
+
+  it('ativação inconsistente com a pedra possuída não ativa (X vs Y)', () => {
+    expect(
+      getActiveMegaStone(activation, 6, ['charizardite-y'], { 6: 1 }, now)
+    ).toBeNull();
+  });
+
+  it('Mega Rayquaza inata continua funcionando sem pedra', () => {
+    const rayquaza = getMegaStoneForPokemon(384, [])!;
+    const rayActivation = createMegaActivation(384, rayquaza, now + 30_000);
+    expect(getActiveMegaStone(rayActivation, 384, [], { 384: 1 }, now)?.id).toBe(
+      'rayquazite'
+    );
+    expect(
+      isPartnerSwitchBlockedByMega({
+        activation: rayActivation,
+        currentPartnerId: 384,
+        nextPartnerId: 6,
+        now,
+      })
+    ).toBe(true);
+  });
+});
+
+describe('Tamanho normalizado dos sprites do parceiro', () => {
+  it('parceiro normal menor que antes e mega imponente sem estourar', () => {
+    expect(PARTNER_ARENA_SPRITE_BOX).toBe(132);
+    for (const stone of MEGA_STONES) {
+      const size = getMegaPartnerSpriteContentSize(stone.megaPokemonId);
+      expect(size.width).toBeLessThanOrEqual(MEGA_PARTNER_MAX_CONTENT_WIDTH);
+      expect(size.height).toBeLessThanOrEqual(MEGA_PARTNER_MAX_CONTENT_HEIGHT);
+      expect(size.box).toBeGreaterThan(PARTNER_ARENA_SPRITE_BOX);
+      expect(size.box).toBeLessThanOrEqual(180);
+    }
+  });
+
+  it('representativos: Scizor, Blastoise, Alakazam, Charizard X e Rayquaza', () => {
+    expect(getMegaPartnerSpriteContentSize(10046)).toEqual({
+      box: 165,
+      width: 111,
+      height: 165,
+    }); // Mega Scizor (antes 145x215)
+    expect(getMegaPartnerSpriteContentSize(10036).height).toBe(165); // Blastoise (antes 213x215)
+    expect(getMegaPartnerSpriteContentSize(10037)).toEqual({
+      box: 165,
+      width: 165,
+      height: 165,
+    }); // Alakazam (antes 215x215)
+    expect(getMegaPartnerSpriteContentSize(10034)).toEqual({
+      box: 180,
+      width: 180,
+      height: 97,
+    }); // Charizard X (antes 215x116)
+    expect(getMegaPartnerSpriteContentSize(10079)).toEqual({
+      box: 180,
+      width: 180,
+      height: 128,
+    }); // Rayquaza (antes 213x152)
   });
 });
 
