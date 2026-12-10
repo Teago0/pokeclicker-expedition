@@ -1112,3 +1112,78 @@ a:focus-visible,
 .za-party-card.selected::before {
   content: none;
 }
+
+/* --- Polimento final (2026-12-09): linhas e quadrados no jeito ----------- */
+/* Sem setinha amarela solta no canto das abas: o fundo azul já marca a ativa. */
+.switch-seg-btn.active::before,
+.shop-tab.active::before {
+  content: none;
+}
+
+/* Uma linha de borda só, sem o quadrado interno duplicado do inset. */
+.nb-card,
+.panel-card,
+.poke-topbar {
+  border-width: 2.5px;
+  border-radius: 8px;
+  box-shadow: 3px 3px 0 rgba(32, 36, 43, 0.55);
+}
+
+[data-theme='rotom-dark'] .nb-card,
+[data-theme='rotom-dark'] .panel-card,
+[data-theme='oled-night'] .nb-card,
+[data-theme='oled-night'] .panel-card {
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55);
+}
+
+.panel-header {
+  border-bottom: 2px solid var(--border-strong);
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.panel-title-row {
+  padding-left: 2px;
+}
+
+/* Abas e seletor de quantidade com cantos uniformes e alinhados. */
+.switch-seg-tabs,
+.shop-tabs,
+.bulk-buy-bar {
+  border-width: 2px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.switch-seg-tabs,
+.shop-tabs {
+  padding: 4px;
+}
+
+.switch-seg-btn,
+.shop-tab,
+.switch-seg-btn.active,
+.shop-tab.active,
+.bulk-btn {
+  border-radius: 6px;
+}
+
+.switch-seg-btn.active,
+.shop-tab.active {
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.bulk-btn.nb-btn-primary {
+  color: #20242b;
+}
+
+/* Cards internos no mesmo raio, sem sombra desencontrada. */
+.nb-card-sm,
+.shop-item-card {
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 rgba(32, 36, 43, 0.4);
+}
+
+.za-party-card {
+  border-radius: 8px !important;
+}
