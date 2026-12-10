@@ -228,7 +228,7 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
               <button
                 type="button"
                 className="nb-btn btn-icon-sm"
-                onClick={() => setZoom((z) => Math.max(0.7, +(z - 0.15).toFixed(2)))}
+                onClick={() => setZoom((z) => Math.max(0.8, +(z - 0.15).toFixed(2)))}
                 title="Afastar"
               >
                 <ZoomOut className="icon-xs" />
@@ -338,8 +338,8 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
                       }
                     }}
                     className={`constellation-node tier-${node.tier} branch-${node.branch} ${
-                      rank > 0 ? 'owned' : ''
-                    } ${available ? 'available-pulse' : ''} ${
+                      node.maxRank > 1 ? 'has-pips' : ''
+                    } ${rank > 0 ? 'owned' : ''} ${available ? 'available-pulse' : ''} ${
                       !unlocked ? 'locked' : ''
                     } ${isSelected ? 'selected' : ''} ${maxed ? 'maxed' : ''} ${
                       justBoughtId === node.id ? 'just-unlocked' : ''

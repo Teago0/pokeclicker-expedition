@@ -1854,6 +1854,14 @@ a:focus-visible,
   background-size: auto, auto, auto, auto, 26px 26px, auto;
   border: 2.5px solid #334155;
   touch-action: none;
+  height: 460px;
+}
+/* Respiro nas bordas: nós extremos (e seus labels) não encostam no recorte. */
+.constellation-transform-layer {
+  position: absolute;
+  inset: 16px 30px;
+  width: auto;
+  height: auto;
 }
 .constellation-progress {
   display: flex; align-items: center; gap: 10px; font-size: 0.74rem; padding: 0 4px;
@@ -1887,9 +1895,28 @@ a:focus-visible,
   transform: rotate(45deg); opacity: 0.75;
 }
 .constellation-node.maxed .c-node-rank { background: #FACC15; color: #20242b; font-weight: 800; }
+/* Pips ficam entre o nó e o label — nunca sobre o texto.
+   (Antes: bottom:-13px caía exatamente sobre o label em top:100%+3px,
+   e os círculos embaralhavam os nomes dos nós com maxRank > 1.) */
 .c-node-pips {
-  position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%);
-  display: flex; gap: 2px; pointer-events: none;
+  position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%);
+  display: flex; gap: 2px; pointer-events: none; z-index: 2;
+}
+.c-node-label {
+  font-family: 'Chakra Petch', 'Outfit', system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  color: #E2E8F0;
+  background: rgba(8, 12, 20, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  padding: 2px 6px;
+  border-radius: 4px;
+  z-index: 3;
+}
+.constellation-node.has-pips .c-node-label {
+  top: calc(100% + 13px);
 }
 .c-node-pips .pip {
   width: 6px; height: 6px; border-radius: 50%;
@@ -1927,7 +1954,9 @@ a:focus-visible,
   .partner-hp-plate { width: 132px; padding: 5px 8px 4px; }
   .partner-hp-name { font-size: 0.68rem; }
   .wheel-legend-grid { grid-template-columns: 1fr; }
-  .constellation-canvas { height: 360px; }
+  .constellation-canvas { height: 440px; }
+  .constellation-transform-layer { inset: 14px 24px; }
+  .c-node-label { font-size: 0.64rem; padding: 1px 5px; }
 }
 
 /* Movimento reduzido: novas animações desligadas. */
