@@ -2682,7 +2682,11 @@ export function App() {
         />
       )}
 
-      {/* Console Switch Button Prompts Footer */}
+      </Suspense>
+
+      {/* Console Switch Button Prompts Footer: fora do Suspense dos modais,
+          senão abrir um modal lazy fazia a barrinha sumir enquanto o chunk
+          carregava (o fallback substituía tudo dentro do boundary). */}
       <footer className="switch-footer-bar font-mono">
         <span className="switch-prompt">
           <kbd>ESPAÇO</kbd> Atacar
@@ -2712,6 +2716,7 @@ export function App() {
         )}
       </footer>
 
+      <Suspense fallback={null}>
       {summaryPokemonId !== null && (
         <PokemonSummaryModal
           state={state}

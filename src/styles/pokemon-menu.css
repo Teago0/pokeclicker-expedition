@@ -1187,3 +1187,50 @@ a:focus-visible,
 .za-party-card {
   border-radius: 8px !important;
 }
+
+/* --- Quadradinhos de seleção (2026-12-09) -------------------------------- */
+/* Outline/anel externo desenha um quadrado de cantos retos por cima do card
+   arredondado e é cortado pelo scroll da lista. Seleção agora é só a borda
+   amarela do próprio card, acompanhando os cantos. */
+.za-party-card.selected {
+  outline: none;
+  border-color: var(--menu-yellow) !important;
+  box-shadow:
+    inset 0 0 0 2px var(--menu-yellow),
+    2px 2px 0 rgba(32, 36, 43, 0.4);
+}
+
+.za-dex-tile {
+  border-radius: 8px;
+}
+
+.za-dex-tile.selected {
+  border-color: var(--menu-yellow);
+  box-shadow: inset 0 0 0 2px var(--menu-yellow);
+}
+
+.za-dex-tile.selected::before {
+  content: none;
+}
+
+.shop-item-card:hover:not(.locked-card) {
+  border-color: var(--menu-yellow);
+  box-shadow: 2px 2px 0 rgba(32, 36, 43, 0.4);
+}
+
+/* Arena encolhe de verdade em janelas baixas: sem altura mínima rígida no
+   palco, a barra FEVER/COMBO nunca é empurrada para fora da grade. */
+@media (min-width: 1081px) {
+  .arena-viewport-flex {
+    min-height: 150px;
+  }
+
+  .arena-column-locked > * {
+    flex-shrink: 0;
+  }
+
+  .arena-column-locked > .battle-stage-flex {
+    flex-shrink: 1;
+    min-height: 0;
+  }
+}
