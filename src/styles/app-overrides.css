@@ -1712,7 +1712,9 @@ body,
 }
 
 .mega-evolved-aura .partner-arena-sprite {
-  filter: drop-shadow(0 0 12px rgba(168, 85, 247, 0.75)) drop-shadow(0 0 4px rgba(56, 189, 248, 0.8));
+  /* O respiro interno da caixa (regra .mega-sprite-glow abaixo) impede que
+     o blur seja cortado nas bordas retas do <img> quadrado. */
+  filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.55)) drop-shadow(0 0 3px rgba(56, 189, 248, 0.65));
 }
 
 .mega-orb-shatter {
@@ -1981,6 +1983,7 @@ body,
   position: relative;
   z-index: 3;
   display: inline-flex;
+  overflow: visible;
 }
 
 .partner-mega-flip {
@@ -2058,11 +2061,18 @@ body,
 }
 
 .mega-evolved-aura .partner-arena-sprite.mega-sprite-glow {
-  width: 215px !important;
-  height: 215px !important;
-  max-width: 215px !important;
-  max-height: 215px !important;
-  margin-bottom: -18px;
+  /* Caixa 32px maior com padding de 16px: o sprite continua com 215px e na
+     mesma posição (margens negativas compensam), mas o drop-shadow ganha
+     respiro para desvanecer seguindo o alpha em vez de cortar no quadrado
+     do <img> — asas/caudas de megas largos encostam nas bordas do GIF. */
+  box-sizing: border-box;
+  width: 247px !important;
+  height: 247px !important;
+  max-width: 247px !important;
+  max-height: 247px !important;
+  padding: 16px;
+  margin: -16px -16px -34px;
+  overflow: visible;
 }
 
 
