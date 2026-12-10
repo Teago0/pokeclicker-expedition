@@ -2218,7 +2218,12 @@ a:focus-visible,
   12%, 82% { transform: translate(-50%, 0); opacity: 1; }
   100% { transform: translate(-50%, -10px); opacity: 0; }
 }
-.enemy-enter { display: inline-block; animation: enemyEnter 260ms ease-out both; }
+/* position+z-index obrigatórios: o transform da animação (fill both) cria um
+   stacking context em .enemy-enter; sem z-index próprio ele pinta no nível 0
+   e a plataforma absoluta (z-index 1) cobre os pés do sprite, mesmo com
+   .enemy-sprite em z-index 2 lá dentro. Com z-index 2 o sprite inteiro fica
+   sobre a plataforma, como o parceiro (camada z3) e a Pokébola da captura (z3). */
+.enemy-enter { display: inline-block; position: relative; z-index: 2; animation: enemyEnter 260ms ease-out both; }
 @keyframes enemyEnter { from { transform: translateX(64px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 .enemy-platform { animation: enemyPlatformPulse 320ms ease-out both; }
 /* translateX(-50%) precisa estar nos keyframes: sem ele a animação sobrescreve
