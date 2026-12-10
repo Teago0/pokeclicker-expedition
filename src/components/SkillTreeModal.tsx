@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Crown, RotateCcw, Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { SKILL_TREE_NODES } from '../data/shopAndSkills';
 import type { GameState, SkillBranch } from '../types/game';
@@ -20,6 +20,42 @@ const BRANCH_COLORS: Record<SkillBranch, string> = {
   west: '#A855F7',
 };
 
+
+/*
+ * Layout da Constelação (só apresentação — custos/efeitos ficam nos dados).
+ * Inspirado em árvores de referência (Path of Exile 2 / Grim Dawn Devotion):
+ * mundo amplo com pan/zoom, centro forte, clusters radiais afastados e
+ * muito espaço negativo entre os ramos. Coordenadas num mundo de 900x700,
+ * bem maior que o antigo 600x520, para nós/labels/pips não colidirem.
+ */
+const WORLD_W = 900;
+const WORLD_H = 700;
+const NODE_LAYOUT: Record<string, { x: number; y: number; label?: 'above' | 'left' | 'right' }> = {
+  'center-root': { x: 450, y: 350 },
+  'n-1': { x: 450, y: 212 },
+  'n-2a': { x: 312, y: 118 },
+  'n-2b': { x: 588, y: 118 },
+  'n-3': { x: 450, y: 48 },
+  'n-4-mega': { x: 248, y: 52 },
+  'e-1': { x: 602, y: 350 },
+  'e-2a': { x: 722, y: 222 },
+  'e-2b': { x: 722, y: 478 },
+  'e-3': { x: 838, y: 350, label: 'right' },
+  'e-4-mega': { x: 838, y: 168, label: 'right' },
+  's-1': { x: 450, y: 488 },
+  's-2a': { x: 312, y: 582 },
+  's-2b': { x: 588, y: 582 },
+  's-3': { x: 450, y: 656, label: 'above' },
+  's-4-tycoon': { x: 228, y: 650, label: 'above' },
+  'w-1': { x: 298, y: 350 },
+  'w-2a': { x: 178, y: 222 },
+  'w-2b': { x: 178, y: 478 },
+  'w-3': { x: 62, y: 350, label: 'left' },
+  'w-4-master': { x: 62, y: 168, label: 'left' },
+};
+const layoutOf = (node: { id: string; x: number; y: number }) =>
+  NODE_LAYOUT[node.id] ?? { x: node.x, y: node.y };
+
 export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
   state,
   onClose,
@@ -38,9 +74,19 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
     burstTimeoutRef.current = window.setTimeout(() => setJustBoughtId(null), 900);
   };
 
-  // Pan & Zoom state
-  const [zoom, setZoom] = useState(1);
+  // Pan & Zoom state — zoom inicial enquadra o mundo inteiro no canvas.
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [fitZoom, setFitZoom] = useState(0.72);
+  const [zoom, setZoom] = useState(0.72);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const fit = Math.min(el.clientWidth / (WORLD_W + 40), el.clientHeight / (WORLD_H + 40));
+    const clamped = Math.min(0.78, Math.max(0.38, +fit.toFixed(2)));
+    setFitZoom(clamped);
+    setZoom(clamped);
+  }, []);
   const dragRef = useRef<{ active: boolean; startX: number; startY: number; origX: number; origY: number }>({
     active: false,
     startX: 0,
@@ -88,8 +134,8 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
   );
 
   const clampPan = (x: number, y: number) => ({
-    x: Math.min(260, Math.max(-260, x)),
-    y: Math.min(200, Math.max(-200, y)),
+    x: Math.min(560, Math.max(-560, x)),
+    y: Math.min(440, Math.max(-440, y)),
   });
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
@@ -209,7 +255,8 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
           </div>
 
           <div
-            className="constellation-canvas"
+            ref={canvasRef}
+            className={`constellation-canvas ${zoom >= 0.98 ? 'zoom-high' : ''}`}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
@@ -220,7 +267,7 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
               <button
                 type="button"
                 className="nb-btn btn-icon-sm"
-                onClick={() => setZoom((z) => Math.min(1.75, +(z + 0.15).toFixed(2)))}
+                onClick={() => setZoom((z) => Math.min(1.6, +(z + 0.12).toFixed(2)))}
                 title="Aproximar"
               >
                 <ZoomIn className="icon-xs" />
@@ -228,7 +275,7 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
               <button
                 type="button"
                 className="nb-btn btn-icon-sm"
-                onClick={() => setZoom((z) => Math.max(0.8, +(z - 0.15).toFixed(2)))}
+                onClick={() => setZoom((z) => Math.max(0.38, +(z - 0.12).toFixed(2)))}
                 title="Afastar"
               >
                 <ZoomOut className="icon-xs" />
@@ -237,7 +284,7 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
                 type="button"
                 className="nb-btn btn-icon-sm"
                 onClick={() => {
-                  setZoom(1);
+                  setZoom(fitZoom);
                   setPan({ x: 0, y: 0 });
                 }}
                 title="Centralizar"
@@ -246,17 +293,22 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
               </button>
             </div>
 
+            <span className="constellation-hint font-mono">
+              Arraste para explorar • aproxime ou selecione um nó para ver o nome
+            </span>
             <div
               className="constellation-transform-layer"
               style={{
-                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                width: WORLD_W,
+                height: WORLD_H,
+                transform: `translate(-50%, -50%) translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
               }}
             >
-              <svg viewBox="0 0 600 520" preserveAspectRatio="none" className="constellation-svg">
+              <svg viewBox={`0 0 ${WORLD_W} ${WORLD_H}`} preserveAspectRatio="none" className="constellation-svg">
                 {/* Subtle Kanto Map Grid Rings */}
-                <circle cx="300" cy="260" r="95" fill="none" stroke="rgba(148,163,184,0.12)" strokeWidth="1" />
-                <circle cx="300" cy="260" r="185" fill="none" stroke="rgba(148,163,184,0.12)" strokeWidth="1" />
-                <circle cx="300" cy="260" r="250" fill="none" stroke="rgba(148,163,184,0.08)" strokeWidth="1" />
+                <circle cx="450" cy="350" r="152" fill="none" stroke="rgba(148,163,184,0.12)" strokeWidth="1" />
+                <circle cx="450" cy="350" r="292" fill="none" stroke="rgba(148,163,184,0.12)" strokeWidth="1" />
+                <circle cx="450" cy="350" r="392" fill="none" stroke="rgba(148,163,184,0.08)" strokeWidth="1" />
 
                 {/* Energized Connector Lines */}
                 {SKILL_TREE_NODES.map((node) => {
@@ -270,14 +322,16 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
                   const color = BRANCH_COLORS[node.branch];
 
                   const onPath = ancestorIds.has(node.id);
+                  const from = layoutOf(parent);
+                  const to = layoutOf(node);
                   return (
                     <g key={`${parent.id}-${node.id}`}>
                       {(lit || onPath) && (
                         <line
-                          x1={parent.x}
-                          y1={parent.y}
-                          x2={node.x}
-                          y2={node.y}
+                          x1={from.x}
+                          y1={from.y}
+                          x2={to.x}
+                          y2={to.y}
                           stroke={color}
                           strokeWidth={onPath ? 11 : 9}
                           strokeLinecap="round"
@@ -285,10 +339,10 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
                         />
                       )}
                       <line
-                        x1={parent.x}
-                        y1={parent.y}
-                        x2={node.x}
-                        y2={node.y}
+                        x1={from.x}
+                        y1={from.y}
+                        x2={to.x}
+                        y2={to.y}
                         stroke={lit ? color : available ? '#94A3B8' : '#1E293B'}
                         strokeWidth={lit ? 4.5 : 2.5}
                         strokeLinecap="round"
@@ -297,10 +351,10 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
                       />
                       {lit && (
                         <line
-                          x1={parent.x}
-                          y1={parent.y}
-                          x2={node.x}
-                          y2={node.y}
+                          x1={from.x}
+                          y1={from.y}
+                          x2={to.x}
+                          y2={to.y}
                           stroke="#FFFFFF"
                           strokeWidth={2}
                           strokeDasharray="6 10"
@@ -325,6 +379,13 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
                 const maxed = rank >= node.maxRank;
                 const available = unlocked && !maxed && state.masterPoints >= node.cost;
                 const isSelected = selectedNodeId === node.id;
+                const pos = layoutOf(node);
+                // Como nas referências: label permanente só em keystones,
+                // centro, próximo passo disponível e selecionado. Os demais
+                // aparecem ao aproximar (zoom-high), passar o mouse ou focar;
+                // o nome completo está sempre no inspetor.
+                const labelVisible =
+                  node.tier === 'keystone' || isSelected || available;
 
                 return (
                   <button
@@ -339,15 +400,19 @@ export const SkillTreeModal: React.FC<SkillTreeModalProps> = ({
                     }}
                     className={`constellation-node tier-${node.tier} branch-${node.branch} ${
                       node.maxRank > 1 ? 'has-pips' : ''
-                    } ${rank > 0 ? 'owned' : ''} ${available ? 'available-pulse' : ''} ${
+                    } ${node.id === 'center-root' ? 'is-center' : ''} ${
+                      labelVisible ? 'label-visible' : ''
+                    } ${pos.label ? `label-${pos.label}` : ''} ${
+                      rank > 0 ? 'owned' : ''
+                    } ${available ? 'available-pulse' : ''} ${
                       !unlocked ? 'locked' : ''
                     } ${isSelected ? 'selected' : ''} ${maxed ? 'maxed' : ''} ${
                       justBoughtId === node.id ? 'just-unlocked' : ''
                     }`}
                     style={
                       {
-                        left: `${(node.x / 600) * 100}%`,
-                        top: `${(node.y / 520) * 100}%`,
+                        left: pos.x,
+                        top: pos.y,
                         '--branch': BRANCH_COLORS[node.branch],
                         borderColor:
                           rank > 0 ? BRANCH_COLORS[node.branch] : undefined,

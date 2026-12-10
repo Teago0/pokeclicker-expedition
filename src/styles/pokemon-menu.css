@@ -1854,15 +1854,26 @@ a:focus-visible,
   background-size: auto, auto, auto, auto, 26px 26px, auto;
   border: 2.5px solid #334155;
   touch-action: none;
-  height: 460px;
+  height: 540px;
 }
-/* Respiro nas bordas: nós extremos (e seus labels) não encostam no recorte. */
+/* Mundo amplo (900x700) centrado, com pan/zoom — clusters afastados e
+   espaço negativo generoso, como nas árvores de referência. */
 .constellation-transform-layer {
   position: absolute;
-  inset: 16px 30px;
-  width: auto;
-  height: auto;
+  left: 50%;
+  top: 50%;
+  inset: auto;
 }
+.constellation-hint {
+  position: absolute; left: 10px; bottom: 8px; z-index: 20;
+  font-size: 0.66rem; color: rgba(203, 213, 225, 0.75);
+  background: rgba(8, 12, 20, 0.55); padding: 2px 7px; border-radius: 4px;
+  pointer-events: none;
+}
+.constellation-node.tier-minor { width: 38px; height: 38px; }
+.constellation-node.tier-medium { width: 44px; height: 44px; }
+.constellation-node.tier-keystone { width: 56px; height: 56px; }
+.constellation-node.is-center { width: 68px; height: 68px; }
 .constellation-progress {
   display: flex; align-items: center; gap: 10px; font-size: 0.74rem; padding: 0 4px;
 }
@@ -1918,6 +1929,43 @@ a:focus-visible,
 .constellation-node.has-pips .c-node-label {
   top: calc(100% + 13px);
 }
+/* Labels permanentes só onde importam (keystone/centro/disponível/
+   selecionado); os demais surgem ao aproximar, passar o mouse ou focar.
+   O nome completo está sempre no inspetor. */
+.c-node-label {
+  opacity: 0;
+  transform: translateX(-50%) translateY(2px) scale(0.94);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+.constellation-node.label-visible .c-node-label,
+.constellation-canvas.zoom-high .c-node-label,
+.constellation-node:hover .c-node-label,
+.constellation-node:focus-visible .c-node-label {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+.constellation-node.label-above .c-node-label {
+  top: auto;
+  bottom: calc(100% + 10px);
+}
+.constellation-node.label-left .c-node-label {
+  transform: translateX(-18%) translateY(2px) scale(0.94);
+}
+.constellation-node.label-right .c-node-label {
+  transform: translateX(-82%) translateY(2px) scale(0.94);
+}
+.constellation-node.label-left.label-visible .c-node-label,
+.constellation-canvas.zoom-high .constellation-node.label-left .c-node-label,
+.constellation-node.label-left:hover .c-node-label,
+.constellation-node.label-left:focus-visible .c-node-label {
+  transform: translateX(-18%) translateY(0) scale(1);
+}
+.constellation-node.label-right.label-visible .c-node-label,
+.constellation-canvas.zoom-high .constellation-node.label-right .c-node-label,
+.constellation-node.label-right:hover .c-node-label,
+.constellation-node.label-right:focus-visible .c-node-label {
+  transform: translateX(-82%) translateY(0) scale(1);
+}
 .c-node-pips .pip {
   width: 6px; height: 6px; border-radius: 50%;
   border: 1px solid rgba(255,255,255,0.65); background: rgba(15,23,42,0.85);
@@ -1954,9 +2002,9 @@ a:focus-visible,
   .partner-hp-plate { width: 132px; padding: 5px 8px 4px; }
   .partner-hp-name { font-size: 0.68rem; }
   .wheel-legend-grid { grid-template-columns: 1fr; }
-  .constellation-canvas { height: 440px; }
-  .constellation-transform-layer { inset: 14px 24px; }
+  .constellation-canvas { height: 500px; }
   .c-node-label { font-size: 0.64rem; padding: 1px 5px; }
+  .constellation-hint { display: none; }
 }
 
 /* Movimento reduzido: novas animações desligadas. */
@@ -1968,7 +2016,7 @@ a:focus-visible,
   .energy-flow-line, .available-link, .constellation-node.available-pulse {
     animation: none !important;
   }
-  .constellation-node, .constellation-transform-layer,
+  .constellation-node, .constellation-transform-layer, .c-node-label,
   .constellation-progress-fill, .partner-hp-fill { transition: none !important; }
   .wheel-disc { transition-duration: 1ms !important; }
 }
@@ -1986,5 +2034,6 @@ a:focus-visible,
   animation: none !important;
 }
 [data-reduced-motion='true'] .constellation-node,
+[data-reduced-motion='true'] .c-node-label,
 [data-reduced-motion='true'] .constellation-progress-fill,
 [data-reduced-motion='true'] .partner-hp-fill { transition: none !important; }
