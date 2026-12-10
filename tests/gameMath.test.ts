@@ -14,6 +14,7 @@ import {
   createStateAfterRebirth,
   exportSaveString,
   formatNumber,
+  getAutoAdvanceRouteTarget,
   getBulkHelperPurchase,
   getBulkPartnerTrainPurchase,
   getSquadXpForNextLevel,
@@ -370,5 +371,100 @@ describe('Mega evolução inata do Rayquaza', () => {
         clean.capturedSpecies
       )
     ).toBe(true);
+  });
+});
+
+describe('Avanço automático de rota', () => {
+  const totalRoutes = KANTO_ROUTES.length;
+
+  it('avança uma rota ao ativar o automático já pronto para avançar', () => {
+    expect(
+      getAutoAdvanceRouteTarget({
+        autoAdvanceRoute: true,
+        wasAutoAdvanceRoute: false,
+        currentRouteIndex: 4,
+        unlockedRouteIndex: 5,
+        previousCurrentRouteIndex: 4,
+        previousUnlockedRouteIndex: 5,
+        totalRoutes,
+      })
+    ).toBe(5);
+  });
+
+  it('avança ao concluir a rota com o automático já ativo', () => {
+    expect(
+      getAutoAdvanceRouteTarget({
+        autoAdvanceRoute: true,
+        wasAutoAdvanceRoute: true,
+        currentRouteIndex: 4,
+        unlockedRouteIndex: 5,
+        previousCurrentRouteIndex: 4,
+        previousUnlockedRouteIndex: 4,
+        totalRoutes,
+      })
+    ).toBe(5);
+  });
+
+  it('não avança desligado, sem próxima rota liberada ou na rota final', () => {
+    expect(
+      getAutoAdvanceRouteTarget({
+        autoAdvanceRoute: false,
+        wasAutoAdvanceRoute: false,
+        currentRouteIndex: 4,
+        unlockedRouteIndex: 5,
+        previousCurrentRouteIndex: 4,
+        previousUnlockedRouteIndex: 5,
+        totalRoutes,
+      })
+    ).toBeNull();
+    expect(
+      getAutoAdvanceRouteTarget({
+        autoAdvanceRoute: true,
+        wasAutoAdvanceRoute: false,
+        currentRouteIndex: 4,
+        unlockedRouteIndex: 4,
+        previousCurrentRouteIndex: 4,
+        previousUnlockedRouteIndex: 4,
+        totalRoutes,
+      })
+    ).toBeNull();
+    expect(
+      getAutoAdvanceRouteTarget({
+        autoAdvanceRoute: true,
+        wasAutoAdvanceRoute: false,
+        currentRouteIndex: totalRoutes - 1,
+        unlockedRouteIndex: totalRoutes - 1,
+        previousCurrentRouteIndex: totalRoutes - 1,
+        previousUnlockedRouteIndex: totalRoutes - 1,
+        totalRoutes,
+      })
+    ).toBeNull();
+  });
+
+  it('não encadeia pulos nem expulsa de rota anterior escolhida para farmar', () => {
+    // Estado pronto estável com Auto já ligado: nenhum novo avanço.
+    expect(
+      getAutoAdvanceRouteTarget({
+        autoAdvanceRoute: true,
+        wasAutoAdvanceRoute: true,
+        currentRouteIndex: 5,
+        unlockedRouteIndex: 8,
+        previousCurrentRouteIndex: 4,
+        previousUnlockedRouteIndex: 8,
+        totalRoutes,
+      })
+    ).toBeNull();
+    // Voltar manualmente da fronteira para farmar não dispara avanço.
+    expect(
+      getAutoAdvanceRouteTarget({
+        autoAdvanceRoute: true,
+        wasAutoAdvanceRoute: true,
+        currentRouteIndex: 7,
+        unlockedRouteIndex: 8,
+        previousCurrentRouteIndex: 8,
+        previousUnlockedRouteIndex: 8,
+        totalRoutes,
+      })
+    ).toBeNull();
   });
 });

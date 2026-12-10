@@ -174,6 +174,51 @@ export function createInitialState(): GameState {
   };
 }
 
+export interface AutoAdvanceRouteInput {
+  autoAdvanceRoute: boolean;
+  wasAutoAdvanceRoute: boolean;
+  currentRouteIndex: number;
+  unlockedRouteIndex: number;
+  previousCurrentRouteIndex: number;
+  previousUnlockedRouteIndex: number;
+  totalRoutes: number;
+}
+
+/**
+ * Decide um único avanço automático de rota.
+ *
+ * O avanço dispara em duas transições: ligar o modo automático quando a
+ * próxima rota já está liberada, ou liberar a próxima rota com o modo já
+ * ativo. Um estado "pronto" estável não avança de novo (sem cadeia de pulos
+ * nem expulsar o jogador de uma rota anterior escolhida para farmar).
+ */
+export function getAutoAdvanceRouteTarget(
+  input: AutoAdvanceRouteInput
+): number | null {
+  const {
+    autoAdvanceRoute,
+    wasAutoAdvanceRoute,
+    currentRouteIndex,
+    unlockedRouteIndex,
+    previousCurrentRouteIndex,
+    previousUnlockedRouteIndex,
+    totalRoutes,
+  } = input;
+
+  const readyToAdvance =
+    currentRouteIndex >= 0 &&
+    currentRouteIndex + 1 < totalRoutes &&
+    unlockedRouteIndex > currentRouteIndex;
+  if (!autoAdvanceRoute || !readyToAdvance) return null;
+
+  const justEnabled = !wasAutoAdvanceRoute;
+  const justUnlockedNextRoute =
+    previousUnlockedRouteIndex <= previousCurrentRouteIndex &&
+    unlockedRouteIndex > previousUnlockedRouteIndex;
+
+  return justEnabled || justUnlockedNextRoute ? currentRouteIndex + 1 : null;
+}
+
 export function resolvePartnerEvolution(
   partnerId: number,
   newLevel: number

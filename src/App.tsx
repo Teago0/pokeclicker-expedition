@@ -66,6 +66,7 @@ import {
   createStateAfterRebirth,
   evaluateAchievements,
   formatNumber,
+  getAutoAdvanceRouteTarget,
   getAutoClickerUpgradeCost,
   getBallContextBonus,
   getSquadMemberPower,
@@ -537,6 +538,51 @@ export function App() {
     [spawnEnemyForRoute]
   );
 
+  // Avanço automático como reação a transições de estado, não só ao abate
+  // que liberou a rota: ligar o Auto já pronto para avançar também avança.
+  // O snapshot anterior garante um único passo por ativação/desbloqueio.
+  const autoAdvanceSnapshotRef = useRef({
+    autoAdvanceRoute: state.settings.autoAdvanceRoute,
+    currentRouteIndex: state.currentRouteIndex,
+    unlockedRouteIndex: state.unlockedRouteIndex,
+  });
+  useEffect(() => {
+    const previous = autoAdvanceSnapshotRef.current;
+    const target = getAutoAdvanceRouteTarget({
+      autoAdvanceRoute: state.settings.autoAdvanceRoute,
+      wasAutoAdvanceRoute: previous.autoAdvanceRoute,
+      currentRouteIndex: state.currentRouteIndex,
+      unlockedRouteIndex: state.unlockedRouteIndex,
+      previousCurrentRouteIndex: previous.currentRouteIndex,
+      previousUnlockedRouteIndex: previous.unlockedRouteIndex,
+      totalRoutes: KANTO_ROUTES.length,
+    });
+    autoAdvanceSnapshotRef.current = {
+      autoAdvanceRoute: state.settings.autoAdvanceRoute,
+      currentRouteIndex: state.currentRouteIndex,
+      unlockedRouteIndex: state.unlockedRouteIndex,
+    };
+
+    if (target === null || !state.starter) return;
+    setCaptureAnim(null);
+    setPendingGymIndex(null);
+    setGymIntroBanner(null);
+    setState((prev) =>
+      prev.currentRouteIndex === state.currentRouteIndex &&
+      prev.unlockedRouteIndex >= target &&
+      prev.settings.autoAdvanceRoute
+        ? { ...prev, currentRouteIndex: target }
+        : prev
+    );
+    spawnEnemyForRoute(target, 0);
+  }, [
+    state.starter,
+    state.settings.autoAdvanceRoute,
+    state.currentRouteIndex,
+    state.unlockedRouteIndex,
+    spawnEnemyForRoute,
+  ]);
+
   const handleStartGymBattle = useCallback(() => {
     if (pendingGymIndex === null) return;
     const idx = pendingGymIndex;
@@ -620,7 +666,25 @@ export function App() {
 
       let evolvedNow = false;
       let evoCeleb: EvolutionCelebration | null = null;
-      let autoAdvanceTo: number | null = null;
+      // Decida o avanço antes do setState: atribuir dentro do updater e ler
+      // logo depois é frágil, porque o React pode adiar a execução dele.
+      const willUnlockNextRoute =
+        !route.isGym &&
+        (curState.routeKills[route.id] || 0) + 1 >=
+          route.requiredKillsToUnlockNext &&
+        curState.unlockedRouteIndex === curState.currentRouteIndex &&
+        curState.currentRouteIndex < KANTO_ROUTES.length - 1;
+      const autoAdvanceTo = getAutoAdvanceRouteTarget({
+        autoAdvanceRoute: curState.settings.autoAdvanceRoute,
+        wasAutoAdvanceRoute: curState.settings.autoAdvanceRoute,
+        currentRouteIndex: curState.currentRouteIndex,
+        unlockedRouteIndex: willUnlockNextRoute
+          ? curState.currentRouteIndex + 1
+          : curState.unlockedRouteIndex,
+        previousCurrentRouteIndex: curState.currentRouteIndex,
+        previousUnlockedRouteIndex: curState.unlockedRouteIndex,
+        totalRoutes: KANTO_ROUTES.length,
+      });
       const gymWonFinal = route.isGym && curGymStage >= route.spawns.length - 1;
 
       const droppedCandy = gymWonFinal || (!route.isGym && Math.random() < 0.04);
@@ -662,9 +726,6 @@ export function App() {
             prev.currentRouteIndex < KANTO_ROUTES.length - 1
           ) {
             nextUnlocked = prev.currentRouteIndex + 1;
-            if (prev.settings.autoAdvanceRoute) {
-              autoAdvanceTo = nextUnlocked;
-            }
           }
         } else if (gymWonFinal) {
           if (!prev.badges.includes(route.id)) {
