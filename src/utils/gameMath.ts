@@ -1051,6 +1051,60 @@ export function sanitizeState(state: GameState): GameState {
     ? Array.from(new Set(state.squad.filter((id) => Number.isInteger(id) && id >= 1 && id <= 386)))
     : [];
 
+  // Hardening (sessão noturna 2026-12-09): campos que antes passavam pelo
+  // spread sem validação. Saves legítimos já têm valores válidos, então o
+  // comportamento normal não muda; só entradas corrompidas/adulteradas são
+  // normalizadas ou descartadas.
+  const skillMaxRank = new Map(SKILL_TREE_NODES.map((n) => [n.id, n.maxRank]));
+  const sanitizedSkillTree: Record<string, number> = {};
+  if (state.skillTree && typeof state.skillTree === 'object') {
+    for (const [nodeId, rank] of Object.entries(state.skillTree)) {
+      if (typeof rank !== 'number' || !Number.isFinite(rank)) continue;
+      const floored = Math.max(0, Math.floor(rank));
+      const maxRank = skillMaxRank.get(nodeId);
+      sanitizedSkillTree[nodeId] = maxRank !== undefined ? Math.min(maxRank, floored) : floored;
+    }
+  }
+  if (!sanitizedSkillTree['center-root']) sanitizedSkillTree['center-root'] = 1;
+
+  const validHeldItemIds = new Set(HELD_ITEMS.map((i) => i.id));
+  const sanitizedEquippedHeldItems: GameState['equippedHeldItems'] = {};
+  if (state.equippedHeldItems && typeof state.equippedHeldItems === 'object') {
+    for (const [key, value] of Object.entries(state.equippedHeldItems)) {
+      const pokemonId = Number(key);
+      if (!Number.isInteger(pokemonId) || pokemonId < 1 || pokemonId > 386) continue;
+      if (value === null) sanitizedEquippedHeldItems[pokemonId] = null;
+      else if (typeof value === 'string' && validHeldItemIds.has(value))
+        sanitizedEquippedHeldItems[pokemonId] = value as NonNullable<
+          GameState['equippedHeldItems'][number]
+        >;
+    }
+  }
+
+  const sanitizedEggs = (Array.isArray(state.incubatingEggs) ? state.incubatingEggs : [])
+    .filter(
+      (egg) =>
+        egg &&
+        typeof egg === 'object' &&
+        Array.isArray(egg.pool) &&
+        egg.pool.length > 0 &&
+        egg.pool.every((id) => Number.isInteger(id) && id >= 1 && id <= 386) &&
+        typeof egg.requiredKills === 'number' &&
+        Number.isFinite(egg.requiredKills) &&
+        egg.requiredKills > 0
+    )
+    .map((egg) => {
+      const requiredKills = Math.floor(egg.requiredKills);
+      return {
+        ...egg,
+        requiredKills,
+        progress: Math.min(requiredKills, Math.floor(nonNegNum(egg.progress, 0))),
+      };
+    });
+
+  const isPlainEntry = (entry: unknown): boolean =>
+    typeof entry === 'object' && entry !== null && !Array.isArray(entry);
+
   const sanitized: GameState = {
     ...initial,
     ...state,
@@ -1119,9 +1173,57 @@ export function sanitizeState(state: GameState): GameState {
         )
       : [],
     completedResearch: dedupeStrings(state.completedResearch),
-    incubatingEggs: Array.isArray(state.incubatingEggs) ? state.incubatingEggs : [],
-    activeExpeditions: Array.isArray(state.activeExpeditions) ? state.activeExpeditions : [],
-    hallOfFame: Array.isArray(state.hallOfFame) ? state.hallOfFame : [],
+    incubatingEggs: sanitizedEggs,
+    activeExpeditions: Array.isArray(state.activeExpeditions)
+      ? state.activeExpeditions.filter(isPlainEntry)
+      : [],
+    hallOfFame: Array.isArray(state.hallOfFame) ? state.hallOfFame.filter(isPlainEntry) : [],
+    stats: {
+      totalClicks: Math.floor(nonNegNum(state.stats?.totalClicks, initial.stats.totalClicks)),
+      totalKills: Math.floor(nonNegNum(state.stats?.totalKills, initial.stats.totalKills)),
+      totalMoneyEarned: nonNegNum(state.stats?.totalMoneyEarned, initial.stats.totalMoneyEarned),
+      runMoneyEarned: nonNegNum(state.stats?.runMoneyEarned, initial.stats.runMoneyEarned),
+      totalShiniesCaught: Math.floor(
+        nonNegNum(state.stats?.totalShiniesCaught, initial.stats.totalShiniesCaught)
+      ),
+      totalCaptured: Math.floor(nonNegNum(state.stats?.totalCaptured, initial.stats.totalCaptured)),
+      totalEggsHatched: Math.floor(
+        nonNegNum(state.stats?.totalEggsHatched, initial.stats.totalEggsHatched)
+      ),
+      totalQuestsCompleted: Math.floor(
+        nonNegNum(state.stats?.totalQuestsCompleted, initial.stats.totalQuestsCompleted)
+      ),
+      highestCrit: nonNegNum(state.stats?.highestCrit, initial.stats.highestCrit),
+      totalPlaySeconds: nonNegNum(state.stats?.totalPlaySeconds, initial.stats.totalPlaySeconds),
+      trainerAvatarId: Math.floor(
+        nonNegNum(state.stats?.trainerAvatarId, initial.stats.trainerAvatarId)
+      ),
+    },
+    skillTree: sanitizedSkillTree,
+    equippedHeldItems: sanitizedEquippedHeldItems,
+    stones: { ...initial.stones, ...sanitizeNumMap(state.stones) },
+    shards: { ...initial.shards, ...sanitizeNumMap(state.shards) },
+    berrySeeds: { ...initial.berrySeeds, ...sanitizeNumMap(state.berrySeeds) },
+    vitamins: {
+      protein: nonNegNum(state.vitamins?.protein, initial.vitamins.protein),
+      carbos: nonNegNum(state.vitamins?.carbos, initial.vitamins.carbos),
+    },
+    activeResearch:
+      state.activeResearch && typeof state.activeResearch === 'object'
+        ? {
+            ...state.activeResearch,
+            progress: Math.floor(nonNegNum(state.activeResearch.progress, 0)),
+          }
+        : null,
+    berryPlots:
+      Array.isArray(state.berryPlots) && state.berryPlots.length === 6
+        ? state.berryPlots.map((plot, i) => ({
+            plotIndex: i,
+            berryId: plot && typeof plot === 'object' ? (plot.berryId ?? null) : null,
+            plantedAt: nonNegNum(plot?.plantedAt, 0),
+            growSeconds: Math.max(1, Math.floor(nonNegNum(plot?.growSeconds, 60))),
+          }))
+        : initial.berryPlots,
     achievements: dedupeStrings(state.achievements),
     settings: {
       ...initial.settings,
@@ -1321,13 +1423,13 @@ export function formatNumber(
   if (notation === 'scientific') {
     const exp = Math.floor(Math.log10(n));
     const mantissa = n / Math.pow(10, exp);
-    return `${mantissa.toFixed(2).replace('.', ',')}e${exp}`;
+    return `${formatCompactDecimal(mantissa)}e${exp}`;
   }
 
   if (n >= 1e36) {
     const exp = Math.floor(Math.log10(n));
     const mantissa = n / Math.pow(10, exp);
-    return `${mantissa.toFixed(2).replace('.', ',')}e${exp}`;
+    return `${formatCompactDecimal(mantissa)}e${exp}`;
   }
   if (n >= 1e33) return `${formatCompactDecimal(n / 1e33)}Dc`;
   if (n >= 1e30) return `${formatCompactDecimal(n / 1e30)}No`;

@@ -14,8 +14,10 @@ import {
   isMegaEvolutionUnlocked,
   isPartnerSwitchBlockedByMega,
 } from '../src/data/systemsData';
+import { HELD_ITEMS, SKILL_TREE_NODES } from '../src/data/shopAndSkills';
 import {
   applySquadEvolution,
+  calculateOfflineProgress,
   computeCombatStats,
   createInitialState,
   createStateAfterRebirth,
@@ -88,9 +90,16 @@ describe('formatNumber (P-12 / U-07)', () => {
   });
 
   it('supports scientific notation and invalid numbers safely', () => {
-    expect(formatNumber(1_500_000, 'scientific')).toBe('1,50e6');
+    expect(formatNumber(1_500_000, 'scientific')).toBe('1,5e6');
     expect(formatNumber(Number.NaN)).toBe('0');
     expect(formatNumber(Number.POSITIVE_INFINITY)).toBe('0');
+  });
+
+  it('strips trailing zeros in scientific notation (sessão noturna)', () => {
+    expect(formatNumber(100_000, 'scientific')).toBe('1e5');
+    expect(formatNumber(12_300_000, 'scientific')).toBe('1,23e7');
+    expect(formatNumber(1e36)).toBe('1e36');
+    expect(formatNumber(-1_500_000, 'scientific')).toBe('-1,5e6');
   });
 });
 
@@ -873,5 +882,132 @@ describe('Constelação: zoom com scroll ancorado no cursor', () => {
     const pinch = zoomConstellationAtCursor(view, cursor, -5, 0, true);
     const plain = zoomConstellationAtCursor(view, cursor, -5, 0, false);
     expect(pinch.zoom).toBeGreaterThan(plain.zoom);
+  });
+});
+
+describe('Sanitização reforçada (sessão noturna 2026-12-09)', () => {
+  it('limita ranks da skill tree ao máximo do nó e restaura center-root', () => {
+    const node = SKILL_TREE_NODES.find((n) => n.id !== 'center-root')!;
+    const base = createInitialState();
+    const dirty = {
+      ...base,
+      skillTree: { [node.id]: node.maxRank + 50, 'no-inventado': -3 },
+    } as typeof base;
+    const clean = sanitizeState(dirty);
+    expect(clean.skillTree[node.id]).toBe(node.maxRank);
+    expect(clean.skillTree['no-inventado']).toBe(0);
+    expect(clean.skillTree['center-root']).toBe(1);
+  });
+
+  it('mantém só held items equipados válidos em Pokémon válidos', () => {
+    const validItem = HELD_ITEMS[0].id;
+    const base = createInitialState();
+    const dirty = {
+      ...base,
+      equippedHeldItems: {
+        25: validItem,
+        999: validItem,
+        1: 'item-que-nao-existe',
+      } as unknown as typeof base.equippedHeldItems,
+    };
+    const clean = sanitizeState(dirty);
+    expect(clean.equippedHeldItems[25]).toBe(validItem);
+    expect(clean.equippedHeldItems[999]).toBeUndefined();
+    expect(clean.equippedHeldItems[1]).toBeUndefined();
+  });
+
+  it('normaliza stats, pedras/fragmentos/sementes e vitaminas negativos', () => {
+    const base = createInitialState();
+    const dirty = {
+      ...base,
+      stats: { ...base.stats, totalClicks: -10, totalKills: 12.9, totalMoneyEarned: -5 },
+      stones: { ...base.stones, fire: -2 },
+      vitamins: { protein: -1, carbos: 3 },
+    } as typeof base;
+    const clean = sanitizeState(dirty);
+    expect(clean.stats.totalClicks).toBe(0);
+    expect(clean.stats.totalKills).toBe(12);
+    expect(clean.stats.totalMoneyEarned).toBe(0);
+    expect(Object.values(clean.stones).every((v) => v >= 0)).toBe(true);
+    expect(clean.vitamins).toEqual({ protein: 0, carbos: 3 });
+  });
+
+  it('descarta ovos inválidos, limita progresso e filtra expedições/hallOfFame', () => {
+    const base = createInitialState();
+    const dirty = {
+      ...base,
+      incubatingEggs: [
+        { uid: 'ok', rarity: 'comum', name: 'Ovo', progress: 999, requiredKills: 10, pool: [1, 2, 3] },
+        { uid: 'ruim', rarity: 'comum', name: 'Ovo', progress: 0, requiredKills: 10, pool: [999] },
+        { uid: 'vazio', rarity: 'comum', name: 'Ovo', progress: 0, requiredKills: 0, pool: [1] },
+      ],
+      activeExpeditions: [{ id: 'e1' }, null, 'lixo', 42],
+      hallOfFame: [{ id: 'h1' }, null, [1, 2]],
+    } as unknown as typeof base;
+    const clean = sanitizeState(dirty);
+    expect(clean.incubatingEggs).toHaveLength(1);
+    expect(clean.incubatingEggs[0].progress).toBe(10);
+    expect(clean.activeExpeditions).toHaveLength(1);
+    expect(clean.hallOfFame).toHaveLength(1);
+  });
+
+  it('roundtrip export/import preserva dinheiro, time e capturas', () => {
+    const base = createInitialState();
+    base.starter = 'charmander';
+    base.money = 12345;
+    base.squad = [25, 1];
+    base.capturedSpecies = { 25: 2, 1: 1 };
+    const imported = importSaveString(exportSaveString(base));
+    expect(imported).not.toBeNull();
+    expect(imported!.money).toBe(12345);
+    expect(imported!.squad).toEqual([25, 1]);
+    expect(imported!.capturedSpecies[25]).toBe(2);
+  });
+
+  it('import rejeita strings que não são save', () => {
+    expect(importSaveString('isto não é um save')).toBeNull();
+    expect(importSaveString('')).toBeNull();
+  });
+});
+
+describe('Progresso offline (sessão noturna 2026-12-09)', () => {
+  function offlineReadyState(lastSavedAt: number) {
+    const state = createInitialState();
+    state.starter = 'bulbasaur';
+    state.squad = [25];
+    state.capturedSpecies = { 25: 1 };
+    state.squadLevels = { 25: 10 };
+    state.autoClickerLevel = 3;
+    state.lastSavedAt = lastSavedAt;
+    return state;
+  }
+
+  it('retorna null sem starter, com ausência curta ou relógio no futuro', () => {
+    const now = 1_700_000_000_000;
+    expect(calculateOfflineProgress(createInitialState(), now)).toBeNull();
+    expect(calculateOfflineProgress(offlineReadyState(now - 5_000), now)).toBeNull();
+    expect(calculateOfflineProgress(offlineReadyState(now + 60_000), now)).toBeNull();
+  });
+
+  it('retorna null sem DPS automático', () => {
+    const now = 1_700_000_000_000;
+    const state = offlineReadyState(now - 3_600_000);
+    state.autoClickerLevel = 0;
+    expect(calculateOfflineProgress(state, now)).toBeNull();
+  });
+
+  it('gera abates/dinheiro/XP após 1h ausente e respeita o teto de 8h', () => {
+    const now = 1_700_000_000_000;
+    const oneHour = calculateOfflineProgress(offlineReadyState(now - 3_600_000), now);
+    expect(oneHour).not.toBeNull();
+    expect(oneHour!.kills).toBeGreaterThanOrEqual(1);
+    expect(oneHour!.moneyEarned).toBeGreaterThanOrEqual(1);
+    expect(oneHour!.xpEarned).toBeGreaterThanOrEqual(1);
+    expect(oneHour!.secondsAway).toBe(3600);
+
+    const longAway = calculateOfflineProgress(offlineReadyState(now - 24 * 3_600_000), now);
+    const eightHours = calculateOfflineProgress(offlineReadyState(now - 8 * 3_600_000), now);
+    expect(longAway!.kills).toBe(eightHours!.kills);
+    expect(longAway!.secondsAway).toBe(24 * 3600);
   });
 });
