@@ -90,3 +90,58 @@ export function getWheelSlices(): WheelSliceGeometry[] {
 export function formatWheelChance(weight: number): string {
   return `${weight.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 }
+
+/** Custo de um giro pago, em Quest Points. */
+export const WHEEL_QP_COST = 20;
+
+/** Limite de giros pagos por lote (pedido do Thiago: no máximo 100). */
+export const MAX_WHEEL_BATCH_SPINS = 100;
+
+/** Atalhos de quantidade exibidos no seletor de giros múltiplos. */
+export const WHEEL_BATCH_PRESETS = [1, 5, 10, 20, 50, 100] as const;
+
+/** Quantos giros pagos o saldo atual permite (respeitando o teto de 100). */
+export function maxAffordableWheelSpins(questPoints: number): number {
+  if (!Number.isFinite(questPoints) || questPoints < WHEEL_QP_COST) return 0;
+  return Math.min(MAX_WHEEL_BATCH_SPINS, Math.floor(questPoints / WHEEL_QP_COST));
+}
+
+/**
+ * Normaliza a quantidade pedida: inteiro entre 1 e 100 e, quando o saldo é
+ * informado, nunca acima do que o saldo paga. Retorna 0 se o saldo não paga
+ * nem um giro (a UI mantém o botão desabilitado nesse caso).
+ */
+export function clampWheelBatchCount(count: number, questPoints?: number): number {
+  const requested = Number.isFinite(count) ? Math.floor(count) : 1;
+  const capped = Math.min(MAX_WHEEL_BATCH_SPINS, Math.max(1, requested));
+  if (questPoints === undefined) return capped;
+  return Math.min(capped, maxAffordableWheelSpins(questPoints));
+}
+
+/** Custo total do lote em QP (cobrado inteiro no início do lote). */
+export function wheelBatchCost(count: number): number {
+  return clampWheelBatchCount(count) * WHEEL_QP_COST;
+}
+
+export interface WheelRewardSummaryEntry {
+  reward: WheelReward;
+  count: number;
+}
+
+/**
+ * Agrupa os prêmios de um lote para o resumo final: jackpot primeiro, depois
+ * os mais frequentes; empates seguem a ordem da tabela de prêmios.
+ */
+export function summarizeWheelRewards(rewards: WheelReward[]): WheelRewardSummaryEntry[] {
+  const counts = new Map<string, number>();
+  for (const reward of rewards) {
+    counts.set(reward.id, (counts.get(reward.id) || 0) + 1);
+  }
+  return WHEEL_REWARDS.filter((reward) => counts.has(reward.id))
+    .map((reward) => ({ reward, count: counts.get(reward.id) || 0 }))
+    .sort((a, b) => {
+      const jackpotDelta = Number(Boolean(b.reward.jackpot)) - Number(Boolean(a.reward.jackpot));
+      if (jackpotDelta !== 0) return jackpotDelta;
+      return b.count - a.count;
+    });
+}
