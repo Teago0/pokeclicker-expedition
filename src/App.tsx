@@ -115,7 +115,11 @@ import {
 } from './components/BattleArena';
 import { PokeMartColumn } from './components/PokeMartColumn';
 import { OfflineModal, RegionStarterModal, StarterModal } from './components/Modals';
-import type { WheelReward } from './data/wheelRewards';
+import {
+  WHEEL_QP_COST,
+  clampWheelBatchCount,
+  type WheelReward,
+} from './data/wheelRewards';
 
 const PokedexModal = lazy(() =>
   import('./components/PokedexModal').then((m) => ({ default: m.PokedexModal }))
@@ -1837,26 +1841,41 @@ export function App() {
     }
   };
 
-  const handleWheelResult = (reward: WheelReward, usedQp: boolean) => {
+  // Base em ₽ dos prêmios de dinheiro da roleta (a UI usa o mesmo valor
+  // para mostrar o total do lote no resumo).
+  const wheelMoneyBase = Math.max(250, Math.round(combat.totalDps * 120));
+
+  const handleWheelResult = (
+    reward: WheelReward,
+    usedQp: boolean,
+    opts?: { alreadyCharged?: boolean; silent?: boolean; skipBuff?: boolean }
+  ) => {
     const now = Date.now();
     const charge = (prev: GameState): GameState =>
-      usedQp
-        ? { ...prev, questPoints: Math.max(0, prev.questPoints - 20) }
-        : { ...prev, freeSpinReadyAt: now + 120000 };
+      opts?.alreadyCharged
+        ? prev
+        : usedQp
+          ? { ...prev, questPoints: Math.max(0, prev.questPoints - WHEEL_QP_COST) }
+          : { ...prev, freeSpinReadyAt: now + 120000 };
+    const playSound = (fn: (enabled: boolean, volume: number) => void) => {
+      if (!opts?.silent) fn(state.settings.soundEnabled, state.settings.volume);
+    };
 
     switch (reward.type) {
       case 'frenzy':
-        playEventSound(state.settings.soundEnabled, state.settings.volume);
+        playSound(playEventSound);
         setState(charge);
-        setActiveBuffs((prev) => [
-          ...prev,
-          { id: `wheel-${now}`, label: '🔥 Roleta 3x Dano', type: 'frenzy', multiplier: 3, expiresAt: now + 30000 },
-        ]);
+        if (!opts?.skipBuff) {
+          setActiveBuffs((prev) => [
+            ...prev,
+            { id: `wheel-${now}`, label: '🔥 Roleta 3x Dano', type: 'frenzy', multiplier: 3, expiresAt: now + 30000 },
+          ]);
+        }
         break;
       case 'money':
       case 'money_jackpot': {
-        playCoinSound(state.settings.soundEnabled, state.settings.volume);
-        const base = Math.max(250, Math.round(combat.totalDps * 120));
+        playSound(playCoinSound);
+        const base = wheelMoneyBase;
         const gain = reward.type === 'money_jackpot' ? base * 3 : base;
         setState((prev) => {
           const charged = charge(prev);
@@ -1873,14 +1892,14 @@ export function App() {
         break;
       }
       case 'qp':
-        playCoinSound(state.settings.soundEnabled, state.settings.volume);
+        playSound(playCoinSound);
         setState((prev) => {
           const charged = charge(prev);
           return { ...charged, questPoints: charged.questPoints + 25 };
         });
         break;
       case 'egg':
-        playCatchSound(state.settings.soundEnabled, state.settings.volume);
+        playSound(playCatchSound);
         setState((prev) => {
           const charged = charge(prev);
           const full = charged.incubatingEggs.length >= charged.eggSlots;
@@ -1893,22 +1912,24 @@ export function App() {
         break;
       case 'shiny_boost':
         // Agora é sorte shiny de verdade: 8x chance por 60s.
-        playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+        playSound(playEvolveSound);
         setState(charge);
-        setActiveBuffs((prev) => [
-          ...prev,
-          { id: `wheel-shiny-${now}`, label: '✨ Sorte Shiny 8x', type: 'shiny', multiplier: 8, expiresAt: now + 60000 },
-        ]);
+        if (!opts?.skipBuff) {
+          setActiveBuffs((prev) => [
+            ...prev,
+            { id: `wheel-shiny-${now}`, label: '✨ Sorte Shiny 8x', type: 'shiny', multiplier: 8, expiresAt: now + 60000 },
+          ]);
+        }
         break;
       case 'rare_candy':
-        playEventSound(state.settings.soundEnabled, state.settings.volume);
+        playSound(playEventSound);
         setState((prev) => {
           const charged = charge(prev);
           return { ...charged, rareCandies: (charged.rareCandies || 0) + 2 };
         });
         break;
       case 'shards': {
-        playCoinSound(state.settings.soundEnabled, state.settings.volume);
+        playSound(playCoinSound);
         const shardTypes = ['fogo', 'agua', 'planta', 'eletrico', 'psiquico', 'pedra'] as const;
         const picked = shardTypes[Math.floor(Math.random() * shardTypes.length)];
         setState((prev) => {
@@ -1921,30 +1942,89 @@ export function App() {
         break;
       }
       case 'master_ball':
-        playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+        playSound(playBadgeFanfare);
         setState((prev) => {
           const charged = charge(prev);
           return { ...charged, masterBallCharges: charged.masterBallCharges + 1 };
         });
         break;
       case 'heal':
-        playEvolveSound(state.settings.soundEnabled, state.settings.volume);
+        playSound(playEvolveSound);
         setState((prev) => ({ ...charge(prev), partnerHpFraction: 1 }));
         break;
       case 'rayquaza_shiny': {
-        playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+        playSound(playBadgeFanfare);
         const alreadyShiny = (stateRef.current.shinySpecies[384] || 0) > 0;
         setState((prev) => grantShinyRayquaza(charge(prev)).state);
-        showToast(
-          alreadyShiny
-            ? '🐉✨ Rayquaza Shiny repetido! Convertido em +150 QP, +3 Rare Candies e +1 Master Ball!'
-            : '🐉✨ JACKPOT! Você ganhou um RAYQUAZA SHINY! Equipe-o no time/parceiro!',
-          true
-        );
+        if (!opts?.silent) {
+          showToast(
+            alreadyShiny
+              ? '🐉✨ Rayquaza Shiny repetido! Convertido em +150 QP, +3 Rare Candies e +1 Master Ball!'
+              : '🐉✨ JACKPOT! Você ganhou um RAYQUAZA SHINY! Equipe-o no time/parceiro!',
+            true
+          );
+        }
         return;
       }
     }
-    showToast(`Roleta: ${reward.label}!`, true);
+    if (!opts?.silent) showToast(`Roleta: ${reward.label}!`, true);
+  };
+
+  // Giros múltiplos: o lote inteiro é cobrado no início (QP ganhos no meio
+  // do lote não financiam giros do próprio lote) e os prêmios são aplicados
+  // ao final da animação rápida, reaproveitando handleWheelResult.
+  const handleWheelBatchStart = (count: number): boolean => {
+    const spins = clampWheelBatchCount(count, state.questPoints);
+    if (spins !== count || spins < 1) return false;
+    const cost = spins * WHEEL_QP_COST;
+    setState((prev) => ({ ...prev, questPoints: Math.max(0, prev.questPoints - cost) }));
+    return true;
+  };
+
+  const handleWheelBatchResult = (rewards: WheelReward[]) => {
+    if (rewards.length === 0) return;
+    const now = Date.now();
+    // Buffs temporários repetidos viram DURAÇÃO somada num buff só
+    // (Frenesi 3x por 30s x N; Sorte Shiny 8x por 60s x N). No giro avulso
+    // cada buff empilha multiplicando, mas num lote de até 100 isso viraria
+    // 3^16 de dano — duração somada preserva o valor sem quebrar o jogo.
+    const frenzyCount = rewards.filter((r) => r.type === 'frenzy').length;
+    const shinyCount = rewards.filter((r) => r.type === 'shiny_boost').length;
+    for (const reward of rewards) {
+      if (reward.type === 'frenzy' || reward.type === 'shiny_boost') continue;
+      handleWheelResult(reward, true, { alreadyCharged: true, silent: true });
+    }
+    if (frenzyCount > 0 || shinyCount > 0) {
+      setActiveBuffs((prev) => [
+        ...prev,
+        ...(frenzyCount > 0
+          ? [{
+              id: `wheel-batch-${now}`,
+              label: `🔥 Roleta 3x Dano (${30 * frenzyCount}s)`,
+              type: 'frenzy' as const,
+              multiplier: 3,
+              expiresAt: now + 30000 * frenzyCount,
+            }]
+          : []),
+        ...(shinyCount > 0
+          ? [{
+              id: `wheel-batch-shiny-${now}`,
+              label: `✨ Sorte Shiny 8x (${60 * shinyCount}s)`,
+              type: 'shiny' as const,
+              multiplier: 8,
+              expiresAt: now + 60000 * shinyCount,
+            }]
+          : []),
+      ]);
+    }
+    const hasJackpot = rewards.some((r) => r.jackpot);
+    if (hasJackpot) {
+      playBadgeFanfare(state.settings.soundEnabled, state.settings.volume);
+      showToast('🐉✨ JACKPOT no lote! RAYQUAZA SHINY entre os prêmios!', true);
+    } else {
+      playCoinSound(state.settings.soundEnabled, state.settings.volume);
+      showToast(`🎡 Roleta x${rewards.length}: prêmios aplicados! Veja o resumo.`, true);
+    }
   };
 
   const handleEquipBestSquad = () => {
@@ -2999,6 +3079,9 @@ export function App() {
           state={state}
           freeSpinReadyAt={freeSpinReadyAt}
           onSpinResult={handleWheelResult}
+          onBatchSpinStart={handleWheelBatchStart}
+          onBatchSpinResult={handleWheelBatchResult}
+          wheelMoneyBase={wheelMoneyBase}
           onClose={() => setShowWheel(false)}
         />
       )}
