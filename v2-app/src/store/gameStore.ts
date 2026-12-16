@@ -52,6 +52,7 @@ import { newGame } from '../core/engine';
 export interface Settings {
   muted: boolean;
   volume: number;
+  tutorialSeen: boolean;
 }
 
 const SETTINGS_KEY = 'pokeclicker_v2_settings';
@@ -61,12 +62,12 @@ function loadSettings(): Settings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<Settings>;
-      return { muted: parsed.muted ?? false, volume: parsed.volume ?? 0.7 };
+      return { muted: parsed.muted ?? false, volume: parsed.volume ?? 0.7, tutorialSeen: parsed.tutorialSeen ?? false };
     }
   } catch {
     /* settings corrompidas voltam ao padrão */
   }
-  return { muted: false, volume: 0.7 };
+  return { muted: false, volume: 0.7, tutorialSeen: false };
 }
 
 interface GameStore {
@@ -76,6 +77,7 @@ interface GameStore {
   offlineReport: OfflineReport | null;
   legacyOffer: LegacyPackage | null;
   settings: Settings;
+  tutorialOpen: boolean;
   /** Modo ADM secreto: isolado do save real, nunca persistido. */
   adm: boolean;
   toast: string | null;
@@ -101,6 +103,8 @@ interface GameStore {
   acceptLegacy: () => void;
   declineLegacy: () => void;
   setMuted: (muted: boolean) => void;
+  setTutorialOpen: (open: boolean) => void;
+  markTutorialSeen: () => void;
   setVolume: (volume: number) => void;
   toggleAdm: () => void;
   admGrant: (kind: 'money' | 'balls' | 'level' | 'unlock' | 'pm' | 'mega') => void;
@@ -232,6 +236,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     offlineReport: bootApplied ? bootApplied.report : null,
     legacyOffer,
     settings,
+    tutorialOpen: false,
     adm: false,
     toast: null,
 
@@ -346,6 +351,12 @@ export const useGameStore = create<GameStore>((set, get) => {
       const next = { ...get().settings, volume };
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       set({ settings: next });
+    },
+    setTutorialOpen: (open) => set({ tutorialOpen: open }),
+    markTutorialSeen: () => {
+      const next = { ...get().settings, tutorialSeen: true };
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch { /* sem persistência */ }
+      set({ settings: next, tutorialOpen: false });
     },
     toggleAdm: () => {
       if (get().adm) {

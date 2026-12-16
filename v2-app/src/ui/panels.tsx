@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { SPRITE_DATA } from '../data/spriteData';
-import { teamAutoDamageUnlocked } from '../core/engine';
 import { BALANCE, clickDamage, clickUpgradeCost, memberDps, rouletteBatchCost, xpForNextLevel } from '../config/balance';
 import { nextSlotCost, priceOf, rouletteFreeReady } from '../core/economy';
+import { teamAutoDamageUnlocked } from '../core/engine';
 import { prestigeAvailable, prestigeReward } from '../core/prestige';
 import type { GameState } from '../core/types';
 import { BALL_IDS, ITEMS, itemById, type BallId } from '../data/items';
@@ -695,6 +695,7 @@ export function MenuPanel({ state }: { state: GameState }) {
   const importState = useGameStore((s) => s.importState);
   const resetGame = useGameStore((s) => s.resetGame);
   const showToast = useGameStore((s) => s.showToast);
+  const setTutorialOpen = useGameStore((s) => s.setTutorialOpen);
   const adm = useGameStore((s) => s.adm);
   const admGrant = useGameStore((s) => s.admGrant);
   const [importCode, setImportCode] = useState('');
@@ -729,18 +730,8 @@ export function MenuPanel({ state }: { state: GameState }) {
         </label>
       </div>
       <div className="menu-section">
-        <h3 className="title-font panel-subtitle">Como jogar</h3>
-        <ul className="help-list">
-          <li>Clique (ou segure) no Pokémon selvagem para atacar; Espaço também ataca.</li>
-          <li>Seu time capturado ataca sozinho — monte o time dos seus favoritos.</li>
-          <li>Capture com o botão manual <strong>Capturar</strong> a qualquer momento — e a bola escolhida também é arremessada automaticamente quando um selvagem é derrotado.</li>
-          <li>Clicar carrega a Sincronia e, com a Key Stone do Sr. Fuji (4ª insígnia), o medidor Mega: em 100%, Mega Evolua (1 vez por batalha).</li>
-          <li>Após vencer a Liga, o Rebirth opcional rende PM para talentos — sua coleção nunca é apagada.</li>
-          <li>Ginásio e Liga têm timer: farme a rota se o tempo estourar, sem punição.</li>
-          <li>Vantagem de tipo aumenta o dano — a placa avisa quando é super efetivo.</li>
-          <li>O jogo salva sozinho e rende ₽/XP/capturas enquanto você está fora.</li>
-          <li>Teclado: Espaço ataca (segurar também), <strong>C</strong> captura, <strong>M</strong> Mega Evolui, <strong>[</strong> e <strong>]</strong> trocam de aba, <strong>Esc</strong> fecha animações.</li>
-        </ul>
+        <h3 className="title-font panel-subtitle">Tutorial</h3>
+        <CommandButton onClick={() => setTutorialOpen(true)}>Rever tutorial</CommandButton>
       </div>
       <div className="menu-section">
         <h3 className="title-font panel-subtitle">Save</h3>
