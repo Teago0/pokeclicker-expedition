@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { SPRITE_DATA } from '../data/spriteData';
 import { BALANCE, clickDamage, clickUpgradeCost, memberDps, rouletteBatchCost, xpForNextLevel } from '../config/balance';
 import { nextSlotCost, priceOf, rouletteFreeReady } from '../core/economy';
 import { teamAutoDamageUnlocked } from '../core/engine';
@@ -7,12 +6,15 @@ import { prestigeAvailable, prestigeReward } from '../core/prestige';
 import type { GameState } from '../core/types';
 import { BALL_IDS, ITEMS, itemById, type BallId } from '../data/items';
 import { IMPROVEMENTS } from '../data/improvements';
-import { MEGA_STONES } from '../data/mega';
+import { isLevitating } from '../data/levitation';
+import { SPRITE_DATA } from '../data/spriteData';
+import { MEGA_STONES, stonesForSpecies } from '../data/mega';
 import { SPECIES, speciesById } from '../data/pokemon';
 import { GYM_STAGES, STAGES, stageByIndex } from '../data/routes';
 import { exportSave, previewImport } from '../platform/savefile';
 import { useGameStore } from '../store/gameStore';
 import { formatMoney } from './format';
+import { MegaCinematic } from './progression';
 import { useNowMs } from './useNow';
 import {
   CommandButton,
@@ -456,6 +458,32 @@ export function DexDetailScreen({
   const hasShiny = state.dexShiny.includes(species.id);
   const [showShiny, setShowShiny] = useState(false);
   const shiny = hasShiny && showShiny;
+  // Revisão 14 — Mega na Pokédex: SÓ visualização. Estado local, nada
+  // é consumido, parceiro/Mega de batalha e save não são tocados.
+  // Charizard/Mewtwo X/Y: vale a pedra possuída; se tiver as duas,
+  // a escolha existente (selectedMegaStone) manda no padrão e a troca
+  // aqui é só da prévia, sem gravar nada.
+  const ownedStones = stonesForSpecies(species.id).filter((stone) =>
+    state.megaStones.includes(stone.id),
+  );
+  const [previewStoneId, setPreviewStoneId] = useState<string | null>(null);
+  const [megaOn, setMegaOn] = useState(false);
+  const [megaCinematic, setMegaCinematic] = useState(false);
+  // Trocar de Pokémon (anterior/próximo) volta à forma normal.
+  const [detailSpeciesId, setDetailSpeciesId] = useState(speciesId);
+  if (detailSpeciesId !== speciesId) {
+    setDetailSpeciesId(speciesId);
+    setPreviewStoneId(null);
+    setMegaOn(false);
+    setMegaCinematic(false);
+    setShowShiny(false);
+  }
+  const previewStone =
+    ownedStones.find((stone) => stone.id === previewStoneId) ??
+    ownedStones.find((stone) => stone.id === state.selectedMegaStone) ??
+    ownedStones[0] ??
+    null;
+  const showMega = megaOn && previewStone !== null;
   const evolvesFrom = SPECIES.find((s) => s.evolution?.toId === species.id);
   const habitats = STAGES.filter((stage) => stage.spawnIds.includes(species.id));
   const evoText = !species.evolution
@@ -494,14 +522,52 @@ export function DexDetailScreen({
       <div className="dex-detail-body">
         <div className="dex-detail-sprite">
           <PokemonSprite
-            speciesId={species.id}
+            speciesId={showMega ? previewStone.megaSpriteId : species.id}
             shiny={shiny}
             silhouette={!seen}
             size={264}
-            alt={seen ? species.name : 'desconhecido'}
+            alt={showMega ? previewStone.megaName : seen ? species.name : 'desconhecido'}
             animated={seen}
+            className={`${showMega ? 'mega-contour-glow' : ''} ${
+              isLevitating(showMega ? previewStone.megaSpriteId : species.id)
+                ? 'is-levitating'
+                : 'is-grounded'
+            }`}
           />
           <span className="dex-detail-platform" aria-hidden="true" />
+          {seen && previewStone && !megaOn && (
+            <button
+              type="button"
+              className="dex-mega-toggle"
+              onClick={() => setMegaCinematic(true)}
+            >
+              ✦ Mega Evoluir ({previewStone.name})
+            </button>
+          )}
+          {seen && previewStone && megaOn && (
+            <button
+              type="button"
+              className="dex-mega-toggle is-on"
+              onClick={() => setMegaOn(false)}
+            >
+              Desativar Mega
+            </button>
+          )}
+          {seen && ownedStones.length > 1 && (
+            <span className="dex-mega-stones" role="group" aria-label="Escolher Mega Stone da prévia">
+              {ownedStones.map((stone) => (
+                <button
+                  key={stone.id}
+                  type="button"
+                  aria-pressed={previewStone?.id === stone.id}
+                  className={previewStone?.id === stone.id ? 'is-selected' : ''}
+                  onClick={() => setPreviewStoneId(stone.id)}
+                >
+                  {stone.name}
+                </button>
+              ))}
+            </span>
+          )}
           {hasShiny && (
             <button
               type="button"
@@ -514,13 +580,13 @@ export function DexDetailScreen({
         </div>
         <div className="dex-detail-info">
           <h2 className="title-font dex-detail-name">
-            {seen ? species.name : '???'}
-            {species.legendary && seen ? ' · Lendário' : ''}
+            {showMega ? previewStone.megaName : seen ? species.name : '???'}
+            {species.legendary && seen && !showMega ? ' · Lendário' : ''}
             {hasShiny ? ' ✦' : ''}
           </h2>
           {seen ? (
             <span className="type-row">
-              {species.types.map((t) => (
+              {(showMega ? previewStone.megaTypes : species.types).map((t) => (
                 <TypeChip key={t} type={t} />
               ))}
             </span>
@@ -557,6 +623,16 @@ export function DexDetailScreen({
                   : 'Não aparece selvagem — evolua ou receba de presente.'}
               </dd>
             </div>
+            {previewStone && (
+              <div>
+                <dt>Mega Stone</dt>
+                <dd>
+                  Você tem {ownedStones.map((stone) => stone.name).join(' e ')} — use
+                  Mega Evoluir para ver {previewStone.megaName} aqui na Pokédex
+                  (só visualização, não gasta nada).
+                </dd>
+              </div>
+            )}
             {hasShiny && (
               <div>
                 <dt>Shiny</dt>
@@ -566,6 +642,18 @@ export function DexDetailScreen({
           </dl>
         </div>
       </div>
+      {megaCinematic && previewStone && (
+        <MegaCinematic
+          speciesId={species.id}
+          megaSpriteId={previewStone.megaSpriteId}
+          megaName={previewStone.megaName}
+          skippable
+          onDone={() => {
+            setMegaCinematic(false);
+            setMegaOn(true);
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -846,7 +934,7 @@ export function MenuPanel({ state }: { state: GameState }) {
       </div>
       <div className="menu-section">
         <h3 className="title-font panel-subtitle">Tutorial</h3>
-        <CommandButton onClick={() => setTutorialOpen(true)}>Rever tutorial</CommandButton>
+        <CommandButton className="menu-action" onClick={() => setTutorialOpen(true)}>Rever tutorial</CommandButton>
       </div>
       <div className="menu-section">
         <h3 className="title-font panel-subtitle">Save</h3>
@@ -855,7 +943,7 @@ export function MenuPanel({ state }: { state: GameState }) {
           <textarea readOnly rows={3} value={exportCode} onFocus={(e) => e.target.select()} />
         </label>
         <div className="panel-actions">
-          <CommandButton onClick={() => void copyCode(exportCode, 'Save copiado! Guarde em lugar seguro.')}>
+          <CommandButton className="menu-action" onClick={() => void copyCode(exportCode, 'Save copiado! Guarde em lugar seguro.')}>
             Copiar save
           </CommandButton>
         </div>
@@ -930,7 +1018,7 @@ export function MenuPanel({ state }: { state: GameState }) {
             <p className="panel-hint">Código inválido.</p>
           ))}
         {!confirmReset ? (
-          <CommandButton onClick={() => setConfirmReset(true)}>Apagar save e recomeçar</CommandButton>
+          <CommandButton className="menu-action" onClick={() => setConfirmReset(true)}>Apagar save e recomeçar</CommandButton>
         ) : (
           <DialogueBox>
             Tem certeza? Isso apaga o progresso deste navegador.

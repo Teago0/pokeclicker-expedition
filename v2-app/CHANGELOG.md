@@ -1,5 +1,18 @@
 # Changelog
 
+## [Não lançado] — Revisão 14 (2026-12-16)
+
+- **Menu alinhado**: Rever tutorial / Copiar save / Apagar save em
+  largura total do painel.
+- **Aba**: título só "PokéClicker", favicon Pokébola embutido.
+- **Placa do parceiro** no padrão da do inimigo: mesma largura/respiro,
+  selo HP único de 12px (sem duplicar nem 9px), EXP com trilho visível.
+- **Sem flutuar genérico**: parceiro e inimigo assentados; levita só
+  quem está na lista de `src/data/levitation.ts`.
+- **Mega na Pokédex**: com a pedra, Mega Evoluir (cinemática) e
+  Desativar Mega no detalhe — só visualização, X/Y respeita a escolha.
+- **Talentos**: wheel sobre o mapa dá zoom sem scrollar a página.
+
 ## [Não lançado] — Issues do teste manual (2026-12-16)
 
 Correções das 8 issues do teste do Renan no v2 publicado, sem tocar no v1:

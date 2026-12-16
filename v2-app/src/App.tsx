@@ -5,6 +5,7 @@ import { activeBuff, clickDamageNow, partner, teamAutoDamageUnlocked, teamDps } 
 import { rouletteFreeReady, rouletteUnlocked as isRouletteUnlocked } from './core/economy';
 import { prestigeAvailable, prestigeReward } from './core/prestige';
 import { canActivateMega, megaActive, partnerMegaStone, synchronyActive } from './core/talents';
+import { isLevitating } from './data/levitation';
 import type { GameEvent, GameState } from './core/types';
 import { itemById } from './data/items';
 import { IMPROVEMENTS } from './data/improvements';
@@ -721,7 +722,7 @@ export default function App() {
               onContextMenu={(e) => e.preventDefault()}
             >
               <span key={shakeKey} className="enemy-shake">
-                <PokemonSprite speciesId={enemy.id} shiny={state.enemy.shiny} size={168} alt={enemy.name} anchored animated />
+                <PokemonSprite speciesId={enemy.id} shiny={state.enemy.shiny} size={168} alt={enemy.name} anchored animated className={isLevitating(enemy.id) ? 'is-levitating' : 'is-grounded'} />
               </span>
               {state.enemy.shiny && <span className="shiny-sparkle" aria-hidden="true">✦</span>}
               <span className="enemy-platform" aria-hidden="true" />
@@ -736,7 +737,7 @@ export default function App() {
                     anchored
                     animated
                     size={156}
-                    className={`partner-sprite partner-back ${megaForm ? 'mega-contour-glow' : ''}`}
+                    className={`partner-sprite partner-back ${megaForm ? 'mega-contour-glow' : ''} ${isLevitating(megaForm ? megaForm.megaSpriteId : partnerSpecies.id) ? 'is-levitating' : 'is-grounded'}`}
                     alt={megaForm ? megaForm.megaName : partnerSpecies.name}
                   />
                 </span>

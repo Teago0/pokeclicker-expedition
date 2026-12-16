@@ -4169,6 +4169,7 @@ body {
 }
 .dex-detail-sprite .pokemon-sprite {
   width: 264px; height: 264px;
+  /* Sprite POR CIMA do chão: a plataforma é cenário, nunca cobre os pés. */
   position: relative; z-index: 1;
 }
 .dex-detail-platform {
@@ -4207,7 +4208,10 @@ body {
    escala relativa da arena). */
 .dex-detail-sprite .pokemon-sprite.is-animated { padding: 0 !important; }
 
-/* Revisão 12 — chão visível ATRÁS do Pokémon (arena + detalhe). */
+/* Revisão 12 — chão visível ATRÁS do Pokémon (arena + detalhe).
+   Plataformas são cenário: z-index 0; sprites por cima: z-index 1.
+   (Antes: detalhe cobria os pés; arena usava z-index -1 e a imagem
+   absoluta /sprites/... dava 404 no GitHub Pages — agora embutida.) */
 .enemy-platform, .partner-platform { z-index: 0; }
 .enemy-shake, .partner-lunge { position: relative; z-index: 1; }
 
@@ -4316,16 +4320,11 @@ body {
 .tab-label { line-height: 1.15; }
 .angular-tab[aria-selected='true'] .tab-icon { transform: scale(1.05); }
 
-/* HP: selo em texto real sobre o glifo do sprite + número legível. */
+/* HP: número legível. (O selo 'HP' sobreposto ao glifo do sprite saiu
+   na revisão 14: duplicava o selo e era 9px, abaixo do mínimo.) */
 .plate-hp-bar { height: 13px; }
 .databox-content { padding-top: 9px; }
 .is-partner .databox-content { padding-top: 10px; }
-.plate-hp-bar::after {
-  content: 'HP'; position: absolute; left: 1px; top: 50%;
-  transform: translateY(-50%); z-index: 2; pointer-events: none;
-  font-size: 9px; font-weight: 900; line-height: 1.2;
-  color: #f8d838; background: #2b2b3a; border-radius: 3px; padding: 0 3px;
-}
 .plate-hp-text {
   color: #2b2b3a; font-weight: 800; font-size: 13px; line-height: 1.25;
   text-shadow: none;
@@ -4370,3 +4369,132 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .pokeball-button.is-wiggling .pokeball { animation: none !important; }
 }
+
+/* ===== Revisão 14 (2026-12-16): Menu alinhado + placa do parceiro =====
+   Prints do Thiago: botões do Menu cada um de um tamanho; placa do
+   parceiro "horrível" (larga demais, HP duplicado/sobreposto, EXP um
+   pontinho). Parceiro agora segue o MESMO padrão da placa do inimigo
+   (que ele aprovou): mesma largura, mesmo respiro interno, selo HP
+   único em texto real de 12px ao lado da barra — o selo gravado no
+   sprite hp-bar.png (colunas 0–15 de 88) é recortado deslocando a
+   imagem, então trilho/preenchimento mostram só a barra. EXP ganha
+   linha própria com trilho visível mesmo em 0%. Sem notch ")",
+   sem bolinha na ponta, sem vazar do databox. */
+
+/* Menu: ações principais em largura total do painel, alinhadas. */
+.menu-section .command-button.menu-action {
+  display: block; width: 100%; text-align: center;
+}
+.menu-section .panel-actions { display: block; }
+.menu-section .panel-actions .command-button.menu-action { width: 100%; }
+
+/* Parceiro = inimigo: mesma largura e respiro (só a altura extra do
+   sprite parceiro acomoda a linha de EXP, como nos jogos). */
+.hp-plate.databox.is-partner { width: 284px; }
+.is-partner .databox-content { padding: 9px 44px 7px 30px; }
+
+/* Selo HP único, legível (>= 12px da auditoria), fora da barra. */
+.plate-hp-label {
+  flex: none; font-size: 12px; font-weight: 900; line-height: 1;
+  letter-spacing: 0.04em; color: #f8d838; background: #2b2b3a;
+  border-radius: 4px; padding: 2px 5px;
+}
+.plate-hp-row { align-items: center; gap: 7px; }
+/* Recorte do selo do sprite: barra visível = colunas 16–88 (72/88).
+   Imagem a 88/72 da largura do trilho, deslocada -16/72. */
+.plate-hp-track {
+  left: -22.23cqw; width: 122.23cqw; max-width: none;
+}
+.plate-hp-fill-img {
+  left: -22.23cqw; width: 122.23cqw; max-width: none;
+}
+/* Preenchimento contínuo sob a máscara começa no início da barra. */
+.plate-hp-clip::before { left: 0; }
+
+/* EXP: linha própria sob os números, trilho sempre visível. */
+.plate-exp-row {
+  display: flex; align-items: center; gap: 7px; margin-top: 3px;
+}
+.plate-exp-label {
+  flex: none; font-size: 12px; font-weight: 900; line-height: 1;
+  letter-spacing: 0.04em; color: #fff; background: #2478c8;
+  border-radius: 4px; padding: 2px 5px;
+}
+.plate-exp-bar {
+  position: relative; flex: 1 1 auto; min-width: 0; height: 8px;
+  overflow: hidden; border-radius: 999px;
+  background: #454a5e; box-shadow: inset 0 0 0 1.5px #2b2b3a;
+  container-type: inline-size;
+}
+.plate-exp-clip {
+  position: absolute; left: 0; top: 0; bottom: 0; max-width: 100%;
+  overflow: hidden; border-radius: 999px;
+  transition: width 320ms var(--ease-ui);
+}
+.plate-exp-fill-img {
+  position: absolute; left: 0; top: 0; height: 100%;
+  width: 100cqw; max-width: none;
+}
+
+@media (max-width: 760px) {
+  .hp-plate.databox.is-partner { width: min(240px, 64vw); }
+  .is-partner .databox-content { padding: 7px 36px 6px 24px; }
+  .plate-exp-bar { height: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plate-exp-clip { transition: none !important; }
+}
+
+/* Revisão 14 — sem flutuar genérico: parceiro E inimigo assentados na
+   plataforma (o idle-bob era o mesmo dos dois lados). Só levita quem
+   está na lista documentada em src/data/levitation.ts, pairando acima
+   da plataforma. O GIF animado já dá vida; reduced-motion desliga. */
+.partner-back,
+.enemy-sprite .pokemon-sprite,
+.partner-stand.is-mega .partner-sprite { animation: none; }
+.pokemon-sprite.is-grounded { transform: none; }
+.pokemon-sprite.is-levitating {
+  animation: levitate-bob 2.4s ease-in-out infinite alternate;
+}
+@keyframes levitate-bob {
+  from { transform: translateY(-13px); }
+  to { transform: translateY(-21px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pokemon-sprite.is-levitating { animation: none !important; transform: translateY(-13px); }
+}
+.partner-stand.is-mega .partner-sprite.is-levitating,
+.enemy-sprite .pokemon-sprite.is-levitating {
+  animation: levitate-bob 2.4s ease-in-out infinite alternate;
+}
+
+/* Revisão 14 — Mega na Pokédex (só visualização): botão, escolha de
+   pedra X/Y da prévia e glow só no contorno do sprite Mega. */
+.dex-mega-toggle {
+  font: inherit; font-weight: 800; font-size: 14px;
+  background: linear-gradient(180deg, #c084fc, #7c3aed);
+  color: #fff; border: 2.5px solid #060b16; border-radius: 999px;
+  padding: 8px 18px; cursor: pointer; box-shadow: 0 3px 0 #060b16;
+}
+.dex-mega-toggle:active { transform: translateY(2px); box-shadow: 0 1px 0 #060b16; }
+.dex-mega-toggle.is-on { background: linear-gradient(180deg, #fffdf2, #f3e5c3); color: #2b2b3a; }
+.dex-mega-stones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.dex-mega-stones button {
+  font: inherit; font-weight: 700; font-size: 13px;
+  background: linear-gradient(180deg, #fffdf2, #f3e5c3); color: #2b2b3a;
+  border: 2.5px solid #060b16; border-radius: 999px;
+  padding: 6px 14px; cursor: pointer; box-shadow: 0 3px 0 #060b16;
+}
+.dex-mega-stones button.is-selected {
+  background: linear-gradient(180deg, #c084fc, #7c3aed); color: #fff;
+}
+.dex-detail-sprite .mega-contour-glow {
+  filter:
+    drop-shadow(0 0 2px rgb(255 255 255 / 0.95))
+    drop-shadow(0 0 5px rgb(103 232 249 / 0.9))
+    drop-shadow(0 0 10px rgb(168 85 247 / 0.75))
+    drop-shadow(0 0 16px rgb(59 130 246 / 0.45));
+}
+
+/* Revisão 14 — mapa de talentos: wheel zoom não encadeia scroll. */
+.talent-map { overscroll-behavior: contain; }
