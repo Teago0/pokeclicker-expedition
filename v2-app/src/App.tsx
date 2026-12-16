@@ -70,6 +70,17 @@ function onboardingHint(state: GameState): string | null {
   return null;
 }
 
+
+const TUTORIAL_STEPS = [
+  { icon: '⚔️', title: 'Clique para atacar', text: 'Clique ou segure no Pokémon selvagem (ou segure Espaço) para atacar. Seu parceiro avança a cada golpe!' },
+  { icon: '◎', title: 'Capture manualmente', text: 'Use o botão Capturar (tecla C) a qualquer momento. A bola também é arremessada ao derrotar um selvagem.' },
+  { icon: '👥', title: 'Seu time ataca sozinho', text: 'A primeira captura desbloqueia o dano automático do time. Monte a equipe dos seus favoritos!' },
+  { icon: '✦', title: 'Sincronia e Mega', text: 'Clicar carrega a Sincronia. Com a Key Stone do Sr. Fuji (4ª insígnia), o medidor Mega em 100% libera a Mega Evolução.' },
+  { icon: '⏱️', title: 'Ginásio tem timer', text: 'Ginásio e Liga têm tempo: se estourar, farme a rota e tente de novo, sem punição.' },
+  { icon: '🔥', title: 'Rebirth pós-Liga', text: 'Após vencer a Liga, o Rebirth opcional rende PM para talentos — sua coleção nunca é apagada.' },
+  { icon: '💾', title: 'Save e offline', text: 'O jogo salva sozinho e rende ₽, XP e capturas enquanto você está fora. Boa jornada!' },
+];
+
 export default function App() {
   const state = useGameStore((s) => s.state);
   const events = useGameStore((s) => s.events);
@@ -94,6 +105,9 @@ export default function App() {
   const activateMegaAction = useGameStore((s) => s.activateMega);
   const rebirthAction = useGameStore((s) => s.rebirth);
   const markAnimationSeen = useGameStore((s) => s.markAnimationSeen);
+  const tutorialOpen = useGameStore((s) => s.tutorialOpen);
+  const markTutorialSeen = useGameStore((s) => s.markTutorialSeen);
+  const [tutorialStep, setTutorialStep] = useState(0);
 
   // Boot direto na batalha com o painel na Equipe — nunca no Menu/configuração.
   const [tab, setTab] = useState<Tab>('equipe');
@@ -962,6 +976,30 @@ export default function App() {
           <span className="tab-label">Menu</span>
         </button>
       </nav>
+
+
+      {state.started && (tutorialOpen || !settings.tutorialSeen) && (
+        <div className="tutorial-overlay" role="dialog" aria-modal="true" aria-label="Tutorial">
+          <div className="tutorial-card" key={tutorialStep}>
+            <div className="tutorial-icon" aria-hidden="true">{TUTORIAL_STEPS[tutorialStep].icon}</div>
+            <h2 className="title-font">{TUTORIAL_STEPS[tutorialStep].title}</h2>
+            <p>{TUTORIAL_STEPS[tutorialStep].text}</p>
+            <div className="tutorial-dots" aria-hidden="true">
+              {TUTORIAL_STEPS.map((_, i) => (
+                <span key={i} className={i === tutorialStep ? 'is-active' : ''} />
+              ))}
+            </div>
+            <div className="modal-actions">
+              <CommandButton onClick={() => { setTutorialStep(0); markTutorialSeen(); }}>Pular tutorial</CommandButton>
+              {tutorialStep < TUTORIAL_STEPS.length - 1 ? (
+                <CommandButton onClick={() => setTutorialStep(tutorialStep + 1)}>Próximo</CommandButton>
+              ) : (
+                <CommandButton onClick={() => { setTutorialStep(0); markTutorialSeen(); }}>Começar a jogar!</CommandButton>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {!state.started && (
         <Modal label="Escolha seu Pokémon inicial">
