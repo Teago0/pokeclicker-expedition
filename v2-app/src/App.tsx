@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BALANCE, partnerMaxHp, xpForNextLevel } from './config/balance';
 import { currentGoal } from './core/goals';
-import { activeBuff, clickDamageNow, partner, teamDps } from './core/engine';
+import { activeBuff, clickDamageNow, partner, teamAutoDamageUnlocked, teamDps } from './core/engine';
 import { rouletteFreeReady, rouletteUnlocked as isRouletteUnlocked } from './core/economy';
 import { prestigeAvailable, prestigeReward } from './core/prestige';
 import { canActivateMega, megaActive, partnerMegaStone, synchronyActive } from './core/talents';
@@ -58,7 +58,7 @@ function onboardingHint(state: GameState): string | null {
   if (!state.started) return null;
   if (state.totalKos === 0) return 'Clique ou segure no Pokémon selvagem para atacar (Espaço também funciona).';
   if (state.totalCaptures === 0 && state.totalKos >= 1)
-    return 'Use o botão Capturar (ou a tecla C) para lançar a Pokébola — capturados atacam junto com você!';
+    return 'Use Capturar (ou a tecla C): a primeira captura desbloqueia o dano automático do time!';
   if (state.maxStageUnlocked >= 2 && state.clickUpgradeLevel === 0)
     return 'A PokéMart abriu na aba Mochila: treine seu clique com o ₽ das batalhas.';
   if (state.stage === 3 && !state.clearedStages.includes(3) && !state.boss)
@@ -220,10 +220,13 @@ export default function App() {
             );
           }
         }
+        if (event.success && useGameStore.getState().state.totalCaptures === 1) {
+          showToast('Dano automático do time desbloqueado! Agora seus Pokémon atacam junto.');
+        }
         if (event.success && event.isNew) {
           pushCelebration({
             title: 'Nova espécie!',
-            detail: `${speciesById(event.speciesId).name} entrou para a Pokédex${event.toBox ? ' (foi para a Caixa)' : ' e para o time'}!`,
+            detail: `${speciesById(event.speciesId).name} entrou para a Pokédex${event.toBox ? ' (foi para a Caixa)' : ' e para o time'}!${useGameStore.getState().state.totalCaptures === 1 ? ' Dano automático do time desbloqueado!' : ''}`,
             speciesId: event.speciesId,
           });
         }
@@ -901,7 +904,7 @@ export default function App() {
             )}
           </div>
           <p className="dps-line tabular">
-            Clique {damageNow.toFixed(1)} · Time {dpsNow.toFixed(1)} DPS · Pokédex{' '}
+            Clique {damageNow.toFixed(1)} · {teamAutoDamageUnlocked(state) ? `Time ${dpsNow.toFixed(1)} DPS` : 'Time: capture 1 Pokémon p/ dano automático'} · Pokédex{' '}
             {state.dexCaught.filter((id) => id <= 151).length}/151
           </p>
         </section>

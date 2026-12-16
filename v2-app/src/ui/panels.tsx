@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { SPRITE_DATA } from '../data/spriteData';
+import { teamAutoDamageUnlocked } from '../core/engine';
 import { BALANCE, clickDamage, clickUpgradeCost, memberDps, rouletteBatchCost, xpForNextLevel } from '../config/balance';
 import { nextSlotCost, priceOf, rouletteFreeReady } from '../core/economy';
 import { prestigeAvailable, prestigeReward } from '../core/prestige';
@@ -45,7 +46,7 @@ export function TeamPanel({ state }: { state: GameState }) {
       <div className="panel-head">
         <h2 className="title-font">Equipe</h2>
         <span className="panel-sub">
-          {state.team.length}/{state.slotsUnlocked} slots · o time ataca sozinho
+          {state.team.length}/{state.slotsUnlocked} slots · {teamAutoDamageUnlocked(state) ? 'o time ataca sozinho' : 'capture 1 Pokémon p/ dano automático'}
         </span>
       </div>
       <div className="team-list">
@@ -67,7 +68,7 @@ export function TeamPanel({ state }: { state: GameState }) {
                   {index === state.partnerIndex && <span className="partner-tag">PARCEIRO</span>}
                 </strong>
                 <span className="member-meta">
-                  Nv {member.level} · DPS {memberDpsLabel(member.speciesId, member.level, member.shiny)}
+                  Nv {member.level} · {teamAutoDamageUnlocked(state) ? `DPS ${memberDpsLabel(member.speciesId, member.level, member.shiny)}` : 'DPS bloqueado'}
                 </span>
                 <span className="type-row">
                   {species.types.map((t) => (

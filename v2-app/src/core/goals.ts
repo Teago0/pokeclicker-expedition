@@ -24,7 +24,7 @@ interface AuthoredGoal {
 
 const AUTHORED: AuthoredGoal[] = [
   { id: 'first-ko', text: 'Derrote seu primeiro Pokémon selvagem!', reward: 30, progress: (s) => ({ current: Math.min(1, s.totalKos), target: 1 }) },
-  { id: 'first-capture', text: 'Capture um Pokémon para o seu time', reward: 50, progress: (s) => ({ current: Math.min(1, s.totalCaptures), target: 1 }) },
+  { id: 'first-capture', text: 'Capture um Pokémon para desbloquear o dano automático do time', reward: 50, progress: (s) => ({ current: Math.min(1, s.totalCaptures), target: 1 }) },
   { id: 'clear-route-1', text: `Limpe a Rota 1 derrotando ${BALANCE.enemy.kosToAdvance} Pokémon`, reward: 80, progress: (s) => ({ current: s.clearedStages.includes(1) ? BALANCE.enemy.kosToAdvance : s.stage === 1 ? s.stageKos : BALANCE.enemy.kosToAdvance, target: BALANCE.enemy.kosToAdvance }) },
   { id: 'first-upgrade', text: 'Compre um upgrade de clique na loja', reward: 100, progress: (s) => ({ current: Math.min(1, s.clickUpgradeLevel), target: 1 }) },
   { id: 'badge-1', text: 'Vença Brock no Ginásio de Pewter', reward: 300, progress: (s) => ({ current: Math.min(1, s.badges.length), target: 1 }) },

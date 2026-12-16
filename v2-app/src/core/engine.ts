@@ -829,8 +829,26 @@ export function activateMega(
   return { state: next, events };
 }
 
+/**
+ * Dano automático é conquista, não estado inicial: só liga depois da
+ * primeira captura (formar time). Antes disso o jogador clica — o
+ * parceiro sozinho não vira autoclicker no boot. Saves antigos/Rebirth
+ * já têm capturas/time e continuam desbloqueados.
+ */
+export function teamAutoDamageUnlocked(state: GameState): boolean {
+  return (
+    state.totalCaptures > 0 ||
+    state.team.length + state.box.length > 1 ||
+    state.dexCaught.length > 1 ||
+    state.badges.length > 0 ||
+    state.leagueWins > 0 ||
+    state.claimedGoals.includes('first-capture')
+  );
+}
+
 /** DPS passivo do time capturado contra o inimigo atual (tipo/buff inclusos). */
 export function teamDps(state: GameState, now: number): number {
+  if (!teamAutoDamageUnlocked(state)) return 0;
   const enemySpecies = speciesById(state.enemy.speciesId);
   const mega = megaActive(state, now);
   const total = state.team.reduce((sum, member, index) => {
