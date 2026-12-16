@@ -2,6 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { TYPE_COLORS, type PokemonType } from '../../data/pokemon';
 import { itemById } from '../../data/items';
 import { spriteAnchorOffset } from '../../data/spriteBounds';
+import { SPRITE_DATA } from '../../data/spriteData';
 
 /** Componentes base do design system (Fase 0 §5). Sem regra de jogo aqui. */
 
@@ -115,10 +116,9 @@ export function PokemonSprite({
    */
   anchored?: boolean;
 }) {
-  const base = import.meta.env.BASE_URL ?? '/';
-  const front = `${base}sprites/pokemon/${speciesId}.png`;
+  const front = SPRITE_DATA[`sprites/pokemon/${speciesId}.png`];
   const src = back
-    ? `${base}sprites/pokemon/back/${shiny ? 'shiny/' : ''}${speciesId}.png`
+    ? (SPRITE_DATA[`sprites/pokemon/back/${shiny ? 'shiny/' : ''}${speciesId}.png`] ?? front)
     : front;
   const img = (
     <img
@@ -160,10 +160,9 @@ export function ItemIcon({ itemId, size = 32 }: { itemId: string; size?: number 
       <span className={`item-icon-css item-icon-${itemId}`} style={{ width: size, height: size }} aria-hidden="true" />
     );
   }
-  const base = import.meta.env.BASE_URL ?? '/';
   return (
     <img
-      src={`${base}sprites/items/${item.sprite}`}
+      src={SPRITE_DATA[`sprites/items/${item.sprite}`]}
       alt=""
       width={size}
       height={size}
