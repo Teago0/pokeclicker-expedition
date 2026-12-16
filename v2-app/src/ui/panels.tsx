@@ -1,0 +1,794 @@
+import { useMemo, useState } from 'react';
+import { BALANCE, clickDamage, clickUpgradeCost, memberDps, rouletteBatchCost, xpForNextLevel } from '../config/balance';
+import { nextSlotCost, priceOf, rouletteFreeReady } from '../core/economy';
+import { prestigeAvailable, prestigeReward } from '../core/prestige';
+import type { GameState } from '../core/types';
+import { BALL_IDS, ITEMS, itemById, type BallId } from '../data/items';
+import { IMPROVEMENTS } from '../data/improvements';
+import { MEGA_STONES } from '../data/mega';
+import { SPECIES, speciesById } from '../data/pokemon';
+import { GYM_STAGES, STAGES, stageByIndex } from '../data/routes';
+import { exportSave, previewImport } from '../platform/savefile';
+import { useGameStore } from '../store/gameStore';
+import { formatMoney } from './format';
+import { useNowMs } from './useNow';
+import {
+  CommandButton,
+  DialogueBox,
+  ItemIcon,
+  PokemonSprite,
+  SegmentedBar,
+  TypeChip,
+} from './components';
+
+/** Painéis dos menus (equipe, mochila/loja, Pokédex, roleta, jornada, menu). */
+
+function memberDpsLabel(speciesId: number, level: number, shiny: boolean): string {
+  return memberDps(speciesById(speciesId).power, level, shiny).toFixed(1);
+}
+
+export function TeamPanel({ state }: { state: GameState }) {
+  const setPartner = useGameStore((s) => s.setPartner);
+  const swapWithBox = useGameStore((s) => s.swapWithBox);
+  const bringFromBox = useGameStore((s) => s.bringFromBox);
+  const autoTeam = useGameStore((s) => s.autoTeam);
+  const buySlot = useGameStore((s) => s.buySlot);
+  const applyItem = useGameStore((s) => s.useItem);
+  const [selected, setSelected] = useState(0);
+  const slotCost = nextSlotCost(state);
+
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <h2 className="title-font">Equipe</h2>
+        <span className="panel-sub">
+          {state.team.length}/{state.slotsUnlocked} slots · o time ataca sozinho
+        </span>
+      </div>
+      <div className="team-list">
+        {state.team.map((member, index) => {
+          const species = speciesById(member.speciesId);
+          const evo = species.evolution;
+          const stoneReady = evo?.kind === 'item' && (state.inventory[evo.itemId] ?? 0) > 0;
+          return (
+            <article
+              key={`${member.speciesId}-${index}`}
+              className={`member-card ${index === state.partnerIndex ? 'is-partner' : ''} ${index === selected ? 'is-selected' : ''}`}
+              onClick={() => setSelected(index)}
+            >
+              <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={64} alt={species.name} />
+              <div className="member-info">
+                <strong>
+                  {species.name}
+                  {member.shiny && <span className="shiny-mark"> ✦</span>}
+                  {index === state.partnerIndex && <span className="partner-tag">PARCEIRO</span>}
+                </strong>
+                <span className="member-meta">
+                  Nv {member.level} · DPS {memberDpsLabel(member.speciesId, member.level, member.shiny)}
+                </span>
+                <span className="type-row">
+                  {species.types.map((t) => (
+                    <TypeChip key={t} type={t} />
+                  ))}
+                </span>
+                <SegmentedBar
+                  fraction={member.xp / xpForNextLevel(member.level)}
+                  color="var(--blue)"
+                />
+                {evo?.kind === 'level' && (
+                  <span className="member-hint">
+                    Evolui para {speciesById(evo.toId).name} no Nv {evo.level}
+                  </span>
+                )}
+                {evo?.kind === 'item' && (
+                  <span className="member-hint">
+                    Evolui para {speciesById(evo.toId).name} com {itemById(evo.itemId).name}
+                  </span>
+                )}
+              </div>
+              <div className="member-actions">
+                {index !== state.partnerIndex && (
+                  <CommandButton onClick={() => setPartner(index)}>Parceiro</CommandButton>
+                )}
+                {stoneReady && evo?.kind === 'item' && (
+                  <CommandButton onClick={() => applyItem(evo.itemId, index)}>Evoluir!</CommandButton>
+                )}
+                {(state.inventory['rare-candy'] ?? 0) > 0 && (
+                  <CommandButton onClick={() => applyItem('rare-candy', index)}>
+                    Candy ×{state.inventory['rare-candy']}
+                  </CommandButton>
+                )}
+              </div>
+            </article>
+          );
+        })}
+        {slotCost !== null && (
+          <CommandButton
+            className="slot-buy"
+            disabled={state.money < slotCost}
+            onClick={buySlot}
+          >
+            Abrir slot {state.slotsUnlocked + 1} do time —{' '}
+            <span className={state.money < slotCost ? 'cost-unaffordable' : ''}>
+              ₽ {formatMoney(slotCost)}
+            </span>
+          </CommandButton>
+        )}
+      </div>
+      <div className="panel-actions">
+        <CommandButton onClick={autoTeam}>Equipar melhor time</CommandButton>
+      </div>
+      <h3 className="title-font panel-subtitle">Caixa ({state.box.length})</h3>
+      {state.box.length === 0 ? (
+        <p className="panel-empty">Capturados além dos slots ficam aqui, esperando a vez.</p>
+      ) : (
+        <div className="box-grid">
+          {state.box.map((member, index) => {
+            const species = speciesById(member.speciesId);
+            const hasSlot = state.team.length < state.slotsUnlocked;
+            return (
+              <button
+                key={`${member.speciesId}-${index}`}
+                type="button"
+                className="box-member"
+                title={`${species.name} Nv ${member.level} — ${hasSlot ? 'trazer ao time' : 'trocar com o selecionado'}`}
+                onClick={() => (hasSlot ? bringFromBox(index) : swapWithBox(selected, index))}
+              >
+                <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={48} alt={species.name} />
+                <span>
+                  {species.name}
+                  {member.shiny && ' ✦'}
+                </span>
+                <span className="member-meta">Nv {member.level}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {!state.team.length && <DialogueBox>Escolha seu inicial para montar o time.</DialogueBox>}
+    </div>
+  );
+}
+
+export function BagPanel({ state }: { state: GameState }) {
+  const buyItem = useGameStore((s) => s.buyItem);
+  const buyClickUpgrade = useGameStore((s) => s.buyClickUpgrade);
+  const buyImprovement = useGameStore((s) => s.buyImprovement);
+  const applyItem = useGameStore((s) => s.useItem);
+  const setBall = useGameStore((s) => s.setBall);
+  const shopOpen = state.maxStageUnlocked >= BALANCE.unlocks.shopStage;
+  const [bagTab, setBagTab] = useState<'loja' | 'itens' | 'pedras'>('loja');
+  const upgradeCost = clickUpgradeCost(state.clickUpgradeLevel);
+  const partnerMember = state.team[state.partnerIndex];
+
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <h2 className="title-font">Mochila</h2>
+        <span className="panel-sub">₽ {formatMoney(state.money)}</span>
+      </div>
+      <div className="bag-subtabs" role="tablist" aria-label="Seções da mochila">
+        <button type="button" role="tab" aria-selected={bagTab === 'loja'} className={bagTab === 'loja' ? 'is-selected' : ''} onClick={() => setBagTab('loja')}>
+          Loja / PokéMart
+        </button>
+        <button type="button" role="tab" aria-selected={bagTab === 'itens'} className={bagTab === 'itens' ? 'is-selected' : ''} onClick={() => setBagTab('itens')}>
+          Itens
+        </button>
+        <button type="button" role="tab" aria-selected={bagTab === 'pedras'} className={bagTab === 'pedras' ? 'is-selected' : ''} onClick={() => setBagTab('pedras')}>
+          Mega Stones {state.megaStones.length}/17
+        </button>
+      </div>
+      {bagTab === 'loja' && (<>
+      <h3 className="title-font panel-subtitle">Bola de captura</h3>
+      <div className="ball-row" role="radiogroup" aria-label="Bola escolhida">
+        {BALL_IDS.map((ball) => {
+          const count = state.inventory[ball] ?? 0;
+          return (
+            <button
+              key={ball}
+              type="button"
+              role="radio"
+              aria-checked={state.selectedBall === ball}
+              className={`ball-choice ${state.selectedBall === ball ? 'is-selected' : ''}`}
+              onClick={() => setBall(ball as BallId)}
+            >
+              <ItemIcon itemId={ball} size={36} />
+              <span>{itemById(ball).name}</span>
+              <strong className="tabular">×{count}</strong>
+            </button>
+          );
+        })}
+      </div>
+      <p className="panel-hint">
+        A bola escolhida é arremessada a cada selvagem derrotado (e consumida).
+        Master Ball é captura garantida — guarde para um lendário.
+      </p>
+
+      <h3 className="title-font panel-subtitle">PokéMart</h3>
+      {!shopOpen ? (
+        <DialogueBox>
+          A loja abre quando você limpar a Rota 1. Junte ₽ derrotando selvagens!
+        </DialogueBox>
+      ) : (
+        <>
+          <div className="item-list">
+            <div className="item-row highlight">
+              <span className="item-icon-css item-icon-upgrade" aria-hidden="true" />
+              <div className="item-info">
+                <strong>
+                  Treino de clique Nv {state.clickUpgradeLevel}
+                  {partnerMember &&
+                    ` · dano ${clickDamage(state.clickUpgradeLevel, partnerMember.level, speciesById(partnerMember.speciesId).power).toFixed(1)}`}
+                </strong>
+                <span>+1 de dano por clique. Marcos dobram nos Nv 10/25/50/100.</span>
+              </div>
+              <CommandButton disabled={state.money < upgradeCost} onClick={buyClickUpgrade}>
+                ₽ {formatMoney(upgradeCost)}
+              </CommandButton>
+            </div>
+            {ITEMS.filter((item) => item.id !== 'master-ball').map((item) => {
+              const price = priceOf(state, item.id);
+              return (
+                <div key={item.id} className="item-row">
+                  <ItemIcon itemId={item.id} />
+                  <div className="item-info">
+                    <strong>{item.name} <span className="tabular">×{state.inventory[item.id] ?? 0}</span></strong>
+                    <span>{item.description}</span>
+                  </div>
+                  <div className="buy-buttons">
+                    <CommandButton disabled={state.money < price} onClick={() => buyItem(item.id, 1)}>
+                      ₽ {formatMoney(price)}
+                    </CommandButton>
+                    {item.kind === 'ball' && (
+                      <CommandButton disabled={state.money < price * 10} onClick={() => buyItem(item.id, 10)}>
+                        ×10
+                      </CommandButton>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <h3 className="title-font panel-subtitle">Melhorias do mapa</h3>
+          <div className="item-list">
+            {IMPROVEMENTS.map((improvement) => {
+              const owned = state.improvements.includes(improvement.id);
+              const price = BALANCE.improvements[improvement.id].price;
+              return (
+                <div key={improvement.id} className="item-row">
+                  <span className="improvement-sign" aria-hidden="true">{improvement.sign}</span>
+                  <div className="item-info">
+                    <strong>{improvement.name}</strong>
+                    <span>{improvement.description}</span>
+                  </div>
+                  {owned ? (
+                    <span className="owned-tag">CONSTRUÍDO</span>
+                  ) : (
+                    <CommandButton
+                      disabled={state.money < price}
+                      onClick={() => buyImprovement(improvement.id)}
+                    >
+                      ₽ {formatMoney(price)}
+                    </CommandButton>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+      </>)}
+      {bagTab === 'itens' && (<>
+      <h3 className="title-font panel-subtitle">Itens</h3>
+      <div className="item-list">
+        {ITEMS.filter((item) => item.kind !== 'ball').map((item) => {
+          const count = state.inventory[item.id] ?? 0;
+          if (count === 0) return null;
+          const usable = ['x-attack', 'lucky-egg', 'egg', 'oran-berry', 'sacred-ash'].includes(item.id);
+          return (
+            <div key={item.id} className="item-row">
+              <ItemIcon itemId={item.id} />
+              <div className="item-info">
+                <strong>
+                  {item.name} <span className="tabular">×{count}</span>
+                </strong>
+                <span>{item.description}</span>
+              </div>
+              {usable && (
+                <CommandButton disabled={count === 0} onClick={() => applyItem(item.id)}>
+                  Usar
+                </CommandButton>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {ITEMS.every((item) => item.kind === 'ball' || (state.inventory[item.id] ?? 0) === 0) && (
+        <p className="panel-hint">Nenhum item na mochila ainda — compre na aba Loja / PokéMart.</p>
+      )}
+      </>)}
+      {bagTab === 'pedras' && (<>
+      <h3 className="title-font panel-subtitle">Mega Stones {state.megaStones.length}/17</h3>
+      <p className="panel-hint">
+        {state.keyStone
+          ? 'Equipe a pedra do parceiro no botão Progresso, no topo e carregue o medidor Mega clicando.'
+          : 'Pedras misteriosas podem vir antes da Key Stone (Sr. Fuji, 4ª insígnia).'}
+      </p>
+      <div className="item-list">
+        {MEGA_STONES.map((stone) => {
+          const owned = state.megaStones.includes(stone.id);
+          return (
+            <div key={stone.id} className="item-row">
+              <PokemonSprite speciesId={stone.megaSpriteId} silhouette={!owned} size={44} alt={owned ? stone.megaName : 'Mega misteriosa'} />
+              <div className="item-info">
+                <strong>{owned ? stone.name : '???'}</strong>
+                <span>{owned ? `${stone.megaName} · ${speciesById(stone.speciesId).name}` : stone.hint}</span>
+              </div>
+              {owned && <span className="owned-tag">NA MOCHILA</span>}
+            </div>
+          );
+        })}
+      </div>
+      </>)}
+    </div>
+  );
+}
+
+type DexFilter = 'todos' | 'capturados' | 'vistos' | 'faltam' | 'shiny';
+
+export function DexPanel({ state }: { state: GameState }) {
+  const [filter, setFilter] = useState<DexFilter>('todos');
+  const [search, setSearch] = useState('');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+
+  const visible = useMemo(
+    () =>
+      SPECIES.filter((species) => species.id <= 151).filter((species) => {
+        if (search && !species.name.toLowerCase().includes(search.toLowerCase())) return false;
+        const caught = state.dexCaught.includes(species.id);
+        const seen = state.dexSeen.includes(species.id);
+        if (filter === 'capturados') return caught;
+        if (filter === 'vistos') return seen && !caught;
+        if (filter === 'faltam') return !caught;
+        if (filter === 'shiny') return state.dexShiny.includes(species.id);
+        return true;
+      }),
+    [filter, search, state.dexCaught, state.dexSeen, state.dexShiny],
+  );
+
+  const selected = selectedId ? speciesById(selectedId) : null;
+
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <h2 className="title-font">Pokédex</h2>
+        <span className="panel-sub">
+          {state.dexCaught.filter((id) => id <= 151).length}/151 capturados · {state.dexSeen.filter((id) => id <= 151).length} vistos ·{' '}
+          {state.dexShiny.length} shiny ✦
+        </span>
+      </div>
+      <div className="dex-controls">
+        <input
+          type="search"
+          placeholder="Buscar espécie…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="Buscar espécie"
+        />
+        <div className="filter-row">
+          {(['todos', 'capturados', 'vistos', 'faltam', 'shiny'] as DexFilter[]).map((f) => (
+            <button
+              key={f}
+              type="button"
+              className={`filter-chip ${filter === f ? 'is-selected' : ''}`}
+              onClick={() => setFilter(f)}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
+      </div>
+      {selected && (
+        <DialogueBox>
+          <div className="dex-detail">
+            <PokemonSprite
+              speciesId={selected.id}
+              shiny={state.dexShiny.includes(selected.id)}
+              silhouette={!state.dexSeen.includes(selected.id)}
+              size={72}
+              alt={selected.name}
+            />
+            <div>
+              <strong>
+                #{String(selected.id).padStart(3, '0')}{' '}
+                {state.dexSeen.includes(selected.id) ? selected.name : '???'}
+                {selected.legendary && ' · Lendário'}
+              </strong>
+              <span className="type-row">
+                {selected.types.map((t) => (
+                  <TypeChip key={t} type={t} />
+                ))}
+              </span>
+              <span>
+                {state.dexCaught.includes(selected.id)
+                  ? 'Capturado!'
+                  : state.dexSeen.includes(selected.id)
+                    ? 'Visto, ainda não capturado.'
+                    : 'Ainda não encontrado em Kanto.'}{' '}
+                Chance base de captura: {Math.round(selected.captureChance * 100)}%.
+                {selected.evolution?.kind === 'level' &&
+                  ` Evolui para ${speciesById(selected.evolution.toId).name} no Nv ${selected.evolution.level}.`}
+                {selected.evolution?.kind === 'item' &&
+                  ` Evolui para ${speciesById(selected.evolution.toId).name} com ${itemById(selected.evolution.itemId).name}.`}
+              </span>
+            </div>
+          </div>
+        </DialogueBox>
+      )}
+      {visible.length === 0 && (
+        <p className="panel-empty">Nenhuma espécie encontrada com essa busca/filtro.</p>
+      )}
+      <div className="dex-grid">
+        {visible.map((species) => {
+          const caught = state.dexCaught.includes(species.id);
+          const seen = state.dexSeen.includes(species.id);
+          const shiny = state.dexShiny.includes(species.id);
+          return (
+            <button
+              key={species.id}
+              type="button"
+              className={`dex-cell ${caught ? 'is-caught' : seen ? 'is-seen' : 'is-unknown'}`}
+              onClick={() => setSelectedId(species.id)}
+              title={seen ? species.name : '???'}
+            >
+              <PokemonSprite
+                speciesId={species.id}
+                shiny={shiny}
+                silhouette={!seen}
+                size={52}
+                alt={seen ? species.name : 'desconhecido'}
+              />
+              <span className="dex-name">
+                {seen ? species.name : '???'}
+                {shiny && ' ✦'}
+              </span>
+              <span className="dex-id">#{String(species.id).padStart(3, '0')}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function RoulettePanel({ state }: { state: GameState }) {
+  const spinRoulette = useGameStore((s) => s.spinRoulette);
+  const [qty, setQty] = useState(10);
+  const now = useNowMs();
+  const [spinning, setSpinning] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [summary, setSummary] = useState<{ label: string; count: number }[] | null>(null);
+  const [lastCost, setLastCost] = useState(0);
+
+  const freeReady = rouletteFreeReady(state, now);
+  const cooldownLeft = Math.max(0, Math.ceil((state.roulette.freeReadyAt - now) / 1000));
+  const today = new Date(now).toISOString().slice(0, 10);
+  const extrasToday = state.roulette.extrasDay === today ? state.roulette.extrasToday : 0;
+  const batchCost = rouletteBatchCost(qty, extrasToday, state.stage);
+
+  const spin = (spins: number) => {
+    if (spinning) return;
+    const result = spinRoulette(spins);
+    if (!result.ok) return;
+    setSummary(null);
+    setLastCost(result.cost);
+    setSpinning(true);
+    setProgress(0);
+    const totalMs = Math.min(2400, 500 + spins * 25);
+    const startedAt = performance.now();
+    const step = () => {
+      const fraction = Math.min(1, (performance.now() - startedAt) / totalMs);
+      setProgress(fraction);
+      if (fraction < 1) requestAnimationFrame(step);
+      else {
+        setSpinning(false);
+        setSummary(result.summary);
+      }
+    };
+    requestAnimationFrame(step);
+  };
+
+  const gradient = useMemo(() => {
+    const prizes = BALANCE.roulette.prizes;
+    const colors = ['#f8d030', '#e3350d', '#2a75bb', '#58c854', '#f85838', '#a855f7', '#f97316', '#06b6d4', '#ec4899', '#7c3aed'];
+    const total = prizes.reduce((a, p) => a + p.weight, 0);
+    let acc = 0;
+    const parts = prizes.map((prize, i) => {
+      const start = (acc / total) * 360;
+      acc += prize.weight;
+      const end = (acc / total) * 360;
+      return `${colors[i % colors.length]} ${start}deg ${end}deg`;
+    });
+    return `conic-gradient(${parts.join(', ')})`;
+  }, []);
+
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <h2 className="title-font">Poké-Roleta</h2>
+        <span className="panel-sub">giro grátis + extras em ₽</span>
+      </div>
+      <div className="roulette-stage">
+        <div
+          className={`roulette-wheel ${spinning ? 'is-spinning' : ''}`}
+          style={{ background: gradient }}
+          aria-hidden="true"
+        >
+          <span className="roulette-hub" />
+        </div>
+        <div className="roulette-controls">
+          <CommandButton disabled={!freeReady || spinning} onClick={() => spin(1)}>
+            {freeReady ? 'Giro grátis!' : `Giro grátis em ${cooldownLeft}s`}
+          </CommandButton>
+          <div className="qty-row" role="radiogroup" aria-label="Quantidade de giros">
+            {[1, 10, 25, 50, 100].map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={qty === n}
+                className={`filter-chip ${qty === n ? 'is-selected' : ''}`}
+                onClick={() => setQty(n)}
+              >
+                ×{n}
+              </button>
+            ))}
+          </div>
+          <CommandButton disabled={spinning || state.money < batchCost} onClick={() => spin(qty)}>
+            Girar ×{qty} — ₽ {formatMoney(batchCost)}
+          </CommandButton>
+          <span className="panel-hint">
+            Lote cobrado no início; buffs repetidos somam duração. Sem jackpot de
+            lendário: a roleta é tempero, não atalho.
+          </span>
+        </div>
+      </div>
+      {spinning && (
+        <div className="roulette-progress">
+          <span>Girando… {Math.round(progress * 100)}%</span>
+          <SegmentedBar fraction={progress} color="var(--red)" />
+        </div>
+      )}
+      {summary && !spinning && (
+        <DialogueBox>
+          <strong>Você ganhou{lastCost > 0 ? ` (custou ₽ ${formatMoney(lastCost)})` : ' no giro grátis'}:</strong>
+          <ul className="summary-list">
+            {summary.map((entry) => (
+              <li key={entry.label}>
+                {entry.label}
+                {entry.count > 1 && ` ×${entry.count}`}
+              </li>
+            ))}
+          </ul>
+        </DialogueBox>
+      )}
+      <h3 className="title-font panel-subtitle">Prêmios</h3>
+      <ul className="prize-legend">
+        {BALANCE.roulette.prizes.map((prize) => (
+          <li key={prize.id}>
+            <span>{prize.label}</span>
+            <span className="tabular">{prize.weight}%</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function JourneyPanel({ state }: { state: GameState }) {
+  const travel = useGameStore((s) => s.travel);
+  const toggleAutoAdvance = useGameStore((s) => s.toggleAutoAdvance);
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <h2 className="title-font">Jornada</h2>
+        <span className="panel-sub">
+          {state.badges.length}/8 insígnias
+          {state.leagueWins > 0 && ` · Liga vencida ×${state.leagueWins}`}
+        </span>
+      </div>
+      <div className="badge-row" aria-label="Insígnias">
+        {GYM_STAGES.map((gym) => {
+          const earned = gym.badge ? state.badges.includes(gym.badge) : false;
+          return (
+            <span key={gym.id} className={`badge-chip ${earned ? 'is-earned' : ''}`} title={gym.badge}>
+              {earned ? '◆' : '◇'} {gym.badge?.replace('Insígnia ', '')}
+            </span>
+          );
+        })}
+      </div>
+      <label className="toggle-row">
+        <input type="checkbox" checked={state.autoAdvance} onChange={toggleAutoAdvance} />
+        Avançar de rota automaticamente (para antes de ginásio/Liga)
+      </label>
+      <ol className="journey-list">
+        {STAGES.map((stage) => {
+          const unlocked = stage.index <= state.maxStageUnlocked;
+          const cleared = state.clearedStages.includes(stage.index);
+          const current = stage.index === state.stage;
+          const kindLabel =
+            stage.kind === 'gym'
+              ? `Ginásio · ${stage.leader}`
+              : stage.kind === 'elite'
+                ? 'Elite Four'
+                : stage.kind === 'champion'
+                  ? 'Campeão'
+                  : stage.kind === 'bonus'
+                    ? 'Pós-Liga'
+                    : 'Rota';
+          return (
+            <li key={stage.id}>
+              <button
+                type="button"
+                className={`journey-stop is-${stage.kind} ${current ? 'is-current' : ''} ${cleared ? 'is-cleared' : ''}`}
+                disabled={!unlocked}
+                onClick={() => travel(stage.index)}
+              >
+                <span className="journey-marker" aria-hidden="true">
+                  {cleared ? '◆' : current ? '▶' : unlocked ? '○' : '✕'}
+                </span>
+                <span className="journey-info">
+                  <strong>{unlocked ? stage.name : '???'}</strong>
+                  <span>
+                    {kindLabel}
+                    {stage.badge && ` · ${stage.badge}`}
+                    {unlocked && ` · Nv ${stage.level}`}
+                  </span>
+                </span>
+                {current && <span className="owned-tag">VOCÊ ESTÁ AQUI</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <DialogueBox>
+        <strong>Cartão de Treinador</strong>
+        {state.legacyTitle && ' · Veterano de Kanto'}
+        <br />
+        Pokédex {state.dexCaught.filter((id) => id <= 151).length}/151 · {formatMoney(state.totalKos)} KOs ·{' '}
+        {formatMoney(state.totalCaptures)} capturas · {formatMoney(state.totalClicks)} cliques
+        {prestigeAvailable(state) &&
+          ` · Rebirth desbloqueado (${prestigeReward(state)} PM) no botão Progresso, no topo.`}
+      </DialogueBox>
+    </div>
+  );
+}
+
+export function MenuPanel({ state }: { state: GameState }) {
+  const settings = useGameStore((s) => s.settings);
+  const setMuted = useGameStore((s) => s.setMuted);
+  const setVolume = useGameStore((s) => s.setVolume);
+  const importState = useGameStore((s) => s.importState);
+  const resetGame = useGameStore((s) => s.resetGame);
+  const showToast = useGameStore((s) => s.showToast);
+  const adm = useGameStore((s) => s.adm);
+  const admGrant = useGameStore((s) => s.admGrant);
+  const [importCode, setImportCode] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
+  const preview = importCode.trim() ? previewImport(importCode) : null;
+  const stage = stageByIndex(state.stage);
+
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <h2 className="title-font">Menu</h2>
+        <span className="panel-sub">{stage.name}</span>
+      </div>
+      <div className="menu-section">
+        <h3 className="title-font panel-subtitle">Som</h3>
+        <label className="toggle-row">
+          <input type="checkbox" checked={settings.muted} onChange={(e) => setMuted(e.target.checked)} />
+          Silenciar efeitos
+        </label>
+        <label className="toggle-row">
+          Volume
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={settings.volume}
+            disabled={settings.muted}
+            onChange={(e) => setVolume(Number(e.target.value))}
+            aria-label="Volume"
+          />
+        </label>
+      </div>
+      <div className="menu-section">
+        <h3 className="title-font panel-subtitle">Como jogar</h3>
+        <ul className="help-list">
+          <li>Clique (ou segure) no Pokémon selvagem para atacar; Espaço também ataca.</li>
+          <li>Seu time capturado ataca sozinho — monte o time dos seus favoritos.</li>
+          <li>Capture com o botão manual <strong>Capturar</strong> a qualquer momento — e a bola escolhida também é arremessada automaticamente quando um selvagem é derrotado.</li>
+          <li>Clicar carrega a Sincronia e, com a Key Stone do Sr. Fuji (4ª insígnia), o medidor Mega: em 100%, Mega Evolua (1 vez por batalha).</li>
+          <li>Após vencer a Liga, o Rebirth opcional rende PM para talentos — sua coleção nunca é apagada.</li>
+          <li>Ginásio e Liga têm timer: farme a rota se o tempo estourar, sem punição.</li>
+          <li>Vantagem de tipo aumenta o dano — a placa avisa quando é super efetivo.</li>
+          <li>O jogo salva sozinho e rende ₽/XP/capturas enquanto você está fora.</li>
+          <li>Teclado: Espaço ataca (segurar também), <strong>C</strong> captura, <strong>M</strong> Mega Evolui, <strong>[</strong> e <strong>]</strong> trocam de aba, <strong>Esc</strong> fecha animações.</li>
+        </ul>
+      </div>
+      <div className="menu-section">
+        <h3 className="title-font panel-subtitle">Save</h3>
+        <label>
+          Exportar (copie e guarde)
+          <textarea readOnly rows={3} value={exportSave(state, state.lastSeenAt)} onFocus={(e) => e.target.select()} />
+        </label>
+        <label>
+          Importar
+          <textarea
+            rows={3}
+            value={importCode}
+            onChange={(e) => setImportCode(e.target.value)}
+            placeholder="Cole o código do save…"
+          />
+        </label>
+        {importCode.trim() &&
+          (preview ? (
+            <DialogueBox>
+              Prévia: {preview.badges} insígnias · Pokédex {preview.pokedex} · etapa {preview.stage}.
+              <div className="modal-actions">
+                <CommandButton
+                  onClick={() => {
+                    importState(preview.state);
+                    setImportCode('');
+                    showToast('Save importado!');
+                  }}
+                >
+                  Substituir save atual
+                </CommandButton>
+              </div>
+            </DialogueBox>
+          ) : (
+            <p className="panel-hint">Código inválido.</p>
+          ))}
+        {!confirmReset ? (
+          <CommandButton onClick={() => setConfirmReset(true)}>Apagar save e recomeçar</CommandButton>
+        ) : (
+          <DialogueBox>
+            Tem certeza? Isso apaga o progresso deste navegador.
+            <div className="modal-actions">
+              <CommandButton onClick={() => setConfirmReset(false)}>Cancelar</CommandButton>
+              <CommandButton
+                onClick={() => {
+                  resetGame();
+                  setConfirmReset(false);
+                }}
+              >
+                Apagar tudo
+              </CommandButton>
+            </div>
+          </DialogueBox>
+        )}
+      </div>
+      {adm && (
+        <div className="menu-section adm-panel">
+          <h3 className="title-font panel-subtitle">ADM — ferramenta de teste (isolado do save)</h3>
+          <div className="panel-actions">
+            <CommandButton onClick={() => admGrant('money')}>+₽ 1.000.000</CommandButton>
+            <CommandButton onClick={() => admGrant('balls')}>+Bolas</CommandButton>
+            <CommandButton onClick={() => admGrant('level')}>Parceiro +10 Nv</CommandButton>
+            <CommandButton onClick={() => admGrant('unlock')}>Desbloquear mapa</CommandButton>
+            <CommandButton onClick={() => admGrant('pm')}>+60 PM / Rebirth</CommandButton>
+            <CommandButton onClick={() => admGrant('mega')}>Kit Mega completo</CommandButton>
+          </div>
+        </div>
+      )}
+      <footer className="fan-note">
+        Projeto de fã, sem fins lucrativos. Pokémon © Nintendo/Game Freak/Creatures.
+        Dados via PokéAPI (snapshot local). Fontes Silkscreen e Chakra Petch (OFL).
+      </footer>
+    </div>
+  );
+}
