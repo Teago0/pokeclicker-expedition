@@ -3,6 +3,7 @@ import { TYPE_COLORS, type PokemonType } from '../../data/pokemon';
 import { itemById } from '../../data/items';
 import { spriteAnchorOffset } from '../../data/spriteBounds';
 import { SPRITE_DATA } from '../../data/spriteData';
+const sprite = (p: string) => SPRITE_DATA[p];
 
 /** Componentes base do design system (Fase 0 §5). Sem regra de jogo aqui. */
 
@@ -10,13 +11,35 @@ export function DialogueBox({ children, showCursor = false }: { children: ReactN
   return (
     <div className="dialogue-box" role="status">
       {children}
-      {showCursor && <span className="cursor-blink" aria-hidden="true">▼</span>}
+      {showCursor && (
+        <img src={sprite(`sprites/ui/arrow-cursor.png`)} alt="" width={22} height={18} draggable={false} className="cursor-blink dialogue-cursor" aria-hidden="true" />
+      )}
     </div>
   );
 }
 
+/** Sprite real de UI Gen III vendorizado (pret/pokeemerald, ver docs/assets.md). */
+export function UiSprite({ name, className = '', width, height }: { name: string; className?: string; width?: number; height?: number }) {
+  return <img src={sprite(`sprites/ui/${name}`)} alt="" width={width} height={height} draggable={false} className={`ui-sprite ${className}`} aria-hidden="true" />;
+}
+
 export function CommandButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" {...props} className={`command-button ${props.className ?? ''}`} />;
+}
+
+const TAB_ICONS: Record<string, string> = {
+  Equipe: 'ui/party-ball.png',
+  Mochila: 'ui/bag.png',
+  'Pokédex': 'ui-items/town-map.png',
+  Jornada: 'ui-items/bicycle.png',
+  Menu: 'ui-items/vs-seeker.png',
+  Batalha: 'items/master-ball.png',
+};
+
+export function TabIcon({ label }: { label: string }) {
+  const icon = TAB_ICONS[label];
+  if (!icon) return null;
+  return <img src={sprite(`sprites/${icon}`)} alt="" width={26} height={26} draggable={false} className="tab-icon" aria-hidden="true" />;
 }
 
 export function AngularTab({
@@ -28,10 +51,29 @@ export function AngularTab({
   children: ReactNode;
   onClick: () => void;
 }) {
+  const label = typeof children === 'string' ? children : undefined;
   return (
-    <button type="button" role="tab" aria-selected={selected} className="angular-tab" data-label={typeof children === 'string' ? children : undefined} onClick={onClick}>
-      {children}
+    <button type="button" role="tab" aria-selected={selected} className="angular-tab" data-label={label} onClick={onClick}>
+      {label && <TabIcon label={label} />}
+      <span className="tab-label">{children}</span>
     </button>
+  );
+}
+
+/** Ícone de menu (party icon Gen VII) vendorizado da PokéAPI. */
+export function MenuIcon({ speciesId, size = 40 }: { speciesId: number; size?: number }) {
+  return (
+    <img
+      src={sprite(`sprites/icons/${speciesId}.png`)}
+      alt=""
+      width={size}
+      height={Math.round(size * 0.75)}
+      loading="lazy"
+      draggable={false}
+      className="menu-icon"
+      aria-hidden="true"
+      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+    />
   );
 }
 
@@ -43,12 +85,6 @@ export function SegmentedBar({ fraction, color }: { fraction: number; color: str
       <div className="ticks" />
     </div>
   );
-}
-
-function hpColor(fraction: number): string {
-  if (fraction > 0.5) return 'var(--hp-green)';
-  if (fraction > 0.2) return 'var(--hp-yellow)';
-  return 'var(--hp-red)';
 }
 
 /**
@@ -63,6 +99,9 @@ export function HpPlate({
   maxHp,
   visible = true,
   shiny = false,
+  caught = false,
+  expFraction,
+  side = 'foe',
 }: {
   name: string;
   level: number;
@@ -70,21 +109,51 @@ export function HpPlate({
   maxHp: number;
   visible?: boolean;
   shiny?: boolean;
+  /** Já capturado: mini Pokébola na placa, como nos jogos principais. */
+  caught?: boolean;
+  /** Barra EXP azul sob o HP (placa do parceiro). */
+  expFraction?: number;
+  side?: 'foe' | 'partner';
 }) {
   if (!visible) return null;
-  const fraction = maxHp > 0 ? Math.max(0, hp / maxHp) : 0;
+  const fraction = maxHp > 0 ? Math.max(0, Math.min(1, hp / maxHp)) : 0;
+  const hpState = fraction > 0.5 ? 'is-high' : fraction > 0.2 ? 'is-mid' : 'is-low';
   return (
-    <div className="hp-plate">
-      <div className="plate-name">
-        <span>
-          {name}
-          {shiny && <span className="shiny-mark" aria-label="shiny"> ✦</span>}
-        </span>
-        <span className="tabular">Nv {level}</span>
-      </div>
-      <SegmentedBar fraction={fraction} color={hpColor(fraction)} />
-      <div className="plate-hp-text">
-        {Math.max(0, Math.ceil(hp))} / {Math.ceil(maxHp)}
+    <div className={`hp-plate databox is-${side}`}>
+      <img
+        src={sprite(`sprites/ui/databox-${side === 'foe' ? 'foe' : 'partner'}.png`)}
+        alt=""
+        draggable={false}
+        className="databox-sprite"
+        aria-hidden="true"
+      />
+      <div className="databox-content">
+        <div className="plate-name">
+          <span className="plate-species">
+            {caught && (
+              <img src={sprite(`sprites/ui/caught-indicator.png`)} alt="" width={14} height={14} draggable={false} className="plate-caught" title="Já capturado" />
+            )}
+            {name}
+            {shiny && <span className="shiny-mark" aria-label="shiny"> ✦</span>}
+          </span>
+          <span className="plate-level tabular">Nv {level}</span>
+        </div>
+        <div className="plate-hp-row">
+          <span className={`plate-hp-bar ${hpState}`} role="img" aria-label={`HP ${Math.max(0, Math.ceil(hp))} de ${Math.ceil(maxHp)}`}>
+            <img src={sprite(`sprites/ui/hp-bar.png`)} alt="" draggable={false} className="plate-hp-track" aria-hidden="true" />
+            <span className="plate-hp-clip" style={{ width: `${fraction * 100}%` }}>
+              <img src={sprite(`sprites/ui/hp-bar.png`)} alt="" draggable={false} className="plate-hp-fill-img" aria-hidden="true" />
+            </span>
+          </span>
+        </div>
+        <div className="plate-hp-text tabular">
+          {Math.max(0, Math.ceil(hp))} / {Math.ceil(maxHp)}
+        </div>
+        {expFraction !== undefined && (
+          <span className="plate-exp-bar plate-exp-clip" aria-hidden="true" style={{ width: `${Math.max(0, Math.min(1, expFraction)) * 100}%` }}>
+            <img src={sprite(`sprites/ui/exp-bar.png`)} alt="" draggable={false} className="plate-exp-fill-img" aria-hidden="true" />
+          </span>
+        )}
       </div>
     </div>
   );
@@ -116,9 +185,9 @@ export function PokemonSprite({
    */
   anchored?: boolean;
 }) {
-  const front = SPRITE_DATA[`sprites/pokemon/${speciesId}.png`];
+  const front = sprite(`sprites/pokemon/${speciesId}.png`);
   const src = back
-    ? (SPRITE_DATA[`sprites/pokemon/back/${shiny ? 'shiny/' : ''}${speciesId}.png`] ?? front)
+    ? sprite(`sprites/pokemon/back/${shiny ? 'shiny/' : ''}${speciesId}.png`)
     : front;
   const img = (
     <img
@@ -162,7 +231,7 @@ export function ItemIcon({ itemId, size = 32 }: { itemId: string; size?: number 
   }
   return (
     <img
-      src={SPRITE_DATA[`sprites/items/${item.sprite}`]}
+      src={sprite(`sprites/items/${item.sprite}`)}
       alt=""
       width={size}
       height={size}
@@ -173,10 +242,17 @@ export function ItemIcon({ itemId, size = 32 }: { itemId: string; size?: number 
   );
 }
 
+const TYPE_ICON_IDS: Record<PokemonType, number> = {
+  Normal: 1, Lutador: 2, Voador: 3, Veneno: 4, Terra: 5, Pedra: 6,
+  Inseto: 7, Fantasma: 8, Aço: 9, Fogo: 10, Água: 11, Planta: 12,
+  Elétrico: 13, Psíquico: 14, Gelo: 15, Dragão: 16, Sombrio: 17, Fada: 18,
+};
+
 export function TypeChip({ type }: { type: PokemonType }) {
   return (
-    <span className="type-chip" style={{ background: TYPE_COLORS[type] }}>
-      {type}
+    <span className="type-chip" style={{ background: TYPE_COLORS[type] }} title={type}>
+      <img src={sprite(`sprites/types/${TYPE_ICON_IDS[type]}.png`)} alt="" width={52} height={11} loading="lazy" draggable={false} aria-hidden="true" />
+      <span className="type-chip-label">{type}</span>
     </span>
   );
 }

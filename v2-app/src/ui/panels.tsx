@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { SPRITE_DATA } from '../data/spriteData';
 import { BALANCE, clickDamage, clickUpgradeCost, memberDps, rouletteBatchCost, xpForNextLevel } from '../config/balance';
 import { nextSlotCost, priceOf, rouletteFreeReady } from '../core/economy';
 import { prestigeAvailable, prestigeReward } from '../core/prestige';
@@ -16,9 +17,11 @@ import {
   CommandButton,
   DialogueBox,
   ItemIcon,
+  MenuIcon,
   PokemonSprite,
   SegmentedBar,
   TypeChip,
+  UiSprite,
 } from './components';
 
 /** Painéis dos menus (equipe, mochila/loja, Pokédex, roleta, jornada, menu). */
@@ -56,7 +59,7 @@ export function TeamPanel({ state }: { state: GameState }) {
               className={`member-card ${index === state.partnerIndex ? 'is-partner' : ''} ${index === selected ? 'is-selected' : ''}`}
               onClick={() => setSelected(index)}
             >
-              <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={64} alt={species.name} />
+              <MenuIcon speciesId={member.speciesId} size={56} />
               <div className="member-info">
                 <strong>
                   {species.name}
@@ -164,7 +167,7 @@ export function BagPanel({ state }: { state: GameState }) {
   return (
     <div className="panel">
       <div className="panel-head">
-        <h2 className="title-font">Mochila</h2>
+        <h2 className="title-font"><UiSprite name="bag.png" className="panel-head-sprite" width={30} height={39} /> Mochila</h2>
         <span className="panel-sub">₽ {formatMoney(state.money)}</span>
       </div>
       <div className="bag-subtabs" role="tablist" aria-label="Seções da mochila">
@@ -453,7 +456,7 @@ export function DexPanel({ state }: { state: GameState }) {
                 {seen ? species.name : '???'}
                 {shiny && ' ✦'}
               </span>
-              <span className="dex-id">#{String(species.id).padStart(3, '0')}</span>
+              <span className="dex-id">{caught && <UiSprite name="dex-caught-ball.png" className="dex-caught-sprite" width={14} height={14} />}#{String(species.id).padStart(3, '0')}</span>
             </button>
           );
         })}
@@ -603,7 +606,16 @@ export function JourneyPanel({ state }: { state: GameState }) {
           const earned = gym.badge ? state.badges.includes(gym.badge) : false;
           return (
             <span key={gym.id} className={`badge-chip ${earned ? 'is-earned' : ''}`} title={gym.badge}>
-              {earned ? '◆' : '◇'} {gym.badge?.replace('Insígnia ', '')}
+              <img
+                src={SPRITE_DATA[`sprites/badges/${GYM_STAGES.indexOf(gym) + 1}.png`]}
+                alt=""
+                width={22}
+                height={22}
+                loading="lazy"
+                draggable={false}
+                aria-hidden="true"
+              />
+              {gym.badge?.replace('Insígnia ', '')}
             </span>
           );
         })}
@@ -631,12 +643,22 @@ export function JourneyPanel({ state }: { state: GameState }) {
             <li key={stage.id}>
               <button
                 type="button"
-                className={`journey-stop is-${stage.kind} ${current ? 'is-current' : ''} ${cleared ? 'is-cleared' : ''}`}
+                className={`journey-stop is-${stage.kind} ${current ? 'is-current' : ''} ${cleared ? 'is-cleared' : ''} ${unlocked ? '' : 'is-locked'}`}
                 disabled={!unlocked}
                 onClick={() => travel(stage.index)}
               >
                 <span className="journey-marker" aria-hidden="true">
-                  {cleared ? '◆' : current ? '▶' : unlocked ? '○' : '✕'}
+                  {current ? <UiSprite name="party-ball.png" className="journey-ball" width={26} height={26} /> : cleared
+                      ? '✓'
+                      : !unlocked
+                        ? '✕'
+                        : stage.kind === 'gym'
+                          ? '◆'
+                          : stage.kind === 'elite' || stage.kind === 'champion'
+                            ? '♛'
+                            : stage.kind === 'bonus'
+                              ? '★'
+                              : '●'}
                 </span>
                 <span className="journey-info">
                   <strong>{unlocked ? stage.name : '???'}</strong>
