@@ -29,3 +29,70 @@ Não use estes arquivos comercialmente nem os redistribua como se fossem seus.
 - **Sem sprite do Cabo Link e do Ovo**: ícones em CSS.
 - Sprites são servidos do próprio bundle (sem hotlink), com `loading`
   preguiçoso na Pokédex; o palco carrega só o inimigo/parceiro atuais.
+
+## Rodada fan game (2026-12-16) — assets de UI vendorizados
+
+Pesquisa: Eevee Expo "Free Battle UI" (free-to-use em fan game, sem
+monetização) não tinha download direto acessível no ambiente; itch.io
+packs equivalentes eram pagos ou genéricos. Assets reais usados vêm do
+mesmo repositório já documentado acima (PokeAPI/sprites, arte oficial
+sem licença livre, projeto de fã não comercial), baixados e
+vendorizados localmente — nenhum hotlink em runtime:
+
+| Asset | Onde | Uso |
+|---|---|---|
+| Party/menu icons Gen VII (151 + Steelix/Scizor) | `public/sprites/icons/<id>.png` | Party screen (Equipe) |
+| Badges 1–8 | `public/sprites/badges/<n>.png` | Chips de insígnia na Jornada |
+| Type icons Gen IX (18) | `public/sprites/types/<id>.png` | Vendorizados; chip mantém rótulo PT (ícone traz texto EN) |
+| Item sprites de menu (town-map, bicycle, coin-case, vs-seeker, lucky-egg…) | `public/sprites/ui-items/*.png` | Ícones das abas/nav |
+
+Recriado em CSS (sem asset livre equivalente): databox de HP dos jogos
+principais (placa, chanfro, HP segmentado por faixa, EXP, mini
+Pokébola de capturado), caixas de diálogo creme de borda dupla, party
+screen, trilha da Jornada. Backup pré-virada: branch/tag
+`backup/pre-fangame-ui-2026-12-16` (commit `0aee1c6`).
+
+## Rodada sprites reais de UI (2026-12-16)
+
+Backup do estado anterior: branch/tag `backup/pre-sprites-ui-2026-12-16`.
+
+Sprites **reais dos jogos Gen III** vendorizados em `public/sprites/ui/`
+pelo script reproduzível `scripts/vendor_ui_sprites.py`, a partir da
+decompilação pública **pret/pokeemerald** (`graphics/*` no GitHub).
+Arte oficial Game Freak, sem licença livre — projeto de fã não comercial,
+sem hotlink em runtime. O índice 0 da paleta (transparente no GBA) vira
+alpha 0 e cada sprite é recortado no conteúdo:
+
+| Asset | Origem na decompilação | Uso |
+|---|---|---|
+| `databox-foe.png` / `databox-partner.png` | `battle_interface/healthbox_singles_opponent.png` / `healthbox_singles_player.png` | Placa de HP literal do jogo (inimigo/parceiro) |
+| `hp-bar.png` / `exp-bar.png` | `battle_interface/hpbar.png` / `expbar.png` | Barra HP segmentada e EXP dentro da placa |
+| `caught-indicator.png` | `battle_interface/ball_caught_indicator.png` | Mini Pokébola de já-capturado na placa |
+| `arrow-cursor.png` / `scroll-indicator.png` | `interface/arrow_cursor.png` / `scroll_indicator.png` | Cursor de seleção (aba ativa, parceiro, diálogo) |
+| `party-ball.png` | `party_menu/pokeball.png` | Aba Equipe e marcador "você está aqui" da Jornada |
+| `bag.png` | `bag/bag_male.png` (1º frame) | Aba/cabeçalho da Mochila |
+| `dex-caught-ball.png` | `pokedex/caught_ball.png` | Capturado na Pokédex |
+| `window-frame.png` / `message-box.png` | `text_window/1.png` / `message_box.png` | Moldura de diálogo/painéis (border-image) |
+
+Recriado/ajustado por cima do sprite real: texto da placa (nome/Nv/números
+em fonte legível), cor da barra HP por faixa (filtro sobre o sprite),
+preenchimento EXP sobre a faixa do databox do parceiro. Eevee Expo/itch.io
+continuam sem download direto utilizável no ambiente; a decompilação
+pública foi a fonte acessível e fiel.
+
+## Grande revisão visual (2026-12-16) — plataformas de batalha reais
+
+Backup do estado anterior: branch/tag `backup/pre-revisao-visual-2026-12-16`.
+
+Plataformas elípticas **reais dos jogos Gen III** vendorizadas em
+`public/sprites/battle/platform-<bioma>.png` pelo script reproduzível
+`scripts/vendor_battle_platforms.py`, a partir da decompilação pública
+**pret/pokeemerald** (`graphics/battle_environment/<ambiente>/tiles.png`):
+grass=`long_grass`, forest=`tall_grass`, cave/tower=`cave`,
+water=`water`, pond=`pond_water`, gym=`building`, city=`rock`,
+elite=`stadium`, sand=`sand`, sky=`sky`. A elipse do inimigo
+(128×32) é recortada dos tiles e o fundo ao redor vira alpha por
+flood fill. Arte oficial Game Freak, sem licença livre — projeto de
+fã não comercial, sem hotlink em runtime. O fundo do palco é o
+gradiente céu/chão limpo dos jogos Gen III (o background original é
+gradiente + plataformas; não há ilustração de árvores para rippar).

@@ -32,7 +32,7 @@ let css = readFileSync(join('dist/assets', cssFile), 'utf8');
 
 // Caminhos relativos para file://.
 js = js.replaceAll('/sprites/', 'sprites/');
-css = css.replaceAll('url(/assets/', 'url(assets/');
+css = css.replaceAll('url(/assets/', 'url(assets/').replaceAll('url(/sprites/', 'url(sprites/').replaceAll('url(/v2/sprites/', 'url(sprites/');
 // Script embutido não pode fechar a tag antes da hora.
 js = js.replaceAll('</script', '<\\/script');
 

@@ -22,6 +22,7 @@ import {
   Modal,
   PokemonSprite,
   SegmentedBar,
+  TabIcon,
   TypeChip,
 } from './ui/components';
 import { formatMoney } from './ui/format';
@@ -187,7 +188,9 @@ export default function App() {
         const id = ++floaterId.current;
         setFloaters((f) => [
           ...f.slice(-13),
-          { id, text: `+₽ ${formatMoney(event.money)}`, crit: false, superEffective: false, x: 66, y: 20, kind: 'money' as const },
+          // Revisão 5: sobre o sprite do inimigo, longe das placas de HP
+          // (em x66/y20 o +₽ nascia sobre os números do databox no mobile).
+          { id, text: `+₽ ${formatMoney(event.money)}`, crit: false, superEffective: false, x: 74, y: 44, kind: 'money' as const },
         ]);
         setTimeout(() => setFloaters((f) => f.filter((n) => n.id !== id)), 950);
       }
@@ -622,6 +625,8 @@ export default function App() {
                 hp={state.enemy.hp}
                 maxHp={state.enemy.maxHp}
                 shiny={state.enemy.shiny}
+                caught={state.dexCaught.includes(enemy.id)}
+                side="foe"
               />
               {matchup === 'super' && state.started && (
                 <div className="matchup-tag is-super">Super efetivo!</div>
@@ -647,6 +652,8 @@ export default function App() {
                   hp={state.boss ? state.boss.partnerHp : partnerPlateMaxHp}
                   maxHp={state.boss ? state.boss.partnerMaxHp : partnerPlateMaxHp}
                   visible
+                  side="partner"
+                  expFraction={partnerMember.xp / xpForNextLevel(partnerMember.level)}
                 />
               </div>
             )}
@@ -759,7 +766,7 @@ export default function App() {
           </section>
 
           <div className="goal-strip">
-            <DialogueBox showCursor>
+            <DialogueBox>
               <strong>Próxima Meta:</strong>{' '}
               {hint ?? (
                 <>
@@ -925,25 +932,31 @@ export default function App() {
       </div>
 
       <nav className="bottom-nav" aria-label="Navegação">
-        <button type="button" className={tab === 'batalha' ? 'is-selected' : ''} onClick={() => setTab('batalha')}>
-          Batalha
+        <button type="button" data-label="Batalha" className={tab === 'batalha' ? 'is-selected' : ''} onClick={() => setTab('batalha')}>
+          <TabIcon label="Batalha" />
+          <span className="tab-label">Batalha</span>
         </button>
-        <button type="button" className={tab === 'equipe' ? 'is-selected' : ''} onClick={() => setTab('equipe')}>
-          Equipe
+        <button type="button" data-label="Equipe" className={tab === 'equipe' ? 'is-selected' : ''} onClick={() => setTab('equipe')}>
+          <TabIcon label="Equipe" />
+          <span className="tab-label">Equipe</span>
         </button>
-        <button type="button" className={tab === 'mochila' ? 'is-selected' : ''} onClick={() => setTab('mochila')}>
-          Mochila
+        <button type="button" data-label="Mochila" className={tab === 'mochila' ? 'is-selected' : ''} onClick={() => setTab('mochila')}>
+          <TabIcon label="Mochila" />
+          <span className="tab-label">Mochila</span>
         </button>
-        <button type="button" className={tab === 'pokedex' ? 'is-selected' : ''} onClick={() => setTab('pokedex')}>
-          Pokédex
+        <button type="button" data-label="Pokédex" className={tab === 'pokedex' ? 'is-selected' : ''} onClick={() => setTab('pokedex')}>
+          <TabIcon label="Pokédex" />
+          <span className="tab-label">Pokédex</span>
         </button>
         {journeyUnlocked && (
-          <button type="button" className={tab === 'jornada' ? 'is-selected' : ''} onClick={() => setTab('jornada')}>
-            Jornada
+          <button type="button" data-label="Jornada" className={tab === 'jornada' ? 'is-selected' : ''} onClick={() => setTab('jornada')}>
+            <TabIcon label="Jornada" />
+            <span className="tab-label">Jornada</span>
           </button>
         )}
-        <button type="button" className={tab === 'menu' ? 'is-selected' : ''} onClick={() => setTab('menu')}>
-          Menu
+        <button type="button" data-label="Menu" className={tab === 'menu' ? 'is-selected' : ''} onClick={() => setTab('menu')}>
+          <TabIcon label="Menu" />
+          <span className="tab-label">Menu</span>
         </button>
       </nav>
 
