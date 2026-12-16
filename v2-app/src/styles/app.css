@@ -4280,3 +4280,93 @@ body {
 .panel .panel-hint, .panel .panel-empty { color: #4a4436; }
 .panel .dialogue-box, .panel .dialogue-box strong,
 .panel .dialogue-box li { color: #2b2b3a; }
+
+/* ===== Issues do teste de 16/12/2026 (Renan) =====
+   4: página principal sem scroll em desktop (rodapé de créditos saiu da
+   tela principal e mora no Menu; carcaça travada em 100dvh, só o painel
+   lateral rola por dentro quando a lista é longa). 6: sprites do TIME
+   maiores, selo de tipo sem cobrir o nível, ícone de aba sem cair sobre
+   o rótulo, HP legível. 2: bola zerada apagada. 5: dica da Sincronia.
+   7: Pokébola do logo balança ao clicar. Só transform/opacity animam. */
+.ball-choice.is-empty { opacity: 0.45; filter: grayscale(0.7); cursor: not-allowed; }
+.meter-hint {
+  margin: 2px 0 0; font-size: 12px; line-height: 1.3; color: #4a4436;
+}
+.pokeball-button { cursor: pointer; border-radius: 50%; }
+.pokeball-button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.pokeball-button.is-wiggling .pokeball { animation: pokeball-wiggle 420ms var(--ease-ui); }
+@keyframes pokeball-wiggle {
+  0% { transform: rotate(0deg) scale(1); }
+  30% { transform: rotate(-16deg) scale(1.08); }
+  60% { transform: rotate(14deg) scale(1.08); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+/* Time: sprite legível e tipo em linha própria, sem cobrir "Nv". */
+.team-mini { align-items: flex-start; }
+.team-mini .pokemon-sprite { width: 52px; height: 52px; flex: none; }
+.team-mini > div { display: flex; flex-direction: column; gap: 2px; }
+.team-mini-types { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.team-mini .type-chip { position: static; }
+
+/* Abas: ícone sobre o rótulo é o desenho; respiro para não encostar. */
+.angular-tab { gap: 5px; min-height: 60px; padding: 8px 3px 7px; }
+.bottom-nav button { gap: 5px; min-height: 58px; }
+.tab-icon { width: 22px; height: 22px; flex: none; }
+.tab-label { line-height: 1.15; }
+.angular-tab[aria-selected='true'] .tab-icon { transform: scale(1.05); }
+
+/* HP: selo em texto real sobre o glifo do sprite + número legível. */
+.plate-hp-bar { height: 13px; }
+.databox-content { padding-top: 9px; }
+.is-partner .databox-content { padding-top: 10px; }
+.plate-hp-bar::after {
+  content: 'HP'; position: absolute; left: 1px; top: 50%;
+  transform: translateY(-50%); z-index: 2; pointer-events: none;
+  font-size: 9px; font-weight: 900; line-height: 1.2;
+  color: #f8d838; background: #2b2b3a; border-radius: 3px; padding: 0 3px;
+}
+.plate-hp-text {
+  color: #2b2b3a; font-weight: 800; font-size: 13px; line-height: 1.25;
+  text-shadow: none;
+}
+.hp-plate:has(.plate-hp-bar.is-low) .plate-hp-text { color: #b91c1c; }
+
+@media (min-width: 761px) {
+  .game-shell {
+    height: calc(100dvh - 20px);
+    overflow: hidden;
+  }
+  .layout { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+  .center-column, .side-column, .team-column { min-height: 0; }
+  .center-column > .stage {
+    flex: 1 1 auto; height: auto; min-height: 260px; max-height: 600px;
+  }
+  .dex-detail-screen { flex: 1 1 auto; min-height: 0; }
+  .team-column { overflow-y: auto; }
+  .side-column { display: flex; flex-direction: column; }
+  .panel-wrap { flex: 1 1 auto; min-height: 0; }
+  .panel { height: 100%; max-height: none; overflow-y: auto; }
+}
+@media (min-width: 1081px) {
+  .layout { grid-template-columns: 206px minmax(0, 1fr) 372px; }
+}
+@media (min-width: 1081px) and (max-width: 1240px) {
+  .layout { grid-template-columns: 198px minmax(0, 1fr) 348px; }
+}
+@media (max-width: 760px) {
+  .stage {
+    height: clamp(232px, calc(100dvh - 612px), 360px);
+    min-height: clamp(232px, calc(100dvh - 612px), 360px);
+  }
+  .plate-hp-bar { height: 12px; }
+  .databox-content { padding-top: 7px; }
+  .is-partner .databox-content { padding-top: 8px; }
+}
+.panel { scrollbar-width: thin; overscroll-behavior: contain; }
+.team-mini { min-height: 72px; }
+.member-info { gap: 5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pokeball-button.is-wiggling .pokeball { animation: none !important; }
+}

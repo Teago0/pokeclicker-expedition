@@ -193,7 +193,9 @@ export function BagPanel({ state }: { state: GameState }) {
               type="button"
               role="radio"
               aria-checked={state.selectedBall === ball}
-              className={`ball-choice ${state.selectedBall === ball ? 'is-selected' : ''}`}
+              className={`ball-choice ${state.selectedBall === ball ? 'is-selected' : ''} ${count === 0 ? 'is-empty' : ''}`}
+              disabled={count === 0}
+              title={count === 0 ? 'Sem estoque — compre na PokéMart abaixo para selecionar' : undefined}
               onClick={() => setBall(ball as BallId)}
             >
               <ItemIcon itemId={ball} size={36} />
@@ -205,13 +207,14 @@ export function BagPanel({ state }: { state: GameState }) {
       </div>
       <p className="panel-hint">
         A bola escolhida é arremessada a cada selvagem derrotado (e consumida).
-        Master Ball é captura garantida — guarde para um lendário.
+        Bola sem estoque não pode ser selecionada. Master Ball é captura
+        garantida — guarde para um lendário.
       </p>
 
       <h3 className="title-font panel-subtitle">PokéMart</h3>
       {!shopOpen ? (
         <DialogueBox>
-          A loja abre quando você limpar a Rota 1. Junte ₽ derrotando selvagens!
+          A loja abre ao chegar em {stageByIndex(BALANCE.unlocks.shopStage).name}. Junte ₽ derrotando selvagens!
         </DialogueBox>
       ) : (
         <>
@@ -541,10 +544,16 @@ export function DexDetailScreen({
               </dd>
             </div>
             <div>
-              <dt>Onde aparece</dt>
+              <dt>Onde aparece selvagem</dt>
               <dd>
                 {habitats.length > 0
-                  ? habitats.map((stage) => stage.name).join(' · ')
+                  ? habitats
+                      .map((stage) =>
+                        stage.kind === 'route' || stage.kind === 'bonus'
+                          ? stage.name
+                          : `entorno de ${stage.name}`,
+                      )
+                      .join(' · ')
                   : 'Não aparece selvagem — evolua ou receba de presente.'}
               </dd>
             </div>
@@ -795,7 +804,18 @@ export function MenuPanel({ state }: { state: GameState }) {
   const admGrant = useGameStore((s) => s.admGrant);
   const [importCode, setImportCode] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmImport, setConfirmImport] = useState(false);
+  const [backupCode, setBackupCode] = useState('');
   const preview = importCode.trim() ? previewImport(importCode) : null;
+  const exportCode = exportSave(state, state.lastSeenAt);
+  const copyCode = async (code: string, okText: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast(okText);
+    } catch {
+      showToast('Não consegui copiar automaticamente — selecione o código e copie manualmente.');
+    }
+  };
   const stage = stageByIndex(state.stage);
 
   return (
@@ -832,14 +852,23 @@ export function MenuPanel({ state }: { state: GameState }) {
         <h3 className="title-font panel-subtitle">Save</h3>
         <label>
           Exportar (copie e guarde)
-          <textarea readOnly rows={3} value={exportSave(state, state.lastSeenAt)} onFocus={(e) => e.target.select()} />
+          <textarea readOnly rows={3} value={exportCode} onFocus={(e) => e.target.select()} />
         </label>
+        <div className="panel-actions">
+          <CommandButton onClick={() => void copyCode(exportCode, 'Save copiado! Guarde em lugar seguro.')}>
+            Copiar save
+          </CommandButton>
+        </div>
         <label>
           Importar
           <textarea
             rows={3}
             value={importCode}
-            onChange={(e) => setImportCode(e.target.value)}
+            onChange={(e) => {
+              setImportCode(e.target.value);
+              setConfirmImport(false);
+              setBackupCode('');
+            }}
             placeholder="Cole o código do save…"
           />
         </label>
@@ -847,17 +876,55 @@ export function MenuPanel({ state }: { state: GameState }) {
           (preview ? (
             <DialogueBox>
               Prévia: {preview.badges} insígnias · Pokédex {preview.pokedex} · etapa {preview.stage}.
-              <div className="modal-actions">
-                <CommandButton
-                  onClick={() => {
-                    importState(preview.state);
-                    setImportCode('');
-                    showToast('Save importado!');
-                  }}
-                >
-                  Substituir save atual
-                </CommandButton>
-              </div>
+              {!confirmImport ? (
+                <div className="modal-actions">
+                  <CommandButton
+                    onClick={() => {
+                      // Backup do save atual ANTES de qualquer substituição:
+                      // coleção é sagrada, importar nunca é um clique só.
+                      setBackupCode(exportCode);
+                      setConfirmImport(true);
+                    }}
+                  >
+                    Revisar substituição…
+                  </CommandButton>
+                </div>
+              ) : (
+                <>
+                  <p>
+                    Isso substitui o save atual deste navegador pelo código colado.
+                    Guarde o backup abaixo se quiser voltar atrás.
+                  </p>
+                  <label>
+                    Backup do save atual
+                    <textarea readOnly rows={3} value={backupCode} onFocus={(e) => e.target.select()} />
+                  </label>
+                  <div className="modal-actions">
+                    <CommandButton onClick={() => void copyCode(backupCode, 'Backup do save atual copiado!')}>
+                      Copiar backup
+                    </CommandButton>
+                    <CommandButton
+                      onClick={() => {
+                        setConfirmImport(false);
+                        setBackupCode('');
+                      }}
+                    >
+                      Cancelar
+                    </CommandButton>
+                    <CommandButton
+                      onClick={() => {
+                        importState(preview.state);
+                        setImportCode('');
+                        setConfirmImport(false);
+                        setBackupCode('');
+                        showToast('Save importado!');
+                      }}
+                    >
+                      Confirmar: substituir save atual
+                    </CommandButton>
+                  </div>
+                </>
+              )}
             </DialogueBox>
           ) : (
             <p className="panel-hint">Código inválido.</p>

@@ -210,7 +210,10 @@ export const BALANCE = {
 
   /** Desbloqueio gradual (onboarding por revelação, sem parede de texto). */
   unlocks: {
-    shopStage: 2,
+    // Loja aberta desde a Rota 1: com 15 bolas iniciais e 80 KOs para
+    // limpar a rota, travar o PokéMart deixava a captura impossível no
+    // começo (teste 16/12/2026). Comprar bola é a válvula da coleção.
+    shopStage: 1,
     rouletteStage: 4,
     journeyStage: 2,
   },
