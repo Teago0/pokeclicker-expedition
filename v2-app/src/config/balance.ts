@@ -164,8 +164,11 @@ export const BALANCE = {
      * economia em qualquer ponto da campanha. Dentro do dia, cada giro
      * extra encarece o próximo (anti-farm); lote até 100.
      */
-    extraCostKills: 4,
-    extraCostGrowth: 1.02,
+    // Reteste 16/12: custo 4 fazia o EV só em ₽ valer ~2,12× o giro.
+    // 12 KOs de renda + crescimento 3% mantém prêmio/item atraente sem
+    // transformar giro pago em farm de caixa; giro grátis segue tempero.
+    extraCostKills: 12,
+    extraCostGrowth: 1.03,
     maxBatch: 100,
     /** Prêmio em ₽ = moneyReward(enemyHp(etapa)) * isto (jackpot multiplica). */
     moneyPrizeKills: 25,

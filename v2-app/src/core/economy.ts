@@ -218,8 +218,12 @@ export interface RouletteResult {
   message?: string;
 }
 
-function dayKey(now: number): string {
-  return new Date(now).toISOString().slice(0, 10);
+/** Dia local do jogador: reset da roleta à meia-noite local, não UTC. */
+export function rouletteDayKey(now: number): string {
+  const date = new Date(now);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 export function rouletteFreeReady(state: GameState, now: number): boolean {
@@ -256,7 +260,7 @@ export function spinRoulette(
 ): RouletteResult {
   const events: GameEvent[] = [];
   const count = Math.max(1, Math.min(BALANCE.roulette.maxBatch, Math.floor(spins)));
-  const today = dayKey(now);
+  const today = rouletteDayKey(now);
   const extrasToday = state.roulette.extrasDay === today ? state.roulette.extrasToday : 0;
   const useFree = count === 1 && rouletteFreeReady(state, now);
   const cost = useFree ? 0 : rouletteBatchCost(count, extrasToday, state.stage);

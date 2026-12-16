@@ -247,6 +247,9 @@ export default function App() {
             );
           }
         }
+        if (!event.success) {
+          showToast(`${speciesById(event.speciesId).name} escapou da bola!`);
+        }
         if (event.success && useGameStore.getState().state.totalCaptures === 1) {
           showToast('Dano automático do time desbloqueado! Agora seus Pokémon atacam junto.');
         }
@@ -1119,6 +1122,8 @@ export default function App() {
                 ` Capturou ${offlineReport.captures.length}: ${offlineReport.captures
                   .map((c) => speciesById(c.speciesId).name + (c.shiny ? ' ✦' : ''))
                   .join(', ')}.`}
+              {offlineReport.ballsUsed > 0 &&
+                ` Usou ${offlineReport.ballsUsed} bola(s) do estoque.`}
               {offlineReport.hatched > 0 && ` ${offlineReport.hatched} ovo(s) chocaram!`}
               {offlineReport.sonho &&
                 ' Sonho Compartilhado: Sincronia cheia, giro grátis pronto e dano ampliado por 2 min!'}

@@ -62,7 +62,7 @@ describe('captura + hold (regressão Marco 2.5.1)', () => {
     expect(
       useGameStore.getState().events.some((e) => e.event.type === 'captureAttempt'),
     ).toBe(true);
-    expect(screen.getByText(/Gotcha!|escapou da bola/)).toBeTruthy();
+    expect(screen.getAllByText(/Gotcha!|escapou da bola/).length).toBeGreaterThan(0);
   });
 
   it('Teste 2: segurar ataque → lançar Pokébola → captura dispara E ataque contínuo para', () => {

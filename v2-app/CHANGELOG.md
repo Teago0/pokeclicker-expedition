@@ -1,5 +1,23 @@
 # Changelog
 
+## [Não lançado] — Reteste da revisão 14 (2026-12-16)
+
+- **Offline seguro**: voltar durante chefe troca o Pokémon do treinador
+  por selvagem da rota; captura offline consome bolas comuns do estoque
+  (nunca Master Ball) e para sem estoque.
+- **Save recuperável**: time inválido/vazio promove a caixa ou reconstrói
+  da Pokédex/inicial; sem registro válido volta à escolha de inicial sem
+  apagar coleção/insígnias. Inimigo de chefe inconsistente é saneado.
+- **Roleta sem farm**: giro extra custa 12 KOs de renda e cresce 3% ao
+  dia (só `config/balance.ts`); dia vira no horário local. Simulação:
+  Liga em 43,8 min sem Rebirth/Mega, Pokédex 87/151, 1ª renascença 21 PM.
+- **Standalone de clone limpo**: favicon vem do data URI versionado e
+  `dist/sprites` só é copiado se existir.
+- **Polimento do reteste**: insígnias com nome completo, dica de Sincronia
+  legível, sprite assentado no detalhe da Pokédex, busca vazia com ação
+  de limpar, toast de captura que falhou, cabeçalhos estáveis no Menu e
+  selo de build no rodapé do Menu. Mega X/Y não vaza em espécie não vista.
+
 ## [Não lançado] — Revisão 14 (2026-12-16)
 
 - **Menu alinhado**: Rever tutorial / Copiar save / Apagar save em

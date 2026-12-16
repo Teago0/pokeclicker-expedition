@@ -141,7 +141,7 @@ export function sanitize(state: Partial<GameState>, now: number): GameState {
   }
   if (!merged.starterId && merged.team.length > 0) {
     const line: Record<number, number> = { 1: 1, 2: 1, 3: 1, 4: 4, 5: 4, 6: 4, 7: 7, 8: 7, 9: 7 };
-    merged.starterId = line[merged.team[merged.partnerIndex]?.speciesId] ?? 4;
+    merged.starterId = line[merged.team[merged.partnerIndex]?.speciesId] ?? 0;
   }
   merged.stage = Math.min(TOTAL_STAGES, Math.max(1, merged.stage || 1));
   merged.maxStageUnlocked = Math.min(
@@ -181,16 +181,44 @@ export function sanitize(state: Partial<GameState>, now: number): GameState {
     shiny: !!m.shiny,
   });
   merged.team = merged.team.filter(validMember).map(cleanMember);
-  if (merged.team.length === 0) merged.team = base.team;
   merged.box = merged.box.filter(validMember).map(cleanMember);
-  merged.partnerIndex = Math.min(merged.partnerIndex, merged.team.length - 1);
+  if (merged.started && merged.team.length === 0) {
+    // Recuperação sem apagar coleção: caixa vira parceiro; sem caixa,
+    // reconstrói da Pokédex/inicial; sem nenhum registro, volta à escolha
+    // de inicial mantendo dinheiro/insígnias/coleção que existirem.
+    if (merged.box.length > 0) {
+      merged.team = [merged.box[0]];
+      merged.box = merged.box.slice(1);
+    } else {
+      const recoveryId = merged.dexCaught[0] ??
+        ([1, 4, 7].includes(merged.starterId) ? merged.starterId : undefined);
+      if (recoveryId) {
+        merged.team = [{ speciesId: recoveryId, level: 5, xp: 0, shiny: merged.dexShiny.includes(recoveryId) }];
+        merged.dexSeen = [...new Set([...merged.dexSeen, recoveryId])];
+        merged.dexCaught = [...new Set([...merged.dexCaught, recoveryId])];
+      } else {
+        merged.started = false;
+        merged.starterId = 0;
+      }
+    }
+  }
+  merged.partnerIndex = merged.team.length > 0
+    ? Math.min(Math.max(0, merged.partnerIndex || 0), merged.team.length - 1)
+    : 0;
   if (!['poke-ball', 'great-ball', 'ultra-ball', 'master-ball'].includes(merged.selectedBall)) {
     merged.selectedBall = 'poke-ball';
   }
-  if (merged.enemy && merged.enemy.maxHp > 0) {
+  const enemyValid = !!merged.enemy &&
+    Number.isInteger(merged.enemy.speciesId) &&
+    merged.enemy.speciesId >= 1 && merged.enemy.speciesId <= 212 &&
+    Number.isFinite(merged.enemy.hp) && Number.isFinite(merged.enemy.maxHp) &&
+    merged.enemy.hp > 0 && merged.enemy.maxHp > 0;
+  if (enemyValid) {
     merged.enemy = { ...merged.enemy, hp: Math.min(merged.enemy.hp, merged.enemy.maxHp) };
   }
-  if (!merged.enemy || typeof merged.enemy.hp !== 'number' || merged.enemy.hp <= 0) {
+  // Estado inconsistente de save antigo/import/offline: Pokémon de chefe
+  // sem batalha de chefe nunca pode ficar capturável na tela.
+  if (!enemyValid || (!merged.boss && merged.enemy.boss)) {
     return spawnEnemy({ ...merged, boss: null }, { next: () => 0 }, now);
   }
   return merged;
