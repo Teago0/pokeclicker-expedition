@@ -101,8 +101,12 @@ describe('ancoragem dos sprites na plataforma', () => {
     const partnerAnchor = container.querySelector('.partner-stand .sprite-anchor');
     expect(enemyAnchor).not.toBeNull();
     expect(partnerAnchor).not.toBeNull();
-    expect(Number(enemyAnchor?.getAttribute('data-anchor-dy'))).toBeCloseTo(38.54, 1);
-    expect(Number(partnerAnchor?.getAttribute('data-anchor-dy'))).toBeCloseTo(26.04, 1);
+    // Arena usa GIF animado Gen V recortado no conteúdo: pés já na base
+    // da caixa, deslocamento zero (o offset do PNG continua testado acima).
+    expect(Number(enemyAnchor?.getAttribute('data-anchor-dy'))).toBe(0);
+    expect(Number(partnerAnchor?.getAttribute('data-anchor-dy'))).toBe(0);
+    expect(enemyAnchor?.querySelector('img')?.getAttribute('src')).toContain('.gif');
+    expect(partnerAnchor?.querySelector('img')?.getAttribute('src')).toContain('animated/back/');
     expect(container.querySelector('.enemy-platform')).not.toBeNull();
     expect(container.querySelector('.partner-platform')).not.toBeNull();
   });

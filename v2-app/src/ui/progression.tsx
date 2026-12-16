@@ -101,7 +101,7 @@ export function MegaCinematic({
       </div>
       <div className="mega-flash" aria-hidden="true" />
       <div className="mega-reveal" aria-hidden="true">
-        <PokemonSprite speciesId={megaSpriteId} size={236} className="mega-contour-glow" alt="" anchored />
+        <PokemonSprite speciesId={megaSpriteId} size={236} className="mega-contour-glow" alt="" anchored animated />
         <span className="mega-reveal-stars">
           {Array.from({ length: 8 }, (_, i) => (
             <span key={i} className={`mega-star star-${i}`}>✦</span>
