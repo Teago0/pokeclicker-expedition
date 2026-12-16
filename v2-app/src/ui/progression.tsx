@@ -42,8 +42,9 @@ export function MegaCinematic({
       skippable={skippable}
       onDone={onDone}
     >
-      <div className="mega-charge" aria-hidden="true">
-        <PokemonSprite speciesId={speciesId} size={150} className="mega-charge-sprite" alt="" />
+      <div className="mega-stage" aria-hidden="true">
+      <div className="mega-charge">
+        <PokemonSprite speciesId={speciesId} size={210} className="mega-charge-sprite" alt="" animated />
         <span className="mega-sparks">
           {Array.from({ length: 10 }, (_, i) => (
             <span key={i} className={`mega-spark spark-${i}`} />
@@ -107,6 +108,7 @@ export function MegaCinematic({
             <span key={i} className={`mega-star star-${i}`}>✦</span>
           ))}
         </span>
+      </div>
       </div>
       <DialogueBox>
         <strong>{megaName}!</strong> O vínculo com seu parceiro rompeu os limites!

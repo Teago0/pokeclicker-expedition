@@ -4210,3 +4210,73 @@ body {
 /* Revisão 12 — chão visível ATRÁS do Pokémon (arena + detalhe). */
 .enemy-platform, .partner-platform { z-index: 0; }
 .enemy-shake, .partner-lunge { position: relative; z-index: 1; }
+
+/* ===== Revisão 13 (2026-12-16): Mega centrada sem quadrado + contraste =====
+   Prints do Thiago: a Mega "começa lá em cima, depois desce" e termina
+   com um quadrado azul atrás do sprite; resumo da roleta ilegível.
+   Causas: carga/bola/revelação eram linhas separadas do grid do overlay
+   (centros diferentes) e o glow de 34px estourava a caixa do sprite,
+   desenhando o retângulo dela. Agora tudo mora num palco fixo de 260px
+   no mesmo centro; glow contido, só no contorno. */
+.mega-cinematic {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: flex-end; gap: 12px;
+  padding: 20px 16px calc(28px + env(safe-area-inset-bottom, 0px));
+}
+.mega-stage {
+  position: absolute; left: 50%; top: 44%;
+  width: 260px; height: 260px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.mega-stage .mega-charge,
+.mega-stage .mega-black-ball,
+.mega-stage .mega-reveal {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+}
+.mega-stage .mega-black-ball {
+  width: 238px; height: 238px; margin: auto;
+  left: 0; right: 0; top: 0; bottom: 0;
+}
+.mega-stage .mega-infall,
+.mega-stage .mega-light-rays,
+.mega-stage .mega-shards {
+  position: absolute; left: 50%; top: 50%;
+}
+.mega-stage .mega-flash { position: fixed; inset: 0; }
+.mega-stage .mega-charge-sprite,
+.mega-stage .mega-reveal .pokemon-sprite {
+  width: 210px; height: 210px;
+  padding: 0 !important;
+  object-fit: contain; object-position: center;
+  background: transparent;
+}
+/* Glow só no contorno e contido na caixa: nenhum retângulo visível. */
+.mega-reveal .mega-contour-glow {
+  filter:
+    drop-shadow(0 0 2px rgb(255 255 255 / 0.95))
+    drop-shadow(0 0 5px rgb(103 232 249 / 0.9))
+    drop-shadow(0 0 10px rgb(168 85 247 / 0.75))
+    drop-shadow(0 0 16px rgb(59 130 246 / 0.45));
+}
+.mega-cinematic .dialogue-box { position: relative; z-index: 5; }
+.mega-cinematic > .command-button { position: relative; z-index: 5; }
+@media (max-width: 760px) {
+  .mega-stage { width: 230px; height: 230px; top: 42%; }
+  .mega-stage .mega-black-ball { width: 212px; height: 212px; }
+  .mega-stage .mega-charge-sprite,
+  .mega-stage .mega-reveal .pokemon-sprite { width: 188px; height: 188px; }
+}
+
+/* Contraste: painel virou creme, mas textos da era do painel escuro
+   ficaram claros sobre claro (roleta, listas, toggles, ajuda). */
+.panel .summary-list,
+.panel .prize-legend li,
+.panel .toggle-row,
+.panel .help-list,
+.panel label { color: #2b2b3a; }
+.panel .prize-legend li { border-bottom-color: rgb(138 122 82 / 0.35); }
+.panel .panel-hint, .panel .panel-empty { color: #4a4436; }
+.panel .dialogue-box, .panel .dialogue-box strong,
+.panel .dialogue-box li { color: #2b2b3a; }
