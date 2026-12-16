@@ -10,7 +10,7 @@
  *
  * Uso: npm run build && node scripts/package-standalone.mjs <pasta-saida>
  */
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const outDir = process.argv[2];
@@ -29,6 +29,11 @@ if (!jsFile || !cssFile) {
 
 let js = readFileSync(join('dist/assets', jsFile), 'utf8');
 let css = readFileSync(join('dist/assets', cssFile), 'utf8');
+// Favicon vem do mesmo data URI versionado em index.html: clone limpo não
+// tem public/sprites (sprites vivem embutidos no bundle).
+const indexHtml = readFileSync('index.html', 'utf8');
+const favicon = indexHtml.match(/<link rel="icon"[^>]+href="([^"]+)"/)?.[1];
+if (!favicon) throw new Error('favicon não encontrado em index.html');
 
 // Caminhos relativos para file://.
 js = js.replaceAll('/sprites/', 'sprites/');
@@ -42,7 +47,7 @@ const html = `<!doctype html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
-    <link rel="icon" type="image/png" href="data:image/png;base64,${readFileSync('public/sprites/items/poke-ball.png').toString('base64')}" />
+    <link rel="icon" type="image/png" href="${favicon}" />
     <title>PokéClicker</title>
     <style>${css}</style>
   </head>
@@ -64,7 +69,10 @@ if (js.includes('/sprites/')) throw new Error('sprite com caminho absoluto');
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(join(outDir, 'assets'), { recursive: true });
 writeFileSync(join(outDir, 'index.html'), html);
-cpSync('dist/sprites', join(outDir, 'sprites'), { recursive: true });
+// Sprites atuais são embutidos; cópia legada só se o build gerar a pasta.
+if (existsSync('dist/sprites')) {
+  cpSync('dist/sprites', join(outDir, 'sprites'), { recursive: true });
+}
 for (const file of assets) {
   if (file.endsWith('.woff') || file.endsWith('.woff2')) {
     cpSync(join('dist/assets', file), join(outDir, 'assets', file));

@@ -4498,3 +4498,46 @@ body {
 
 /* Revisão 14 — mapa de talentos: wheel zoom não encadeia scroll. */
 .talent-map { overscroll-behavior: contain; }
+
+/* ===== Reteste revisão 14 (16/12/2026) =====
+   Insígnia sem corte, Sincronia legível no fundo escuro, detalhe da
+   Pokédex assentado, busca vazia visível, Menu com cabeçalho/seções
+   estáveis ao rolar e selo de build. Só transform/opacity animam. */
+.badge-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  max-width: 100%; white-space: normal; overflow: visible;
+  text-overflow: clip; line-height: 1.25;
+}
+.badge-chip img { flex: none; margin-right: 0; }
+.meter-strip .meter-hint { color: #d7e6f5; font-weight: 650; }
+.dex-detail-sprite .sprite-anchor {
+  position: relative; z-index: 1; display: block; line-height: 0;
+}
+.dex-detail-platform { margin-top: -18px; }
+.dex-detail-sprite .pokemon-sprite.is-grounded { transform: none; }
+.panel-empty {
+  display: grid; gap: 10px; justify-items: start;
+  padding: 14px; border: 2px dashed rgb(138 122 82 / 0.65);
+  border-radius: 14px; background: rgb(255 253 242 / 0.72);
+}
+.panel-empty p { margin: 0; }
+.panel-head {
+  position: sticky; top: -1px; z-index: 6;
+  background: linear-gradient(180deg, #fff8dc, #f7ead0);
+  padding-top: 10px;
+}
+.menu-section > .panel-subtitle {
+  position: sticky; top: 58px; z-index: 5;
+  background: linear-gradient(180deg, #fff8dc, #f7ead0);
+  padding: 8px 0 6px; margin-top: 14px;
+}
+.build-version {
+  display: inline-block; font-weight: 900; color: #2b2b3a;
+  background: #ffcb05; border: 2px solid #060b16; border-radius: 999px;
+  padding: 3px 10px; margin-bottom: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dex-detail-sprite .pokemon-sprite.is-levitating {
+    animation: none !important; transform: translateY(-13px);
+  }
+}

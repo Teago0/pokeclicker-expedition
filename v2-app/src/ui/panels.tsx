@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
+import { APP_VERSION } from '../config/version';
 import { BALANCE, clickDamage, clickUpgradeCost, memberDps, rouletteBatchCost, xpForNextLevel } from '../config/balance';
-import { nextSlotCost, priceOf, rouletteFreeReady } from '../core/economy';
+import { nextSlotCost, priceOf, rouletteDayKey, rouletteFreeReady } from '../core/economy';
 import { teamAutoDamageUnlocked } from '../core/engine';
 import { prestigeAvailable, prestigeReward } from '../core/prestige';
 import type { GameState } from '../core/types';
@@ -398,7 +399,18 @@ export function DexPanel({ state, onSelect }: { state: GameState; onSelect?: (sp
         </div>
       </div>
       {visible.length === 0 && (
-        <p className="panel-empty">Nenhuma espécie encontrada com essa busca/filtro.</p>
+        <div className="panel-empty" role="status">
+          <p>Nenhuma espécie encontrada com essa busca/filtro.</p>
+          {(search || filter !== 'todos') && (
+            <button
+              type="button"
+              className="filter-chip"
+              onClick={() => { setSearch(''); setFilter('todos'); }}
+            >
+              Limpar busca e filtro
+            </button>
+          )}
+        </div>
       )}
       <div className="dex-grid">
         {visible.map((species) => {
@@ -478,7 +490,8 @@ export function DexDetailScreen({
     setMegaCinematic(false);
     setShowShiny(false);
   }
-  const previewStone =
+  // Espécie ainda não vista não vaza Mega Stone/X/Y nem nome da forma.
+  const previewStone = !seen ? null :
     ownedStones.find((stone) => stone.id === previewStoneId) ??
     ownedStones.find((stone) => stone.id === state.selectedMegaStone) ??
     ownedStones[0] ??
@@ -528,6 +541,7 @@ export function DexDetailScreen({
             size={264}
             alt={showMega ? previewStone.megaName : seen ? species.name : 'desconhecido'}
             animated={seen}
+            anchored
             className={`${showMega ? 'mega-contour-glow' : ''} ${
               isLevitating(showMega ? previewStone.megaSpriteId : species.id)
                 ? 'is-levitating'
@@ -669,7 +683,7 @@ export function RoulettePanel({ state }: { state: GameState }) {
 
   const freeReady = rouletteFreeReady(state, now);
   const cooldownLeft = Math.max(0, Math.ceil((state.roulette.freeReadyAt - now) / 1000));
-  const today = new Date(now).toISOString().slice(0, 10);
+  const today = rouletteDayKey(now);
   const extrasToday = state.roulette.extrasDay === today ? state.roulette.extrasToday : 0;
   const batchCost = rouletteBatchCost(qty, extrasToday, state.stage);
 
@@ -808,7 +822,7 @@ export function JourneyPanel({ state }: { state: GameState }) {
                 draggable={false}
                 aria-hidden="true"
               />
-              {gym.badge?.replace('Insígnia ', '')}
+              {gym.badge}
             </span>
           );
         })}
@@ -1050,6 +1064,8 @@ export function MenuPanel({ state }: { state: GameState }) {
         </div>
       )}
       <footer className="fan-note">
+        <span className="build-version">{APP_VERSION}</span>
+        <br />
         Projeto de fã, sem fins lucrativos. Pokémon © Nintendo/Game Freak/Creatures.
         Dados via PokéAPI (snapshot local). Fontes Silkscreen e Chakra Petch (OFL).
       </footer>
