@@ -34,6 +34,7 @@ function useAnimatedGif(url: string | null): string | null {
   return url ? animCache.get(url) ?? (loaded?.url === url ? loaded.src : null) : null;
 }
 
+
 /** prefers-reduced-motion ao vivo: GIF animado vira sprite estático. */
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(
@@ -187,6 +188,10 @@ export function HpPlate({
           <span className="plate-level tabular">Nv {level}</span>
         </div>
         <div className="plate-hp-row">
+          {/* Selo HP único, em texto real ≥12px ao lado da barra. O selo
+              gravado no sprite hp-bar.png é recortado no CSS (offset da
+              imagem) — nada de "HP" duplicado/sobreposto. */}
+          <span className="plate-hp-label" aria-hidden="true">HP</span>
           <span className={`plate-hp-bar ${hpState}`} role="img" aria-label={`HP ${Math.max(0, Math.ceil(hp))} de ${Math.ceil(maxHp)}`}>
             <img src={sprite('sprites/ui/hp-bar.png')} alt="" draggable={false} className="plate-hp-track" aria-hidden="true" />
             <span className="plate-hp-clip" style={{ width: `${fraction * 100}%` }}>
@@ -198,9 +203,17 @@ export function HpPlate({
           {Math.max(0, Math.ceil(hp))} / {Math.ceil(maxHp)}
         </div>
         {expFraction !== undefined && (
-          <span className="plate-exp-bar plate-exp-clip" aria-hidden="true" style={{ width: `${Math.max(0, Math.min(1, expFraction)) * 100}%` }}>
-            <img src={sprite('sprites/ui/exp-bar.png')} alt="" draggable={false} className="plate-exp-fill-img" aria-hidden="true" />
-          </span>
+          <div className="plate-exp-row" aria-hidden="true">
+            <span className="plate-exp-label">EXP</span>
+            <span className="plate-exp-bar">
+              <span
+                className="plate-exp-clip"
+                style={{ width: `${Math.max(0, Math.min(1, expFraction)) * 100}%` }}
+              >
+                <img src={sprite('sprites/ui/exp-bar.png')} alt="" draggable={false} className="plate-exp-fill-img" aria-hidden="true" />
+              </span>
+            </span>
+          </div>
         )}
       </div>
     </div>

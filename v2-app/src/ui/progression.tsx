@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BALANCE } from '../config/balance';
 import { prestigeAvailable, prestigeReward } from '../core/prestige';
 import { stoneAction } from '../core/progression';
@@ -195,6 +195,22 @@ function TalentTree({ state }: { state: GameState }) {
     y: Math.min(220, Math.max(-220, v.y)),
   });
   const selected = selectedId ? talentById(selectedId) : null;
+  // Revisão 14 — roda do mouse sobre o mapa dá zoom SEM scrollar a
+  // página/painel. O onWheel do React é passivo (preventDefault não
+  // segura o scroll), então o listener é nativo e não-passivo.
+  const mapRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setView((v) => clampView({ ...v, scale: v.scale + (e.deltaY < 0 ? 0.1 : -0.1) }));
+    };
+    map.addEventListener('wheel', onWheel, { passive: false });
+    return () => map.removeEventListener('wheel', onWheel);
+    // clampView é puro e estável o bastante; listener montado 1x.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const connections = useMemo(
     () =>
@@ -220,6 +236,7 @@ function TalentTree({ state }: { state: GameState }) {
         <span className="panel-sub">arraste, use a roda do mouse ou as setas do teclado</span>
       </div>
       <div
+        ref={mapRef}
         className="talent-map"
         role="group"
         aria-label="Mapa da árvore de talentos"
@@ -237,9 +254,6 @@ function TalentTree({ state }: { state: GameState }) {
           );
         }}
         tabIndex={0}
-        onWheel={(e) => {
-          setView((v) => clampView({ ...v, scale: v.scale + (e.deltaY < 0 ? 0.1 : -0.1) }));
-        }}
         onKeyDown={(e) => {
           const step = 36;
           if (e.key === 'ArrowLeft') setView((v) => clampView({ ...v, x: v.x + step }));
