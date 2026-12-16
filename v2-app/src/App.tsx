@@ -29,7 +29,7 @@ import { formatMoney } from './ui/format';
 import { useOverlayFailsafe } from './ui/useOverlayFailsafe';
 import { HoldAttackController } from './ui/holdAttack';
 import { useNowMs } from './ui/useNow';
-import { BagPanel, DexPanel, JourneyPanel, MenuPanel, RoulettePanel, TeamPanel } from './ui/panels';
+import { BagPanel, DexDetailScreen, DexPanel, JourneyPanel, MenuPanel, RoulettePanel, TeamPanel } from './ui/panels';
 import { MegaCinematic, ProgressPanel, RebirthScene } from './ui/progression';
 import './styles/app.css';
 
@@ -111,6 +111,9 @@ export default function App() {
 
   // Boot direto na batalha com o painel na Equipe — nunca no Menu/configuração.
   const [tab, setTab] = useState<Tab>('equipe');
+  // Detalhe da Pokédex ocupa a área principal (palco/comandos); a lista
+  // continua montada ao lado, preservando o scroll dela.
+  const [dexDetailId, setDexDetailId] = useState<number | null>(null);
   const [ballClicks, setBallClicks] = useState(0);
   const [floaters, setFloaters] = useState<FloatingNumber[]>([]);
   const [shakeKey, setShakeKey] = useState(0);
@@ -608,6 +611,15 @@ export default function App() {
         </aside>
 
         <section className="center-column">
+          {dexDetailId !== null ? (
+            <DexDetailScreen
+              state={state}
+              speciesId={dexDetailId}
+              onClose={() => setDexDetailId(null)}
+              onNavigate={setDexDetailId}
+            />
+          ) : (
+            <>
           <section className={`stage theme-${stage.theme} ${isBossStage ? 'is-boss' : ''} ${syncOn ? 'is-synchrony-active' : ''} ${megaForm ? 'is-mega-active' : ''}`} aria-label={`Batalha em ${stage.name}`}>
             <div key={stage.index} className="stage-scenery" aria-hidden="true">
               <span className="scenery-far" />
@@ -688,7 +700,7 @@ export default function App() {
               onContextMenu={(e) => e.preventDefault()}
             >
               <span key={shakeKey} className="enemy-shake">
-                <PokemonSprite speciesId={enemy.id} shiny={state.enemy.shiny} size={168} alt={enemy.name} anchored />
+                <PokemonSprite speciesId={enemy.id} shiny={state.enemy.shiny} size={168} alt={enemy.name} anchored animated />
               </span>
               {state.enemy.shiny && <span className="shiny-sparkle" aria-hidden="true">✦</span>}
               <span className="enemy-platform" aria-hidden="true" />
@@ -701,6 +713,7 @@ export default function App() {
                     shiny={partnerMember.shiny}
                     back
                     anchored
+                    animated
                     size={156}
                     className={`partner-sprite partner-back ${megaForm ? 'mega-contour-glow' : ''}`}
                     alt={megaForm ? megaForm.megaName : partnerSpecies.name}
@@ -730,7 +743,7 @@ export default function App() {
             ))}
             {captureFx && (
               <div className="capture-fx" aria-hidden="true">
-                <PokemonSprite speciesId={captureFx.speciesId} shiny={captureFx.shiny} size={120} />
+                <PokemonSprite speciesId={captureFx.speciesId} shiny={captureFx.shiny} size={120} animated />
                 <span className={`capture-ball ${captureFx.success ? 'is-success' : 'is-fail'}`}>
                   <ItemIcon itemId={captureFx.ball} size={44} />
                 </span>
@@ -921,6 +934,8 @@ export default function App() {
             Clique {damageNow.toFixed(1)} · {teamAutoDamageUnlocked(state) ? `Time ${dpsNow.toFixed(1)} DPS` : 'Time: capture 1 Pokémon p/ dano automático'} · Pokédex{' '}
             {state.dexCaught.filter((id) => id <= 151).length}/151
           </p>
+            </>
+          )}
         </section>
 
         <section className="side-column">
@@ -936,7 +951,22 @@ export default function App() {
           <div key={tab} className="panel-wrap">
             {tab === 'equipe' && <TeamPanel state={state} />}
             {tab === 'mochila' && <BagPanel state={state} />}
-            {tab === 'pokedex' && <DexPanel state={state} />}
+            {tab === 'pokedex' && (
+              <DexPanel
+                state={state}
+                onSelect={(id) => {
+                  stopHold();
+                  setDexDetailId(id);
+                  if (window.innerWidth < 761) {
+                    requestAnimationFrame(() =>
+                      document
+                        .querySelector('.dex-detail-screen')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                    );
+                  }
+                }}
+              />
+            )}
             {tab === 'roleta' && rouletteUnlocked && <RoulettePanel state={state} />}
             {tab === 'jornada' && journeyUnlocked && <JourneyPanel state={state} />}
             {tab === 'progresso' && progressUnlocked && (

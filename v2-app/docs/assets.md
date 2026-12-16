@@ -96,3 +96,23 @@ flood fill. Arte oficial Game Freak, sem licença livre — projeto de
 fã não comercial, sem hotlink em runtime. O fundo do palco é o
 gradiente céu/chão limpo dos jogos Gen III (o background original é
 gradiente + plataformas; não há ilustração de árvores para rippar).
+
+## Sprites animados Gen V (2026-12-16)
+
+Pedido do Thiago: Pokémon com animações em batalha. GIFs animados
+**Gen V (Black/White)** vendorizados em
+`public/sprites/pokemon/animated/[back/][shiny/]<id>.gif` pelo script
+reproduzível `scripts/vendor_animated_sprites.py`, a partir do mesmo
+repositório **PokeAPI/sprites** (`sprites/pokemon/versions/generation-v/black-white/animated/`).
+Arte oficial Game Freak, sem licença livre — projeto de fã não
+comercial, sem hotlink em runtime.
+
+Cobertura medida: **170/170 frente, 170/170 costas, 170/170 shiny,
+170/170 costas shiny** (151 de Kanto + Steelix/Scizor + 17 Megas —
+inclusive Mega tem GIF animado nessa fonte; nenhum fallback por
+ausência). Total: 680 GIFs, ~26 MB no bundle local/standalone; na
+publicação GitHub Pages eles vão como arquivos de texto base64
+carregados sob demanda (só o inimigo/parceiro atuais), para não
+inflar o JS. Uso: inimigo, parceiro de costas, captura e revelação
+Mega. `prefers-reduced-motion`, forma sem GIF ou erro de carga caem
+para o PNG estático. Painéis/Pokédex continuam estáticos (performance).

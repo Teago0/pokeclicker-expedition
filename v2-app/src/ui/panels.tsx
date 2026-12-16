@@ -341,7 +341,7 @@ export function BagPanel({ state }: { state: GameState }) {
 
 type DexFilter = 'todos' | 'capturados' | 'vistos' | 'faltam' | 'shiny';
 
-export function DexPanel({ state }: { state: GameState }) {
+export function DexPanel({ state, onSelect }: { state: GameState; onSelect?: (speciesId: number) => void }) {
   const [filter, setFilter] = useState<DexFilter>('todos');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -361,7 +361,6 @@ export function DexPanel({ state }: { state: GameState }) {
     [filter, search, state.dexCaught, state.dexSeen, state.dexShiny],
   );
 
-  const selected = selectedId ? speciesById(selectedId) : null;
 
   return (
     <div className="panel">
@@ -393,43 +392,6 @@ export function DexPanel({ state }: { state: GameState }) {
           ))}
         </div>
       </div>
-      {selected && (
-        <DialogueBox>
-          <div className="dex-detail">
-            <PokemonSprite
-              speciesId={selected.id}
-              shiny={state.dexShiny.includes(selected.id)}
-              silhouette={!state.dexSeen.includes(selected.id)}
-              size={72}
-              alt={selected.name}
-            />
-            <div>
-              <strong>
-                #{String(selected.id).padStart(3, '0')}{' '}
-                {state.dexSeen.includes(selected.id) ? selected.name : '???'}
-                {selected.legendary && ' · Lendário'}
-              </strong>
-              <span className="type-row">
-                {selected.types.map((t) => (
-                  <TypeChip key={t} type={t} />
-                ))}
-              </span>
-              <span>
-                {state.dexCaught.includes(selected.id)
-                  ? 'Capturado!'
-                  : state.dexSeen.includes(selected.id)
-                    ? 'Visto, ainda não capturado.'
-                    : 'Ainda não encontrado em Kanto.'}{' '}
-                Chance base de captura: {Math.round(selected.captureChance * 100)}%.
-                {selected.evolution?.kind === 'level' &&
-                  ` Evolui para ${speciesById(selected.evolution.toId).name} no Nv ${selected.evolution.level}.`}
-                {selected.evolution?.kind === 'item' &&
-                  ` Evolui para ${speciesById(selected.evolution.toId).name} com ${itemById(selected.evolution.itemId).name}.`}
-              </span>
-            </div>
-          </div>
-        </DialogueBox>
-      )}
       {visible.length === 0 && (
         <p className="panel-empty">Nenhuma espécie encontrada com essa busca/filtro.</p>
       )}
@@ -442,8 +404,8 @@ export function DexPanel({ state }: { state: GameState }) {
             <button
               key={species.id}
               type="button"
-              className={`dex-cell ${caught ? 'is-caught' : seen ? 'is-seen' : 'is-unknown'}`}
-              onClick={() => setSelectedId(species.id)}
+              className={`dex-cell ${caught ? 'is-caught' : seen ? 'is-seen' : 'is-unknown'} ${selectedId === species.id ? 'is-selected' : ''}`}
+              onClick={() => { setSelectedId(species.id); onSelect?.(species.id); }}
               title={seen ? species.name : '???'}
             >
               <PokemonSprite
@@ -463,6 +425,139 @@ export function DexPanel({ state }: { state: GameState }) {
         })}
       </div>
     </div>
+  );
+}
+
+
+/**
+ * Tela de detalhe da Pokédex na ÁREA PRINCIPAL (palco/comandos), pedido
+ * do Thiago: clicar na lista abre aqui — sprite grande animado e infos —
+ * sem precisar subir o painel de volta. A lista continua montada ao
+ * lado, então a posição de scroll dela não se perde. A batalha segue
+ * rodando atrás (idle); voltar retoma a tela de batalha.
+ */
+export function DexDetailScreen({
+  state,
+  speciesId,
+  onClose,
+  onNavigate,
+}: {
+  state: GameState;
+  speciesId: number;
+  onClose: () => void;
+  onNavigate: (speciesId: number) => void;
+}) {
+  const species = speciesById(speciesId);
+  const seen = state.dexSeen.includes(species.id);
+  const caught = state.dexCaught.includes(species.id);
+  const hasShiny = state.dexShiny.includes(species.id);
+  const [showShiny, setShowShiny] = useState(false);
+  const shiny = hasShiny && showShiny;
+  const evolvesFrom = SPECIES.find((s) => s.evolution?.toId === species.id);
+  const habitats = STAGES.filter((stage) => stage.spawnIds.includes(species.id));
+  const evoText = !species.evolution
+    ? 'Não evolui.'
+    : species.evolution.kind === 'level'
+      ? `Evolui para ${speciesById(species.evolution.toId).name} no Nv ${species.evolution.level}.`
+      : `Evolui para ${speciesById(species.evolution.toId).name} com ${itemById(species.evolution.itemId).name}.`;
+  return (
+    <section className="dex-detail-screen" aria-label={`Pokédex: ${seen ? species.name : 'desconhecido'}`}>
+      <div className="dex-detail-head">
+        <button type="button" className="dex-detail-back" onClick={onClose}>
+          ← Voltar à batalha
+        </button>
+        <span className="dex-detail-number tabular">
+          #{String(species.id).padStart(3, '0')} / 151
+        </span>
+        <span className="dex-detail-nav">
+          <button
+            type="button"
+            aria-label="Pokémon anterior"
+            disabled={species.id <= 1}
+            onClick={() => onNavigate(species.id - 1)}
+          >
+            ‹ Anterior
+          </button>
+          <button
+            type="button"
+            aria-label="Próximo Pokémon"
+            disabled={species.id >= 151}
+            onClick={() => onNavigate(species.id + 1)}
+          >
+            Próximo ›
+          </button>
+        </span>
+      </div>
+      <div className="dex-detail-body">
+        <div className="dex-detail-sprite">
+          <PokemonSprite
+            speciesId={species.id}
+            shiny={shiny}
+            silhouette={!seen}
+            size={264}
+            alt={seen ? species.name : 'desconhecido'}
+            animated={seen}
+          />
+          <span className="dex-detail-platform" aria-hidden="true" />
+          {hasShiny && (
+            <button
+              type="button"
+              className={`dex-shiny-toggle ${showShiny ? 'is-on' : ''}`}
+              onClick={() => setShowShiny((v) => !v)}
+            >
+              {showShiny ? '✦ Shiny' : 'Ver shiny ✦'}
+            </button>
+          )}
+        </div>
+        <div className="dex-detail-info">
+          <h2 className="title-font dex-detail-name">
+            {seen ? species.name : '???'}
+            {species.legendary && seen ? ' · Lendário' : ''}
+            {hasShiny ? ' ✦' : ''}
+          </h2>
+          {seen ? (
+            <span className="type-row">
+              {species.types.map((t) => (
+                <TypeChip key={t} type={t} />
+              ))}
+            </span>
+          ) : (
+            <span className="dex-detail-unknown">Tipo desconhecido</span>
+          )}
+          <dl className="dex-detail-facts">
+            <div>
+              <dt>Status</dt>
+              <dd>{caught ? 'Capturado!' : seen ? 'Visto, ainda não capturado.' : 'Ainda não encontrado em Kanto.'}</dd>
+            </div>
+            <div>
+              <dt>Chance base de captura</dt>
+              <dd>{seen ? `${Math.round(species.captureChance * 100)}%` : '???'}</dd>
+            </div>
+            <div>
+              <dt>Evolução</dt>
+              <dd>
+                {seen ? evoText : '???'}
+                {seen && evolvesFrom ? ` Vem de ${evolvesFrom.name}.` : ''}
+              </dd>
+            </div>
+            <div>
+              <dt>Onde aparece</dt>
+              <dd>
+                {habitats.length > 0
+                  ? habitats.map((stage) => stage.name).join(' · ')
+                  : 'Não aparece selvagem — evolua ou receba de presente.'}
+              </dd>
+            </div>
+            {hasShiny && (
+              <div>
+                <dt>Shiny</dt>
+                <dd>Você já registrou a forma shiny ✦ desta espécie.</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      </div>
+    </section>
   );
 }
 

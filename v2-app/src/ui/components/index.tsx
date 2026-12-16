@@ -1,9 +1,57 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { TYPE_COLORS, type PokemonType } from '../../data/pokemon';
 import { itemById } from '../../data/items';
 import { spriteAnchorOffset } from '../../data/spriteBounds';
+import { ANIMATED_DIMS_BACK, ANIMATED_DIMS_FRONT } from '../../data/animatedSprites';
 import { SPRITE_DATA } from '../../data/spriteData';
 const sprite = (p: string) => SPRITE_DATA[p];
+
+/**
+ * Publicação /v2/: GIFs animados vão como texto base64 em anim/*.txt
+ * (o conector do GitHub só versiona texto) e são buscados sob demanda —
+ * só o inimigo/parceiro/detalhe atuais — virando blob URL em cache.
+ * Assim o JS não carrega 26 MB de GIFs.
+ */
+const animCache = new Map<string, string>();
+function useAnimatedGif(url: string | null): string | null {
+  const [loaded, setLoaded] = useState<{ url: string; src: string } | null>(null);
+  useEffect(() => {
+    if (!url || animCache.has(url)) return;
+    let alive = true;
+    fetch(url)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .then((b64) => {
+        const bin = atob(b64.trim());
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'image/gif' }));
+        animCache.set(url, blobUrl);
+        if (alive) setLoaded({ url, src: blobUrl });
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [url]);
+  return url ? animCache.get(url) ?? (loaded?.url === url ? loaded.src : null) : null;
+}
+
+/** prefers-reduced-motion ao vivo: GIF animado vira sprite estático. */
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = () => setReduced(query.matches);
+    onChange();
+    query.addEventListener?.('change', onChange);
+    return () => query.removeEventListener?.('change', onChange);
+  }, []);
+  return reduced;
+}
 
 /** Componentes base do design system (Fase 0 §5). Sem regra de jogo aqui. */
 
@@ -12,7 +60,7 @@ export function DialogueBox({ children, showCursor = false }: { children: ReactN
     <div className="dialogue-box" role="status">
       {children}
       {showCursor && (
-        <img src={sprite(`sprites/ui/arrow-cursor.png`)} alt="" width={22} height={18} draggable={false} className="cursor-blink dialogue-cursor" aria-hidden="true" />
+        <img src={sprite('sprites/ui/arrow-cursor.png')} alt="" width={22} height={18} draggable={false} className="cursor-blink dialogue-cursor" aria-hidden="true" />
       )}
     </div>
   );
@@ -131,7 +179,7 @@ export function HpPlate({
         <div className="plate-name">
           <span className="plate-species">
             {caught && (
-              <img src={sprite(`sprites/ui/caught-indicator.png`)} alt="" width={14} height={14} draggable={false} className="plate-caught" title="Já capturado" />
+              <img src={sprite('sprites/ui/caught-indicator.png')} alt="" width={14} height={14} draggable={false} className="plate-caught" title="Já capturado" />
             )}
             {name}
             {shiny && <span className="shiny-mark" aria-label="shiny"> ✦</span>}
@@ -140,9 +188,9 @@ export function HpPlate({
         </div>
         <div className="plate-hp-row">
           <span className={`plate-hp-bar ${hpState}`} role="img" aria-label={`HP ${Math.max(0, Math.ceil(hp))} de ${Math.ceil(maxHp)}`}>
-            <img src={sprite(`sprites/ui/hp-bar.png`)} alt="" draggable={false} className="plate-hp-track" aria-hidden="true" />
+            <img src={sprite('sprites/ui/hp-bar.png')} alt="" draggable={false} className="plate-hp-track" aria-hidden="true" />
             <span className="plate-hp-clip" style={{ width: `${fraction * 100}%` }}>
-              <img src={sprite(`sprites/ui/hp-bar.png`)} alt="" draggable={false} className="plate-hp-fill-img" aria-hidden="true" />
+              <img src={sprite('sprites/ui/hp-bar.png')} alt="" draggable={false} className="plate-hp-fill-img" aria-hidden="true" />
             </span>
           </span>
         </div>
@@ -151,7 +199,7 @@ export function HpPlate({
         </div>
         {expFraction !== undefined && (
           <span className="plate-exp-bar plate-exp-clip" aria-hidden="true" style={{ width: `${Math.max(0, Math.min(1, expFraction)) * 100}%` }}>
-            <img src={sprite(`sprites/ui/exp-bar.png`)} alt="" draggable={false} className="plate-exp-fill-img" aria-hidden="true" />
+            <img src={sprite('sprites/ui/exp-bar.png')} alt="" draggable={false} className="plate-exp-fill-img" aria-hidden="true" />
           </span>
         )}
       </div>
@@ -159,7 +207,12 @@ export function HpPlate({
   );
 }
 
-/** Sprite local do bundle. Shiny = filtro de cor + brilho (sem hotlink). */
+/**
+ * Sprite local do bundle. Com `animated`, usa o GIF Gen V vendorizado
+ * (frente/costas, shiny real) — exceto em prefers-reduced-motion, sem
+ * GIF para a forma ou se o GIF falhar: nesses casos cai para o PNG
+ * estático (shiny frontal estático = filtro de cor + brilho).
+ */
 export function PokemonSprite({
   speciesId,
   shiny = false,
@@ -169,6 +222,7 @@ export function PokemonSprite({
   className = '',
   alt = '',
   anchored = false,
+  animated = false,
 }: {
   speciesId: number;
   shiny?: boolean;
@@ -184,11 +238,34 @@ export function PokemonSprite({
    * da arena em vez de flutuar no transparente do PNG.
    */
   anchored?: boolean;
+  /** GIF animado Gen V em batalha (inimigo/parceiro/captura/Mega). */
+  animated?: boolean;
 }) {
+  const base = import.meta.env.BASE_URL ?? '/';
+  const reducedMotion = usePrefersReducedMotion();
+  const gifKey = `${speciesId}-${back}-${shiny}`;
+  const [failedGifKey, setFailedGifKey] = useState<string | null>(null);
+  const gifFailed = failedGifKey === gifKey;
   const front = sprite(`sprites/pokemon/${speciesId}.png`);
-  const src = back
+  const staticSrc = back
     ? sprite(`sprites/pokemon/back/${shiny ? 'shiny/' : ''}${speciesId}.png`)
     : front;
+  const dims = (back ? ANIMATED_DIMS_BACK : ANIMATED_DIMS_FRONT)[speciesId];
+  const useAnimated = animated && !silhouette && !reducedMotion && !gifFailed && dims !== undefined;
+  const gifSrc = useAnimatedGif(
+    useAnimated
+      ? `${base}anim/${back ? 'back/' : ''}${shiny ? 'shiny/' : ''}${speciesId}.txt`
+      : null,
+  );
+  const showingAnimated = useAnimated && gifSrc !== null;
+  const src = showingAnimated ? gifSrc : staticSrc;
+  // O GIF Gen V já vem recortado no conteúdo: dentro da caixa quadrada
+  // responsiva, object-fit: contain + padding proporcional a
+  // max(largura,altura)/96 mantém o tamanho relativo entre espécies
+  // (Bulbasaur pequeno, Charizard grande) com os pés na base da caixa.
+  const animPad = useAnimated
+    ? Math.max(0, (1 - Math.max(dims[0], dims[1]) / 96) / 2) * 100
+    : 0;
   const img = (
     <img
       src={src}
@@ -197,19 +274,29 @@ export function PokemonSprite({
       height={size}
       loading="lazy"
       draggable={false}
-      onError={
-        back
-          ? (e) => {
-              // Forma futura sem sprite de costas: frontal gracioso, sem hotlink.
-              if (e.currentTarget.src !== front) e.currentTarget.src = front;
-            }
+      data-animated={showingAnimated || undefined}
+      style={
+        useAnimated
+          ? { padding: `${animPad * 2}% ${animPad}% 0`, boxSizing: 'border-box' }
           : undefined
       }
-      className={`pokemon-sprite ${shiny && !back ? 'is-shiny' : ''} ${silhouette ? 'is-silhouette' : ''} ${className}`}
+      onError={(e) => {
+        if (useAnimated) {
+          // GIF indisponível: volta ao PNG estático, sem hotlink.
+          setFailedGifKey(gifKey);
+        } else if (back && e.currentTarget.src !== front) {
+          // Forma futura sem sprite de costas: frontal gracioso.
+          e.currentTarget.src = front;
+        }
+      }}
+      className={`pokemon-sprite ${showingAnimated ? 'is-animated' : ''} ${shiny && !back && !showingAnimated ? 'is-shiny' : ''} ${silhouette ? 'is-silhouette' : ''} ${className}`}
     />
   );
   if (!anchored) return img;
-  const { dxPercent, dyPercent } = spriteAnchorOffset(speciesId, back);
+  // GIF recortado: pés já na base da caixa, sem deslocamento do PNG.
+  const { dxPercent, dyPercent } = useAnimated
+    ? { dxPercent: 0, dyPercent: 0 }
+    : spriteAnchorOffset(speciesId, back);
   return (
     <span
       className="sprite-anchor"
