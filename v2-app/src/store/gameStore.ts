@@ -78,6 +78,8 @@ interface GameStore {
   legacyOffer: LegacyPackage | null;
   settings: Settings;
   tutorialOpen: boolean;
+  /** Pausa de leitura (detalhe da Pokédex): loop não consome bolas atrás. */
+  uiPaused: boolean;
   /** Modo ADM secreto: isolado do save real, nunca persistido. */
   adm: boolean;
   toast: string | null;
@@ -104,6 +106,7 @@ interface GameStore {
   declineLegacy: () => void;
   setMuted: (muted: boolean) => void;
   setTutorialOpen: (open: boolean) => void;
+  setUiPaused: (paused: boolean) => void;
   markTutorialSeen: () => void;
   setVolume: (volume: number) => void;
   toggleAdm: () => void;
@@ -237,6 +240,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     legacyOffer,
     settings,
     tutorialOpen: false,
+    uiPaused: false,
     adm: false,
     toast: null,
 
@@ -267,7 +271,15 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
     fleeBoss: () => apply(fleeBoss(get().state, systemRng, Date.now())),
     travel: (stage) => apply(travelToStage(get().state, stage, systemRng, Date.now())),
-    setBall: (ball) => apply({ ...get().state, selectedBall: ball }),
+    setBall: (ball) => {
+      // Bola zerada não seleciona: selecionar desligava a captura sem
+      // querer (teste 16/12/2026). Mantém a anterior e avisa.
+      if ((get().state.inventory[ball] ?? 0) === 0) {
+        get().showToast('Sem estoque dessa bola — compre na PokéMart para selecionar.');
+        return;
+      }
+      apply({ ...get().state, selectedBall: ball });
+    },
     setPartner: (index) => apply(setPartner(get().state, index)),
     swapWithBox: (teamIndex, boxIndex) => {
       const before = get().state;
@@ -353,6 +365,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       set({ settings: next });
     },
     setTutorialOpen: (open) => set({ tutorialOpen: open }),
+    setUiPaused: (paused) => set({ uiPaused: paused }),
     markTutorialSeen: () => {
       const next = { ...get().settings, tutorialSeen: true };
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch { /* sem persistência */ }
@@ -519,6 +532,19 @@ export function startLoop(): () => void {
   let last = performance.now();
   let accumulator = 0;
   const frame = (now: number) => {
+    // Pausa de leitura: tutorial (primeira vez ou revisão) e detalhe da
+    // Pokédex não rodam DPS nem consomem bolas atrás do modal. Sem
+    // catch-up ao voltar: accumulator zera junto.
+    const store = useGameStore.getState();
+    const readingPause =
+      store.uiPaused ||
+      (store.state.started && (store.tutorialOpen || !store.settings.tutorialSeen));
+    if (readingPause) {
+      accumulator = 0;
+      last = now;
+      raf = requestAnimationFrame(frame);
+      return;
+    }
     accumulator += Math.min(now - last, 1000); // teto de catch-up: 1 s
     last = now;
     let { state } = useGameStore.getState();

@@ -1,5 +1,27 @@
 # Changelog
 
+## [Não lançado] — Issues do teste manual (2026-12-16)
+
+Correções das 8 issues do teste do Renan no v2 publicado, sem tocar no v1:
+
+- **Loja desde a Rota 1** (`unlocks.shopStage` 2 → 1, só
+  `config/balance.ts`): com 15 bolas e 80 KOs por rota, travar o PokéMart
+  deixava a captura impossível no começo. Simulação inalterada no ritmo
+  (Liga ~43,8 min sem Rebirth/Mega, 1ª renascença 21 PM).
+- **Bola zerada não seleciona** (botão desabilitado + guarda na store).
+- **Pausa de leitura**: tutorial e detalhe da Pokédex não rodam DPS nem
+  consomem bolas atrás do modal, sem catch-up ao voltar.
+- **Sem scroll na tela principal** (desktop): créditos moram no Menu,
+  carcaça em `100dvh`, só o painel lateral rola por dentro.
+- **Sincronia/DPS explicados** na tela e no tutorial, com números vindos
+  do `balance.ts`; DPS mostra base + tipo/buffs quando difere.
+- **Polimento**: sprites do TIME maiores, tipo sem cobrir nível, ícones
+  de aba sem sobrepor rótulo, HP legível, Pokébola do logo balança,
+  roleta travada diz onde abre, Pokédex diz "entorno de" ginásio e a
+  animação de captura encurtou.
+- **Save**: botão Copiar, importar exige revisar com backup do save
+  atual e confirmar — coleção sagrada, nunca um clique só.
+
 ## [0.5.1] — Direção de arte: console portátil premium (2026-12-16)
 
 Rodada só visual/identidade/game feel a partir do veredito do Thiago sobre

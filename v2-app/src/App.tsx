@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BALANCE, partnerMaxHp, xpForNextLevel } from './config/balance';
+import { BALANCE, memberDps, partnerMaxHp, xpForNextLevel } from './config/balance';
 import { currentGoal } from './core/goals';
 import { activeBuff, clickDamageNow, partner, teamAutoDamageUnlocked, teamDps } from './core/engine';
 import { rouletteFreeReady, rouletteUnlocked as isRouletteUnlocked } from './core/economy';
@@ -59,8 +59,10 @@ function onboardingHint(state: GameState): string | null {
   if (state.totalKos === 0) return 'Clique ou segure no Pokémon selvagem para atacar (Espaço também funciona).';
   if (state.totalCaptures === 0 && state.totalKos >= 1)
     return 'Use Capturar (ou a tecla C): a primeira captura desbloqueia o dano automático do time!';
-  if (state.maxStageUnlocked >= 2 && state.clickUpgradeLevel === 0)
-    return 'A PokéMart abriu na aba Mochila: treine seu clique com o ₽ das batalhas.';
+  if (state.maxStageUnlocked <= 2 && (state.inventory['poke-ball'] ?? 0) <= 5 && state.money >= BALANCE.balls['poke-ball'].price)
+    return 'Suas Pokébolas estão acabando: a PokéMart na aba Mochila vende mais, desde a Rota 1.';
+  if (state.totalKos >= 10 && state.clickUpgradeLevel === 0)
+    return 'Na aba Mochila, a PokéMart vende bolas e treino de clique com o ₽ das batalhas.';
   if (state.stage === 3 && !state.clearedStages.includes(3) && !state.boss)
     return 'Brock espera no ginásio! O timer é a pressão: se estourar, farme um pouco e tente de novo.';
   if (state.badges.length >= 4 && !state.fujiClaimed)
@@ -75,7 +77,7 @@ const TUTORIAL_STEPS = [
   { icon: '⚔️', title: 'Clique para atacar', text: 'Clique ou segure no Pokémon selvagem (ou segure Espaço) para atacar. Seu parceiro avança a cada golpe!' },
   { icon: '◎', title: 'Capture manualmente', text: 'Use o botão Capturar (tecla C) a qualquer momento. A bola também é arremessada ao derrotar um selvagem.' },
   { icon: '👥', title: 'Seu time ataca sozinho', text: 'A primeira captura desbloqueia o dano automático do time. Monte a equipe dos seus favoritos!' },
-  { icon: '✦', title: 'Sincronia e Mega', text: 'Clicar carrega a Sincronia. Com a Key Stone do Sr. Fuji (4ª insígnia), o medidor Mega em 100% libera a Mega Evolução.' },
+  { icon: '✦', title: 'Sincronia e Mega', text: `Clicar enche a Sincronia; cheia, ela ativa sozinha por ${BALANCE.synchrony.activeSeconds}s com dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}×. Com a Key Stone do Sr. Fuji (4ª insígnia), o medidor Mega em 100% libera a Mega Evolução.` },
   { icon: '⏱️', title: 'Ginásio tem timer', text: 'Ginásio e Liga têm tempo: se estourar, farme a rota e tente de novo, sem punição.' },
   { icon: '🔥', title: 'Rebirth pós-Liga', text: 'Após vencer a Liga, o Rebirth opcional rende PM para talentos — sua coleção nunca é apagada.' },
   { icon: '💾', title: 'Save e offline', text: 'O jogo salva sozinho e rende ₽, XP e capturas enquanto você está fora. Boa jornada!' },
@@ -106,6 +108,7 @@ export default function App() {
   const rebirthAction = useGameStore((s) => s.rebirth);
   const markAnimationSeen = useGameStore((s) => s.markAnimationSeen);
   const tutorialOpen = useGameStore((s) => s.tutorialOpen);
+  const setUiPaused = useGameStore((s) => s.setUiPaused);
   const markTutorialSeen = useGameStore((s) => s.markTutorialSeen);
   const [tutorialStep, setTutorialStep] = useState(0);
 
@@ -134,6 +137,12 @@ export default function App() {
   const floaterId = useRef(0);
 
   useEffect(() => startLoop(), []);
+
+  // Detalhe da Pokédex é leitura: pausa DPS/consumo de bolas atrás dele.
+  useEffect(() => {
+    setUiPaused(dexDetailId !== null);
+    return () => setUiPaused(false);
+  }, [dexDetailId, setUiPaused]);
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -361,7 +370,7 @@ export default function App() {
 
   // Marco 3.1: failsafe dos overlays não-bloqueantes (captura e
   // celebrações/eventos de Mega Stone) — deadline duro + Esc.
-  useOverlayFailsafe(captureFx?.id ?? null, 3000, () => setCaptureFx(null));
+  useOverlayFailsafe(captureFx?.id ?? null, 1900, () => setCaptureFx(null));
   useOverlayFailsafe(
     celebrations.length > 0 ? celebrations[celebrations.length - 1].id : null,
     6000,
@@ -445,6 +454,12 @@ export default function App() {
   const matchup = matchupTypes ? typeMatchup(matchupTypes, enemy.types) : 'neutral';
   const damageNow = clickDamageNow(state, now).damage;
   const dpsNow = teamDps(state, now);
+  const dpsBase = teamAutoDamageUnlocked(state)
+    ? state.team.reduce(
+        (sum, m) => sum + memberDps(speciesById(m.speciesId).power, m.level, m.shiny),
+        0,
+      )
+    : 0;
   const buffChips = useMemo(() => {
     const chips: { label: string; seconds: number }[] = [];
     const kinds = [
@@ -509,8 +524,14 @@ export default function App() {
   return (
     <main className="game-shell">
       <header className="hud">
-        <button type="button" className="pokeball-button" aria-label="Pokébola" onClick={onBallClick}>
-          <span className="pokeball" aria-hidden="true" />
+        <button
+          type="button"
+          className={`pokeball-button ${ballClicks > 0 ? 'is-wiggling' : ''}`}
+          aria-label="Pokébola"
+          title="Pokébola"
+          onClick={onBallClick}
+        >
+          <span key={ballClicks} className="pokeball" aria-hidden="true" />
         </button>
         <div className="hud-title title-font">PokéClicker</div>
         <div className="hud-badges" aria-label={`${state.badges.length} insígnias`}>
@@ -525,13 +546,13 @@ export default function App() {
             aria-pressed={tab === 'roleta'}
             onClick={() => {
               if (rouletteUnlocked) setTab('roleta');
-              else showToast('A Poké-Roleta desbloqueia ao avançar na jornada — siga a Próxima Meta!');
+              else showToast(`A Poké-Roleta desbloqueia ao chegar em ${stageByIndex(BALANCE.unlocks.rouletteStage).name} — siga a Próxima Meta!`);
             }}
           >
             <span className="hud-feature-icon" aria-hidden="true">🎡</span>
             <span className="hud-feature-text">
               <strong>Roleta</strong>
-              <small>{rouletteUnlocked ? (rouletteFree ? 'giro grátis pronto!' : `grátis em ${Math.floor(rouletteCooldownSec / 60)}:${String(rouletteCooldownSec % 60).padStart(2, '0')}`) : 'bloqueada'}</small>
+              <small>{rouletteUnlocked ? (rouletteFree ? 'giro grátis pronto!' : `grátis em ${Math.floor(rouletteCooldownSec / 60)}:${String(rouletteCooldownSec % 60).padStart(2, '0')}`) : `${stageByIndex(BALANCE.unlocks.rouletteStage).name.split(' & ')[1] ?? stageByIndex(BALANCE.unlocks.rouletteStage).name} abre`}</small>
             </span>
             {rouletteFree && <span className="hud-feature-badge">GRÁTIS</span>}
           </button>
@@ -821,7 +842,10 @@ export default function App() {
 
           {state.started && (
             <div className="meter-strip" aria-label="Medidores">
-              <div className={`meter-row ${syncOn ? 'is-active' : ''}`}>
+              <div
+                className={`meter-row ${syncOn ? 'is-active' : ''}`}
+                title={`Clique para encher. Cheia, ativa por ${BALANCE.synchrony.activeSeconds}s: dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}×.`}
+              >
                 <span>Sincronia{syncOn ? ' ativa!' : ''}</span>
                 <SegmentedBar
                   fraction={syncOn ? Math.max(0, (state.synchronyUntil - now) / (BALANCE.synchrony.activeSeconds * 1000)) : state.synchronyMeter / 100}
@@ -829,6 +853,11 @@ export default function App() {
                 />
                 <span className="tabular">{syncOn ? `${Math.ceil((state.synchronyUntil - now) / 1000)}s` : `${Math.floor(state.synchronyMeter)}%`}</span>
               </div>
+              <p className="meter-hint">
+                {syncOn
+                  ? `Sincronia ativa: dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}×!`
+                  : `Clique para encher a Sincronia: cheia, dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}× por ${BALANCE.synchrony.activeSeconds}s.`}
+              </p>
               {(state.keyStone || state.megaStones.length > 0) && (
                 <div className={`meter-row ${state.megaMeter >= 100 && megaStone ? 'is-mega-ready' : ''}`}>
                   <span>Mega{megaForm ? ' ativa!' : megaStone ? ` · ${megaStone.name}` : ' · sem pedra do parceiro'}</span>
@@ -931,7 +960,11 @@ export default function App() {
             )}
           </div>
           <p className="dps-line tabular">
-            Clique {damageNow.toFixed(1)} · {teamAutoDamageUnlocked(state) ? `Time ${dpsNow.toFixed(1)} DPS` : 'Time: capture 1 Pokémon p/ dano automático'} · Pokédex{' '}
+            Clique {damageNow.toFixed(1)} ·{' '}
+            {teamAutoDamageUnlocked(state)
+              ? `Time ${dpsNow.toFixed(1)} DPS${Math.abs(dpsNow - dpsBase) > 0.05 ? ` (base ${dpsBase.toFixed(1)} + tipo/buffs)` : ''}`
+              : 'Time: capture 1 Pokémon p/ dano automático'}{' '}
+            · Pokédex{' '}
             {state.dexCaught.filter((id) => id <= 151).length}/151
           </p>
             </>
@@ -1151,10 +1184,6 @@ export default function App() {
         />
       )}
 
-      <footer className="fan-note">
-        Projeto de fã, sem fins lucrativos. Pokémon © Nintendo/Game Freak. Dados via PokéAPI
-        (snapshot local, sem chamada em runtime).
-      </footer>
     </main>
   );
 }
