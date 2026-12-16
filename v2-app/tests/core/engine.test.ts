@@ -6,6 +6,7 @@ import {
   fleeBoss,
   newGame,
   startBoss,
+  teamAutoDamageUnlocked,
   teamDps,
   tick,
   travelToStage,
@@ -43,8 +44,19 @@ describe('motor (core puro)', () => {
     expect(state.money).toBeGreaterThan(0);
   });
 
-  it('time capturado dá DPS passivo no tick (idle sem ajudantes)', () => {
+  it('sem autoclicker inicial: parceiro sozinho não dá dano automático', () => {
     const state = startedGame();
+    expect(teamAutoDamageUnlocked(state)).toBe(false);
+    expect(teamDps(state, 0)).toBe(0);
+    const { state: after } = tick(state, 60_000, seededRng(1), 60_000);
+    expect(after.enemy.hp).toBe(state.enemy.hp);
+    expect(after.totalKos).toBe(0);
+    expect(offlineProgress({ ...state, lastSeenAt: 0 }, 8 * 3600 * 1000).kills).toBe(0);
+  });
+
+  it('primeira captura desbloqueia o dano automático do time', () => {
+    const state = { ...startedGame(), totalCaptures: 1 };
+    expect(teamAutoDamageUnlocked(state)).toBe(true);
     expect(teamDps(state, 0)).toBeGreaterThan(0);
     const { state: after } = tick(state, 100, seededRng(1), 100);
     expect(after.enemy.hp).toBeLessThan(state.enemy.hp);
@@ -142,7 +154,7 @@ describe('motor (core puro)', () => {
   });
 
   it('offline respeita teto/eficiência, captura com teto e não avança etapa', () => {
-    const state = { ...startedGame(), lastSeenAt: 0 };
+    const state = { ...startedGame(), totalCaptures: 1, lastSeenAt: 0 };
     const report = offlineProgress(state, 100 * 3600 * 1000);
     expect(report.seconds).toBe(8 * 3600);
     expect(report.kills).toBeGreaterThan(0);
