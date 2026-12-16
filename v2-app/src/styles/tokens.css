@@ -1,0 +1,149 @@
+/* Design system — Fase 0 §5. Identidade de menus clássicos de Pokémon.
+   Regra anti-"excesso de quadrados": o palco é cena aberta sem moldura;
+   caixa só onde há texto/comando. Só transform/opacity animam. */
+:root {
+  --cream: #fff6d8;
+  --cream-dark: #f0e2b6;
+  --ink: #2e2e3e;
+  --red: #e3350d;
+  --blue: #2a75bb;
+  --yellow: #ffcb05;
+  --hp-green: #58c854;
+  --hp-yellow: #f8d030;
+  --hp-red: #f85838;
+  --stage-sky-top: #7ec8f7;
+  --stage-sky-bottom: #dff3ff;
+  --stage-ground: #8ed081;
+  --font-title: 'Silkscreen', monospace;
+  --font-body: 'Chakra Petch', sans-serif;
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 14px;
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: #1d2b3a;
+}
+
+button { font-family: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+/* Caixa de diálogo clássica: creme, borda dupla, ▼ piscando. */
+.dialogue-box {
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-m);
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--ink);
+  padding: 14px 18px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.dialogue-box .cursor-blink {
+  display: inline-block;
+  margin-left: 8px;
+  animation: blink-steps 0.9s steps(2, start) infinite;
+}
+@keyframes blink-steps { 50% { opacity: 0; } }
+
+/* Botão de comando da grade de batalha, cursor ▶ amarelo. */
+.command-button {
+  position: relative;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-s);
+  padding: 12px 16px 12px 30px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  transition: transform 100ms var(--ease-ui), background 120ms var(--ease-ui);
+}
+.command-button::before {
+  content: '▶';
+  position: absolute;
+  left: 10px;
+  color: var(--yellow);
+  -webkit-text-stroke: 1px var(--ink);
+  opacity: 0;
+  transition: opacity 100ms var(--ease-ui);
+}
+.command-button:hover:not(:disabled)::before,
+.command-button:focus-visible::before { opacity: 1; }
+.command-button:active:not(:disabled) { transform: scale(0.97); }
+.command-button:disabled { filter: saturate(0.3); opacity: 0.65; cursor: not-allowed; }
+.command-button .cost-unaffordable { color: var(--red); }
+
+/* Aba angular (clip-path trapezoidal) — nunca pílula genérica. */
+.angular-tab {
+  background: var(--cream-dark);
+  border: none;
+  padding: 10px 22px 10px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+  transition: background 160ms var(--ease-ui), color 160ms var(--ease-ui);
+}
+.angular-tab[aria-selected='true'] { background: var(--blue); color: #fff; }
+
+/* Barra segmentada de HP/XP: trilho escuro, preenchimento por scaleX. */
+.segmented-bar {
+  position: relative;
+  height: 12px;
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.segmented-bar > .fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transition: transform 180ms var(--ease-ui);
+}
+.segmented-bar > .ticks {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to right, transparent 0, transparent calc(10% - 2px), var(--ink) calc(10% - 2px), var(--ink) 10%);
+}
+
+/* Placa de HP clássica (paralelogramo). Parceiro: só boss/ginásio, à direita. */
+.hp-plate {
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-s);
+  padding: 8px 14px;
+  min-width: 210px;
+  transform: skewX(-8deg);
+}
+.hp-plate > * { transform: skewX(8deg); }
+.hp-plate .plate-name { font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; gap: 12px; }
+.hp-plate .plate-hp-text { font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; margin-top: 2px; }
+
+.title-font { font-family: var(--font-title); text-transform: uppercase; letter-spacing: 0.04em; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Acrescentados na Fase 2: chips de tipo, sprite shiny/silhueta, modal. */
+.type-chip {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-shadow: 1px 1px 0 rgb(46 46 62 / 0.55);
+}
+.pokemon-sprite { image-rendering: pixelated; user-select: none; }
+.pokemon-sprite.is-shiny { filter: hue-rotate(140deg) saturate(1.5) drop-shadow(0 0 6px rgb(255 203 5 / 0.8)); }
+.pokemon-sprite.is-silhouette { filter: brightness(0) opacity(0.55); }
+.shiny-mark { color: #b8860b; }
+.modal-card { width: min(560px, 100%); max-height: 88dvh; overflow: auto; }

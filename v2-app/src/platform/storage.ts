@@ -1,0 +1,258 @@
+import { BALANCE } from '../config/balance';
+import { emptyBuffs, newGame, spawnEnemy } from '../core/engine';
+import { SCHEMA_VERSION, type GameState, type MemberState } from '../core/types';
+import { GYM_STAGES, TOTAL_STAGES } from '../data/routes';
+
+/**
+ * Save v2 (Fase 0 §3/§9): dois slots alternados + schemaVersion + checksum.
+ * Namespace próprio (pokeclicker_v2_*) — zero colisão com o jogo atual.
+ * Migrações são funções puras testadas com fixtures; slot inválido cai
+ * para o outro antes de qualquer reset.
+ */
+export const SAVE_KEYS = ['pokeclicker_v2_save_a', 'pokeclicker_v2_save_b'] as const;
+/** Chave do jogo antigo, lida uma única vez para o pacote de legado. */
+export const LEGACY_SAVE_KEY = 'pokeclicker_kanto_save_v5';
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+interface SaveEnvelope {
+  schemaVersion: number;
+  savedAt: number;
+  checksum: string;
+  state: unknown;
+}
+
+function checksum(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16);
+}
+
+export function serializeSave(state: GameState, now: number): string {
+  const payload = JSON.stringify(state);
+  const envelope: SaveEnvelope = {
+    schemaVersion: SCHEMA_VERSION,
+    savedAt: now,
+    checksum: checksum(payload),
+    state,
+  };
+  return JSON.stringify(envelope);
+}
+
+/** Formato da Fase 1 (schema 1): parceiro solto + lista de capturados. */
+interface LegacyV1State {
+  money?: number;
+  masterPoints?: number;
+  route?: number;
+  routeKos?: number;
+  totalKos?: number;
+  clickUpgradeLevel?: number;
+  partner?: { speciesId: number; level: number; xp: number };
+  captured?: number[];
+  badges?: number;
+  runBadges?: number;
+  leagueWins?: number;
+  runLifetimeMoney?: number;
+  lastSeenAt?: number;
+  legacyClaimed?: boolean;
+}
+
+/** Migração pura v1 → v2 (Fase 2): nada do progresso da fundação se perde. */
+export function migrateV1(old: LegacyV1State, now: number): GameState {
+  const base = newGame(now);
+  const partnerSpecies = old.partner?.speciesId ?? 4;
+  const captured = [...new Set((old.captured ?? [partnerSpecies]).filter((id) => id >= 1 && id <= 151))];
+  const team: MemberState[] = [
+    { speciesId: partnerSpecies, level: old.partner?.level ?? 5, xp: old.partner?.xp ?? 0, shiny: false },
+  ];
+  const box: MemberState[] = captured
+    .filter((id) => id !== partnerSpecies)
+    .map((id) => ({ speciesId: id, level: 5, xp: 0, shiny: false }));
+  const badgeCount = Math.min(8, Math.max(0, old.badges ?? 0));
+  const stage = Math.min(TOTAL_STAGES, Math.max(1, old.route ?? 1));
+  const migrated: GameState = {
+    ...base,
+    started: true,
+    money: old.money ?? 0,
+    masterPoints: old.masterPoints ?? 0,
+    stage,
+    maxStageUnlocked: stage,
+    stageKos: old.routeKos ?? 0,
+    clearedStages: Array.from({ length: stage - 1 }, (_, i) => i + 1),
+    totalKos: old.totalKos ?? 0,
+    totalCaptures: captured.length,
+    clickUpgradeLevel: old.clickUpgradeLevel ?? 0,
+    team,
+    box,
+    slotsUnlocked: 2,
+    inventory: { 'poke-ball': BALANCE.capture.startingBalls },
+    dexSeen: captured,
+    dexCaught: captured,
+    badges: GYM_STAGES.slice(0, badgeCount).map((s) => s.badge!),
+    runBadges: old.runBadges ?? badgeCount,
+    leagueWins: old.leagueWins ?? 0,
+    runLifetimeMoney: old.runLifetimeMoney ?? 0,
+    legacyClaimed: old.legacyClaimed ?? false,
+    lastSeenAt: old.lastSeenAt ?? now,
+  };
+  return spawnEnemy(migrated, { next: () => 0 }, now);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+/** Sanitiza um estado v2 vindo de fora: preenche defaults, corta absurdos. */
+export function sanitize(state: Partial<GameState>, now: number): GameState {
+  const base = newGame(now);
+  const merged: GameState = {
+    ...base,
+    ...state,
+    schemaVersion: SCHEMA_VERSION,
+    buffs: { ...emptyBuffs(), ...(state.buffs ?? {}) },
+    roulette: { ...base.roulette, ...(state.roulette ?? {}) },
+    inventory: { ...base.inventory, ...(state.inventory ?? {}) },
+    team: Array.isArray(state.team) && state.team.length > 0 ? state.team : base.team,
+    box: Array.isArray(state.box) ? state.box : [],
+    eggs: Array.isArray(state.eggs) ? state.eggs : [],
+    clearedStages: Array.isArray(state.clearedStages) ? state.clearedStages : [],
+    dexSeen: Array.isArray(state.dexSeen) ? state.dexSeen : [],
+    dexCaught: Array.isArray(state.dexCaught) ? state.dexCaught : [],
+    dexShiny: Array.isArray(state.dexShiny) ? state.dexShiny : [],
+    badges: Array.isArray(state.badges) ? state.badges : [],
+    improvements: Array.isArray(state.improvements) ? state.improvements : [],
+    claimedGoals: Array.isArray(state.claimedGoals) ? state.claimedGoals : [],
+    megaStones: Array.isArray(state.megaStones) ? state.megaStones : [],
+    talents: Array.isArray(state.talents) ? state.talents : [],
+    runSpeciesCaught: Array.isArray(state.runSpeciesCaught) ? state.runSpeciesCaught : [],
+    capturePity:
+      state.capturePity && typeof state.capturePity === 'object' ? state.capturePity : {},
+    teamPresets: Array.isArray(state.teamPresets) ? state.teamPresets : base.teamPresets,
+  };
+  // Migração v2→v3: quem já venceu a Liga tem o Rebirth disponível.
+  if (state.runLeagueWon === undefined && (merged.leagueWins ?? 0) > 0) {
+    merged.runLeagueWon = true;
+  }
+  if (!merged.starterId && merged.team.length > 0) {
+    const line: Record<number, number> = { 1: 1, 2: 1, 3: 1, 4: 4, 5: 4, 6: 4, 7: 7, 8: 7, 9: 7 };
+    merged.starterId = line[merged.team[merged.partnerIndex]?.speciesId] ?? 4;
+  }
+  merged.stage = Math.min(TOTAL_STAGES, Math.max(1, merged.stage || 1));
+  merged.maxStageUnlocked = Math.min(
+    TOTAL_STAGES,
+    Math.max(merged.stage, merged.maxStageUnlocked || 1),
+  );
+  merged.partnerIndex = Math.min(Math.max(0, merged.partnerIndex || 0), Math.max(0, merged.team.length - 1));
+  merged.slotsUnlocked = Math.min(BALANCE.team.maxSlots, Math.max(2, merged.slotsUnlocked || 2));
+  merged.money = Math.max(0, merged.money || 0);
+  // Fase 5: corta absurdos vindos de save adulterado/antigo sem apagar a
+  // coleção — números negativos/NaN, medidores fora da faixa, ids inválidos.
+  const nonNegative = (value: number) =>
+    Number.isFinite(value) ? Math.max(0, value) : 0;
+  merged.masterPoints = nonNegative(merged.masterPoints);
+  merged.runLifetimeMoney = nonNegative(merged.runLifetimeMoney);
+  merged.totalKos = nonNegative(merged.totalKos);
+  merged.totalCaptures = nonNegative(merged.totalCaptures);
+  merged.totalClicks = nonNegative(merged.totalClicks);
+  merged.clickUpgradeLevel = nonNegative(merged.clickUpgradeLevel);
+  merged.megaMeter = Math.min(100, nonNegative(merged.megaMeter));
+  merged.synchronyMeter = Math.min(100, nonNegative(merged.synchronyMeter));
+  for (const key of Object.keys(merged.inventory)) {
+    merged.inventory[key] = Math.floor(nonNegative(merged.inventory[key] ?? 0));
+  }
+  const dexIds = (ids: number[]) => [
+    ...new Set(ids.filter((id) => Number.isInteger(id) && id >= 1 && id <= 151)),
+  ];
+  merged.dexSeen = dexIds(merged.dexSeen);
+  merged.dexCaught = dexIds(merged.dexCaught);
+  merged.dexShiny = dexIds(merged.dexShiny);
+  const validMember = (m: MemberState) =>
+    !!m && Number.isInteger(m.speciesId) && m.speciesId >= 1 && m.speciesId <= 212;
+  const cleanMember = (m: MemberState): MemberState => ({
+    ...m,
+    level: Math.min(999, Math.max(1, Math.floor(nonNegative(m.level)) || 1)),
+    xp: nonNegative(m.xp),
+    shiny: !!m.shiny,
+  });
+  merged.team = merged.team.filter(validMember).map(cleanMember);
+  if (merged.team.length === 0) merged.team = base.team;
+  merged.box = merged.box.filter(validMember).map(cleanMember);
+  merged.partnerIndex = Math.min(merged.partnerIndex, merged.team.length - 1);
+  if (!['poke-ball', 'great-ball', 'ultra-ball', 'master-ball'].includes(merged.selectedBall)) {
+    merged.selectedBall = 'poke-ball';
+  }
+  if (merged.enemy && merged.enemy.maxHp > 0) {
+    merged.enemy = { ...merged.enemy, hp: Math.min(merged.enemy.hp, merged.enemy.maxHp) };
+  }
+  if (!merged.enemy || typeof merged.enemy.hp !== 'number' || merged.enemy.hp <= 0) {
+    return spawnEnemy({ ...merged, boss: null }, { next: () => 0 }, now);
+  }
+  return merged;
+}
+
+function parseSaveWithMeta(
+  raw: string | null,
+  now: number,
+): { state: GameState; savedAt: number } | null {
+  if (!raw) return null;
+  try {
+    const envelope = JSON.parse(raw) as Partial<SaveEnvelope>;
+    if (!isRecord(envelope.state)) return null;
+    if (envelope.checksum !== checksum(JSON.stringify(envelope.state))) return null;
+    const state = envelope.state as Record<string, unknown>;
+    if (typeof state.money !== 'number') return null;
+    const savedAt = typeof envelope.savedAt === 'number' ? envelope.savedAt : 0;
+    if (envelope.schemaVersion === 1 || state.schemaVersion === 1) {
+      return { state: migrateV1(state as LegacyV1State, now), savedAt };
+    }
+    return { state: sanitize(state as Partial<GameState>, now), savedAt };
+  } catch {
+    return null;
+  }
+}
+
+export function parseSave(raw: string | null, now = Date.now()): GameState | null {
+  return parseSaveWithMeta(raw, now)?.state ?? null;
+}
+
+/** Alterna o slot a cada gravação: um save corrompido nunca apaga o anterior. */
+export class SaveStore {
+  private nextSlot = 0;
+  private storage: StorageLike;
+
+  constructor(storage: StorageLike) {
+    this.storage = storage;
+  }
+
+  load(now = Date.now()): GameState | null {
+    // Fase 5: entre dois slots válidos vence o MAIS NOVO (savedAt) — antes
+    // o slot A antigo ganhava do B novo e o reload fazia rollback silencioso.
+    let best: { state: GameState; savedAt: number; slot: number } | null = null;
+    SAVE_KEYS.forEach((key, slot) => {
+      const candidate = parseSaveWithMeta(this.storage.getItem(key), now);
+      if (candidate && (!best || candidate.savedAt > best.savedAt)) {
+        best = { ...candidate, slot };
+      }
+    });
+    const winner = best as { state: GameState; savedAt: number; slot: number } | null;
+    if (winner) this.nextSlot = 1 - winner.slot;
+    return winner?.state ?? null;
+  }
+
+  save(state: GameState, now: number): void {
+    try {
+      this.storage.setItem(SAVE_KEYS[this.nextSlot], serializeSave(state, now));
+      this.nextSlot = 1 - this.nextSlot;
+    } catch {
+      // Quota/modo privado: o jogo continua; o próximo autosave tenta de novo
+      // no outro slot sem derrubar a sessão.
+      this.nextSlot = 1 - this.nextSlot;
+    }
+  }
+}

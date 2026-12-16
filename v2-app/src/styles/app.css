@@ -1,0 +1,3027 @@
+/* Layout da Fase 2: palco aberto dominante no centro, time à esquerda
+   (desktop), menus à direita; mobile com palco no topo e navegação inferior.
+   Caixa só onde há texto/comando/placa — cena aberta sem moldura. */
+.game-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 12px 12px 76px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100dvh;
+}
+
+.hud { display: flex; align-items: center; gap: 12px; color: var(--cream); flex-wrap: wrap; }
+.hud-title { font-size: 22px; }
+.hud-badges { display: flex; gap: 4px; }
+.badge-dot {
+  width: 12px; height: 12px; transform: rotate(45deg);
+  border: 2px solid var(--cream-dark); background: transparent;
+}
+.badge-dot.is-earned { background: var(--yellow); border-color: var(--ink); }
+.hud-money {
+  margin-left: auto;
+  background: var(--cream);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-s);
+  padding: 6px 14px;
+  font-weight: 700;
+  font-size: 17px;
+}
+.hud-icon-button {
+  background: var(--cream); border: 3px solid var(--ink); border-radius: var(--radius-s);
+  width: 42px; height: 42px; font-size: 18px;
+}
+.adm-badge { background: var(--red); color: #fff; font-weight: 700; padding: 4px 10px; border-radius: var(--radius-s); }
+
+.pokeball-button { background: none; border: none; padding: 2px; }
+.pokeball {
+  display: block;
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: linear-gradient(to bottom, var(--red) 0 46%, var(--ink) 46% 54%, #fff 54% 100%);
+  position: relative;
+}
+.pokeball::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 12px; height: 12px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--ink);
+}
+
+.toast {
+  background: var(--cream); color: var(--ink);
+  border: 3px solid var(--ink); border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--ink);
+  padding: 10px 16px; font-weight: 600;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) 380px;
+  gap: 14px;
+  align-items: start;
+}
+.center-column { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.side-column { min-width: 0; }
+.team-column {
+  background: rgb(255 246 216 / 0.08);
+  border-radius: var(--radius-m);
+  padding: 10px;
+  display: flex; flex-direction: column; gap: 8px;
+  color: var(--cream);
+}
+.column-title { font-size: 14px; margin: 2px 0 6px; color: var(--cream); }
+.team-mini {
+  display: flex; gap: 8px; align-items: center;
+  background: var(--cream); color: var(--ink);
+  border: 3px solid var(--ink); border-radius: var(--radius-s);
+  padding: 6px 8px;
+}
+.team-mini.is-partner { outline: 3px solid var(--yellow); }
+.team-mini strong { display: block; font-size: 14px; line-height: 1.2; }
+.team-mini span { font-size: 12px; }
+.team-mini .segmented-bar { height: 8px; margin-top: 4px; width: 104px; }
+.egg-mini { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.egg-mini .segmented-bar { flex: 1; height: 9px; }
+
+/* Palco */
+.stage {
+  position: relative;
+  min-height: 380px;
+  border-radius: var(--radius-l);
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  background: linear-gradient(to bottom, #7ec8f7, #dff3ff 58%, #8ed081 58%, #6fbf5e);
+}
+.stage.theme-forest { background: linear-gradient(to bottom, #4d8f6a, #a8d8a8 55%, #4e9a51 55%, #35703a); }
+.stage.theme-cave { background: linear-gradient(to bottom, #3a3f5c, #5c6185 55%, #6b5d4f 55%, #4a3f33); }
+.stage.theme-water { background: linear-gradient(to bottom, #6ec1e8, #cdeffd 52%, #3d8bc2 52%, #2a6ea3); }
+.stage.theme-gym { background: linear-gradient(to bottom, #8a7f72, #cbb9a0 55%, #9a7b5a 55%, #7a5f43); }
+.stage.theme-elite-four { background: linear-gradient(to bottom, #2e2e4e, #56568a 55%, #7a6a9a 55%, #55476e); }
+.fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+.stage-route {
+  position: absolute; top: 12px; right: 16px; z-index: 2;
+  font-size: 19px; color: var(--ink); text-align: right; max-width: 55%;
+  text-shadow: 2px 2px 0 rgb(255 255 255 / 0.65);
+}
+.stage-subtitle {
+  position: absolute; top: 42px; right: 16px; z-index: 2;
+  font-size: 13px; font-weight: 600; color: var(--ink); text-align: right; max-width: 55%;
+  text-shadow: 1px 1px 0 rgb(255 255 255 / 0.6);
+}
+.improvement-row { position: absolute; left: 14px; bottom: 12px; z-index: 2; display: flex; gap: 6px; }
+.improvement-building {
+  background: var(--cream); border: 2px solid var(--ink); border-radius: 4px 4px 0 0;
+  padding: 3px 7px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
+  box-shadow: inset 0 6px 0 var(--red);
+}
+.enemy-plate { position: absolute; top: 16px; left: 16px; z-index: 3; }
+.partner-plate { position: absolute; right: 16px; bottom: 16px; z-index: 3; }
+.matchup-tag {
+  margin-top: 6px; display: inline-block; padding: 2px 10px;
+  border: 2px solid var(--ink); border-radius: var(--radius-s);
+  font-weight: 800; font-size: 13px; background: var(--yellow);
+}
+.matchup-tag.is-weak { background: var(--cream-dark); }
+.boss-timer {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  z-index: 3; width: 170px; text-align: center;
+  background: var(--cream); border: 3px solid var(--ink); border-radius: var(--radius-s);
+  padding: 4px 10px 8px; font-weight: 800;
+}
+.boss-timer .segmented-bar { margin-top: 3px; }
+
+.enemy-sprite {
+  position: absolute;
+  right: 9%; top: 26%;
+  background: none; border: none; padding: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.enemy-shake { display: block; animation: enemy-hit 140ms var(--ease-ui); }
+@keyframes enemy-hit {
+  0% { transform: translateX(0); }
+  30% { transform: translateX(7px) rotate(2deg); }
+  60% { transform: translateX(-5px); }
+  100% { transform: translateX(0); }
+}
+.enemy-platform, .partner-platform {
+  position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%);
+  width: 190px; height: 34px; border-radius: 50%;
+  background: rgb(46 46 62 / 0.22);
+  z-index: -1;
+}
+.partner-platform { width: 160px; bottom: 22px; }
+.shiny-sparkle {
+  position: absolute; top: -6px; right: 2px; font-size: 34px; color: var(--yellow);
+  -webkit-text-stroke: 1px var(--ink);
+  animation: blink-steps 0.7s steps(2, start) infinite;
+}
+.partner-stand {
+  position: absolute; left: 8%; bottom: 8%; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.partner-sprite { transform: scaleX(-1); }
+.partner-label {
+  background: var(--cream); border: 2px solid var(--ink); border-radius: var(--radius-s);
+  padding: 2px 10px; font-weight: 700; font-size: 14px; z-index: 1;
+}
+.floating-number {
+  position: absolute; top: 30%; z-index: 5;
+  font-weight: 800; font-size: 24px; color: #fff;
+  -webkit-text-stroke: 1.5px var(--ink);
+  text-shadow: 2px 2px 0 rgb(46 46 62 / 0.6);
+  animation: float-up 750ms var(--ease-ui) forwards;
+  pointer-events: none;
+}
+.floating-number.is-crit { color: var(--yellow); font-size: 34px; }
+.floating-number.is-money { color: #ffe98a; font-size: 19px; top: 22%; }
+@keyframes float-up {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-52px); opacity: 0; }
+}
+.capture-fx {
+  position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  display: grid; place-items: center;
+  background: rgb(20 24 36 / 0.28);
+}
+.capture-fx .pokemon-sprite { animation: capture-suck 500ms var(--ease-ui) forwards; }
+@keyframes capture-suck {
+  0% { transform: scale(1); opacity: 1; }
+  60% { transform: scale(0.25) translateY(30px); opacity: 0.7; }
+  100% { transform: scale(0.05) translateY(46px); opacity: 0; }
+}
+.capture-ball { position: absolute; animation: ball-shake 1.15s var(--ease-ui) forwards; }
+@keyframes ball-shake {
+  0% { transform: translate(-120px, -90px) rotate(0deg); }
+  35% { transform: translate(0, 46px) rotate(200deg); }
+  55% { transform: translate(0, 46px) rotate(188deg); }
+  70% { transform: translate(0, 46px) rotate(212deg); }
+  85% { transform: translate(0, 46px) rotate(196deg); }
+  100% { transform: translate(0, 46px) rotate(200deg); }
+}
+.capture-ball.is-fail { animation: ball-break 1.15s var(--ease-ui) forwards; }
+@keyframes ball-break {
+  0% { transform: translate(-120px, -90px) rotate(0deg); opacity: 1; }
+  35% { transform: translate(0, 46px) rotate(200deg); opacity: 1; }
+  60% { transform: translate(0, 46px) rotate(188deg); opacity: 1; }
+  100% { transform: translate(26px, 20px) rotate(260deg); opacity: 0; }
+}
+.capture-label {
+  position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+  background: var(--cream); border: 3px solid var(--ink); border-radius: var(--radius-s);
+  padding: 6px 14px; font-weight: 700; white-space: nowrap; max-width: 94%;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.buff-row { position: absolute; left: 14px; top: 118px; z-index: 3; display: flex; flex-direction: column; gap: 4px; }
+.buff-chip {
+  background: var(--ink); color: var(--yellow);
+  border: 2px solid var(--yellow); border-radius: var(--radius-s);
+  padding: 2px 9px; font-size: 13px; font-weight: 700;
+}
+
+.goal-strip .segmented-bar { margin-top: 10px; }
+.goal-progress { font-size: 13px; font-weight: 600; }
+.goal-reward { color: #8a6d00; font-weight: 700; }
+.command-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.command-button .command-sub { display: block; font-size: 12.5px; font-weight: 600; opacity: 0.75; }
+.command-with-icon { display: inline-flex; align-items: center; gap: 7px; }
+.dps-line { color: #c9d6e2; font-size: 13.5px; margin: 0; text-align: center; }
+
+/* Painéis */
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.panel-wrap { margin-top: 0; }
+.panel {
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 0 var(--radius-m) var(--radius-m) var(--radius-m);
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--ink);
+  padding: 16px 18px;
+  max-height: calc(100dvh - 150px);
+  overflow: auto;
+}
+.panel-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.panel-head h2 { margin: 0; font-size: 19px; }
+.panel-sub { font-size: 13px; font-weight: 600; opacity: 0.8; }
+.panel-subtitle { font-size: 14px; margin: 18px 0 8px; }
+.panel-hint, .panel-empty { font-size: 13.5px; line-height: 1.45; }
+.panel-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+.team-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.member-card {
+  display: flex; gap: 10px; align-items: center;
+  border: 3px solid var(--ink); border-radius: var(--radius-s);
+  background: #fffdf2; padding: 8px 10px; cursor: pointer;
+}
+.member-card.is-partner { outline: 3px solid var(--yellow); }
+.member-card.is-selected { background: #fff3c4; }
+.member-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.member-info strong { font-size: 15.5px; }
+.partner-tag {
+  margin-left: 8px; background: var(--red); color: #fff; font-size: 12px;
+  padding: 1px 7px; border-radius: 3px; vertical-align: 2px;
+}
+.member-meta { font-size: 12.5px; font-weight: 600; opacity: 0.85; }
+.member-hint { font-size: 12.5px; }
+.type-row { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.member-actions { display: flex; flex-direction: column; gap: 6px; }
+.member-actions .command-button { padding: 7px 12px 7px 24px; font-size: 14px; }
+.slot-buy { width: 100%; }
+.box-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
+.box-member {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  background: #fffdf2; border: 2px solid var(--ink); border-radius: var(--radius-s);
+  padding: 7px 4px; font-size: 13px; font-weight: 600;
+}
+.box-member:hover { background: #fff3c4; }
+
+.ball-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ball-choice {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: #fffdf2; border: 3px solid var(--ink); border-radius: var(--radius-s);
+  padding: 8px 2px; font-size: 12.5px; font-weight: 700;
+}
+.ball-choice.is-selected { outline: 3px solid var(--blue); background: #e3f0fc; }
+.item-list { display: flex; flex-direction: column; gap: 8px; }
+.item-row {
+  display: flex; gap: 10px; align-items: center;
+  border: 2px solid var(--ink); border-radius: var(--radius-s);
+  background: #fffdf2; padding: 7px 10px;
+}
+.item-row.highlight { outline: 3px solid var(--yellow); }
+.item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.item-info strong { font-size: 14.5px; }
+.item-info span { font-size: 12.5px; line-height: 1.35; }
+.item-row .command-button { padding: 8px 12px 8px 24px; font-size: 14px; white-space: nowrap; }
+.buy-buttons { display: flex; gap: 6px; }
+.item-icon { image-rendering: pixelated; flex: none; }
+.item-icon-css { display: inline-block; flex: none; width: 32px; height: 32px; position: relative; }
+.item-icon-egg, .item-icon-css.item-icon-egg {
+  border: 3px solid var(--ink); border-radius: 50% 50% 50% 50% / 58% 58% 42% 42%;
+  background:
+    radial-gradient(circle at 35% 40%, #7ec850 0 18%, transparent 19%),
+    radial-gradient(circle at 65% 62%, #7ec850 0 14%, transparent 15%),
+    #fff6d8;
+}
+.item-icon-link-cable {
+  border: 3px solid var(--ink); border-radius: 6px;
+  background: linear-gradient(135deg, #d9d9e3 55%, #8a8aa3 56%);
+}
+.item-icon-upgrade {
+  border: 3px solid var(--ink); border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, var(--yellow) 0 34%, var(--red) 35% 62%, #fff 63%);
+}
+.improvement-sign {
+  background: var(--blue); color: #fff; font-weight: 800; font-size: 12px;
+  border: 2px solid var(--ink); border-radius: 4px; padding: 5px 6px; flex: none;
+}
+.owned-tag {
+  background: var(--hp-green); color: var(--ink); font-weight: 800; font-size: 12px;
+  border: 2px solid var(--ink); border-radius: 4px; padding: 4px 8px; white-space: nowrap;
+}
+
+.dex-controls { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.dex-controls input[type='search'] {
+  font: inherit; padding: 9px 12px; border: 3px solid var(--ink);
+  border-radius: var(--radius-s); background: #fffdf2;
+}
+.filter-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.filter-chip {
+  font: inherit; font-weight: 700; font-size: 13.5px;
+  background: var(--cream-dark); border: 2px solid var(--ink);
+  border-radius: var(--radius-s); padding: 5px 12px; text-transform: capitalize;
+}
+.filter-chip.is-selected { background: var(--blue); color: #fff; }
+.dex-detail { display: flex; gap: 12px; align-items: center; }
+.dex-detail .type-row { margin: 4px 0; }
+.dex-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 7px; margin-top: 12px;
+}
+.dex-cell {
+  display: flex; flex-direction: column; align-items: center; gap: 0;
+  background: #fffdf2; border: 2px solid var(--ink); border-radius: var(--radius-s);
+  padding: 6px 2px; font-size: 12px; font-weight: 700;
+}
+.dex-cell.is-unknown { opacity: 0.75; }
+.dex-cell.is-caught { outline: 2px solid var(--hp-green); }
+.dex-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dex-id { font-size: 12px; opacity: 0.7; }
+
+.roulette-stage { display: flex; gap: 16px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+.roulette-wheel {
+  width: 168px; height: 168px; border-radius: 50%; flex: none;
+  border: 5px solid var(--ink); position: relative;
+  box-shadow: inset 0 0 0 4px var(--cream);
+}
+.roulette-wheel.is-spinning { animation: wheel-spin 0.55s linear infinite; }
+@keyframes wheel-spin { to { transform: rotate(360deg); } }
+.roulette-hub {
+  position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: linear-gradient(to bottom, var(--red) 0 46%, var(--ink) 46% 54%, #fff 54% 100%);
+}
+.roulette-controls { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 10px; }
+.qty-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.roulette-progress { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
+.summary-list { margin: 6px 0 0; padding-left: 20px; }
+.prize-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.prize-legend li {
+  display: flex; justify-content: space-between; gap: 10px;
+  border-bottom: 2px dotted rgb(46 46 62 / 0.35); padding: 3px 2px; font-size: 14px;
+}
+
+.badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.badge-chip {
+  border: 2px solid var(--ink); border-radius: var(--radius-s);
+  padding: 3px 9px; font-size: 12.5px; font-weight: 700; background: var(--cream-dark);
+  opacity: 0.65;
+}
+.badge-chip.is-earned { background: var(--yellow); opacity: 1; }
+.toggle-row { display: flex; align-items: center; gap: 9px; font-weight: 600; margin: 10px 0; }
+.toggle-row input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--blue); }
+.toggle-row input[type='range'] { flex: 1; accent-color: var(--blue); }
+.journey-list { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.journey-stop {
+  width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
+  font: inherit; background: #fffdf2; border: 2px solid var(--ink);
+  border-radius: var(--radius-s); padding: 8px 12px;
+}
+.journey-stop:disabled { opacity: 0.5; cursor: not-allowed; }
+.journey-stop.is-current { outline: 3px solid var(--blue); background: #e3f0fc; }
+.journey-stop.is-cleared .journey-marker { color: #b8860b; }
+.journey-marker { font-size: 17px; width: 20px; text-align: center; flex: none; }
+.journey-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.journey-info strong { font-size: 14.5px; }
+.journey-info span { font-size: 12.5px; }
+
+.menu-section { margin-top: 6px; }
+.menu-section textarea {
+  width: 100%; font: inherit; font-size: 12.5px; margin-top: 5px;
+  border: 3px solid var(--ink); border-radius: var(--radius-s);
+  background: #fffdf2; padding: 8px; resize: vertical;
+}
+.menu-section label { display: block; font-weight: 600; margin: 10px 0; }
+.help-list { margin: 0; padding-left: 20px; line-height: 1.55; font-size: 14.5px; }
+.adm-panel { outline: 3px dashed var(--red); border-radius: var(--radius-s); padding: 10px; }
+
+.bottom-nav { display: none; }
+.celebration-stack {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+  z-index: 20; display: flex; flex-direction: column; gap: 8px;
+  width: min(520px, calc(100vw - 24px)); pointer-events: none;
+}
+.celebration {
+  display: flex; gap: 12px; align-items: center;
+  background: var(--cream); border: 3px solid var(--ink); border-radius: var(--radius-m);
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--ink), 0 8px 24px rgb(0 0 0 / 0.35);
+  padding: 10px 16px; animation: celebration-in 220ms var(--ease-ui);
+}
+.celebration p { margin: 2px 0 0; font-size: 14.5px; line-height: 1.4; }
+.celebration-sprites { display: flex; align-items: center; gap: 4px; flex: none; }
+@keyframes celebration-in {
+  from { transform: translateY(-14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.modal-veil {
+  position: fixed; inset: 0; z-index: 30;
+  background: rgb(20 24 36 / 0.55);
+  display: grid; place-items: center;
+  padding: 20px;
+}
+.modal-actions { margin-top: 14px; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.starter-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.starter-choice {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  font: inherit; background: #fffdf2; border: 3px solid var(--ink);
+  border-radius: var(--radius-m); padding: 14px 6px; font-weight: 700;
+}
+.starter-choice:hover { outline: 3px solid var(--yellow); background: #fff3c4; }
+.starter-choice span { font-size: 13px; font-weight: 600; }
+
+.fan-note { color: #c9d6e2; font-size: 13px; text-align: center; margin-top: auto; }
+.panel .fan-note { color: inherit; opacity: 0.75; margin-top: 18px; }
+
+@media (max-width: 1080px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 350px; }
+  .team-column { display: none; }
+}
+
+@media (max-width: 760px) {
+  .game-shell { padding: 10px 10px 84px; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .side-column .tabs { display: none; }
+  .panel { border-radius: var(--radius-m); max-height: none; }
+  .stage { min-height: 330px; }
+  .enemy-sprite { right: 4%; top: 24%; }
+  .enemy-sprite .pokemon-sprite { width: 132px; height: 132px; }
+  .partner-stand { left: 4%; bottom: 6%; }
+  .partner-sprite { width: 100px; height: 100px; }
+  .stage-route { font-size: 16px; }
+  .stage-subtitle { display: none; }
+  .hp-plate { min-width: 168px; padding: 6px 10px; }
+  .command-button { min-height: 54px; }
+  .bottom-nav {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+    background: var(--ink); padding: 6px; gap: 4px;
+    overflow-x: auto;
+  }
+  .bottom-nav button {
+    flex: 1; font: inherit; font-weight: 700; font-size: 13px;
+    background: var(--cream-dark); color: var(--ink);
+    border: 2px solid var(--ink); border-radius: var(--radius-s);
+    padding: 10px 4px; min-height: 46px; white-space: nowrap;
+  }
+  .bottom-nav button.is-selected { background: var(--blue); color: #fff; }
+  .ball-row { grid-template-columns: repeat(4, 1fr); }
+  .starter-row { grid-template-columns: 1fr; }
+  .starter-choice { flex-direction: row; justify-content: center; }
+}
+
+/* ===== Marco 2.5 — passada de layout/visual clássico =====
+   Palco com horizonte e moldura dupla, HUD e colunas como caixas de
+   diálogo creme, nada solto sobre o fundo escuro, rótulos >= 12px. */
+body { background: #16222f; }
+.game-shell { max-width: 1320px; padding-top: 14px; gap: 14px; }
+
+.hud {
+  background: var(--cream); color: var(--ink);
+  border: 3px solid var(--ink); border-radius: var(--radius-m);
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--ink);
+  padding: 8px 14px; gap: 14px;
+}
+.hud-title { letter-spacing: 0.06em; }
+.hud-money { margin-left: auto; background: #fffdf2; box-shadow: inset 0 -3px 0 var(--yellow); }
+.hud-icon-button { background: #fffdf2; }
+.badge-dot { border-color: var(--ink); background: var(--cream-dark); }
+
+.team-column {
+  background: var(--cream); color: var(--ink);
+  border: 3px solid var(--ink); border-radius: var(--radius-m);
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--ink);
+  padding: 14px 12px;
+}
+.team-column .column-title { color: var(--ink); border-bottom: 3px solid var(--ink); padding-bottom: 6px; }
+.team-mini { background: #fffdf2; min-width: 0; }
+.team-mini > div { min-width: 0; flex: 1; }
+.team-mini strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-mini .segmented-bar { width: 100%; }
+.egg-mini-list { border-top: 2px dotted rgb(46 46 62 / 0.4); padding-top: 8px; }
+
+/* Palco: céu com nuvens pixel, faixa de horizonte e chão em dois tons. */
+.stage {
+  min-height: 400px;
+  border-radius: var(--radius-m);
+  box-shadow: inset 0 0 0 3px rgb(255 246 216 / 0.85), inset 0 0 0 6px var(--ink);
+  background:
+    radial-gradient(ellipse 90px 22px at 22% 14%, rgb(255 255 255 / 0.9) 60%, transparent 61%),
+    radial-gradient(ellipse 70px 18px at 72% 9%, rgb(255 255 255 / 0.8) 60%, transparent 61%),
+    linear-gradient(to bottom, #6db9f2 0, #bfe6fb 52%, #7cc46a 52%, #5da34e 78%, #4c8a3f 100%);
+}
+.stage.theme-forest {
+  background:
+    radial-gradient(ellipse 90px 22px at 25% 12%, rgb(255 255 255 / 0.55) 60%, transparent 61%),
+    linear-gradient(to bottom, #3f7d5c 0, #8fc79a 52%, #47884c 52%, #336b38 100%);
+}
+.stage.theme-cave {
+  background: linear-gradient(to bottom, #2c3049 0, #4c5173 52%, #5d4f40 52%, #40352a 100%);
+}
+.stage.theme-water {
+  background:
+    radial-gradient(ellipse 90px 22px at 25% 12%, rgb(255 255 255 / 0.85) 60%, transparent 61%),
+    linear-gradient(to bottom, #5db3e6 0, #bdeaff 50%, #2f7fb8 50%, #1f6396 100%);
+}
+.stage.theme-gym {
+  background: linear-gradient(to bottom, #7d6f5f 0, #bfae94 52%, #8a6c4c 52%, #6e5439 100%);
+}
+.stage.theme-elite-four {
+  background: linear-gradient(to bottom, #23233d 0, #46466e 52%, #655584 52%, #463a5e 100%);
+}
+/* Placa de rota no canto superior direito, sem competir com o inimigo. */
+.stage-route {
+  top: 14px; right: 14px; max-width: 46%;
+  background: var(--cream); border: 3px solid var(--ink); border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 3px var(--ink);
+  padding: 5px 12px; text-shadow: none; font-size: 16px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stage-subtitle {
+  top: 58px; right: 14px; max-width: 46%;
+  background: rgb(255 246 216 / 0.88); border: 2px solid var(--ink);
+  border-radius: var(--radius-s); padding: 2px 10px; text-shadow: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.enemy-sprite { right: 11%; top: 30%; z-index: 2; }
+.partner-stand { left: 9%; bottom: 9%; }
+.enemy-platform, .partner-platform { background: rgb(46 46 62 / 0.28); border: 2px solid rgb(46 46 62 / 0.18); }
+.buff-row { top: auto; bottom: 14px; left: 14px; }
+.improvement-row { left: auto; right: 14px; bottom: 14px; }
+.improvement-building { font-size: 12px; }
+.partner-plate { bottom: 52px; }
+
+/* Objetivo único: caixa de diálogo com hierarquia clara. */
+.goal-strip .dialogue-box { font-size: 16.5px; }
+.goal-strip .segmented-bar { height: 12px; }
+.command-grid { gap: 12px; }
+.command-grid .command-button { min-height: 62px; display: flex; flex-direction: column; justify-content: center; }
+.dps-line {
+  color: var(--ink); background: var(--cream);
+  border: 3px solid var(--ink); border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 3px var(--ink);
+  padding: 7px 12px; font-weight: 700;
+}
+
+/* Menus: abas encostadas no painel, conteúdo sem overflow lateral. */
+.tabs { gap: 2px; }
+.angular-tab { padding: 10px 20px 10px 14px; white-space: nowrap; }
+.panel { padding: 18px; overflow-x: hidden; }
+.panel-head { border-bottom: 3px solid var(--ink); padding-bottom: 8px; margin-bottom: 4px; }
+.member-card, .item-row, .journey-stop { min-width: 0; }
+.member-info strong, .item-info strong, .journey-info strong {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.item-info span, .journey-info span, .member-meta { overflow-wrap: anywhere; }
+.partner-tag, .improvement-sign, .owned-tag, .dex-id { font-size: 12px; }
+.ball-choice { min-width: 0; overflow-wrap: anywhere; }
+.dex-cell { min-width: 0; }
+.roulette-stage { justify-content: center; }
+.roulette-controls { min-width: min(240px, 100%); }
+.prize-legend li span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.toast { text-align: center; }
+.fan-note { color: #a9bfd2; }
+
+@media (max-width: 1080px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 360px; }
+}
+@media (max-width: 760px) {
+  .hud { padding: 8px 10px; gap: 10px; }
+  .hud-title { font-size: 18px; }
+  .hud-money { font-size: 15px; padding: 5px 10px; }
+  .stage { min-height: 350px; }
+  .stage-route { font-size: 13px; max-width: 52%; padding: 4px 8px; }
+  .enemy-plate { top: 12px; left: 12px; }
+  .hp-plate { min-width: 158px; max-width: 56vw; padding: 6px 10px; }
+  .hp-plate .plate-name { font-size: 14px; }
+  .enemy-sprite { right: 5%; top: 32%; }
+  .partner-stand { left: 5%; bottom: 7%; }
+  .partner-plate { right: 12px; bottom: 48px; }
+  .boss-timer { top: auto; bottom: 12px; width: 150px; }
+  .buff-row { bottom: 52px; }
+  .command-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .command-grid .command-button { min-height: 58px; font-size: 15px; padding-left: 26px; }
+  .panel { padding: 14px; }
+  .item-row { flex-wrap: wrap; }
+  .buy-buttons { margin-left: auto; }
+  .roulette-wheel { width: 148px; height: 148px; }
+}
+
+/* --- Fase 3: medidores, Mega, pedras, talentos, Rebirth --- */
+.meter-strip { display: grid; gap: 6px; margin-top: 8px; }
+.meter-row { display: grid; grid-template-columns: 118px 1fr 52px; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+.meter-row.is-active { color: var(--blue); }
+.meter-row.is-mega-ready { color: var(--red); }
+.mega-contour-glow {
+  filter:
+    drop-shadow(0 0 3px rgba(168, 85, 247, 0.95))
+    drop-shadow(0 0 7px rgba(59, 130, 246, 0.85))
+    drop-shadow(0 0 14px rgba(168, 85, 247, 0.55));
+}
+.partner-stand.is-mega .partner-label { background: var(--ink); color: var(--yellow); }
+.between-runs-banner { margin-top: 8px; }
+.stone-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 8px 0 16px; }
+.stone-card { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 10px 8px; background: var(--cream); border: 3px double var(--ink); border-radius: 10px; font-size: 13px; }
+.stone-card.is-locked { opacity: 0.82; }
+.stone-card span { font-size: 12px; }
+.stone-locked-label { font-weight: 700; }
+.talent-tree-wrap { display: grid; gap: 10px; }
+.talent-tree-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.talent-tree-tools button { font: inherit; font-size: 13px; font-weight: 700; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 8px; background: var(--cream); cursor: pointer; }
+.talent-map { position: relative; height: 380px; overflow: hidden; border: 3px double var(--ink); border-radius: 12px; background: linear-gradient(180deg, #bfe3ff, #eaf6ff 55%, #d9f2c9); touch-action: none; cursor: grab; }
+.talent-map-inner { position: absolute; left: 50%; top: 50%; width: 640px; height: 520px; margin: -260px 0 0 -320px; transition: transform 180ms ease-out; }
+.talent-lines { position: absolute; inset: 0; width: 640px; height: 520px; }
+.talent-line { stroke: #8a7a5c; stroke-width: 3; stroke-dasharray: 7 6; animation: talent-dash 1.6s linear infinite; }
+.talent-line.is-owned { stroke: var(--yellow); stroke-width: 5; }
+@keyframes talent-dash { to { stroke-dashoffset: -13; } }
+.talent-campfire { position: absolute; left: 320px; top: 260px; transform: translate(-50%, -50%); display: grid; justify-items: center; pointer-events: none; }
+.campfire-flame { width: 26px; height: 34px; background: radial-gradient(circle at 50% 78%, #fff3b0 0 22%, #ffb703 45%, #e3350d 78%); border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; animation: campfire-flicker 900ms ease-in-out infinite alternate; transform-origin: 50% 90%; }
+@keyframes campfire-flicker { from { transform: scale(1) rotate(-2deg); } to { transform: scale(1.12, 1.22) rotate(2deg); } }
+.campfire-label { font-size: 12px; font-weight: 700; background: var(--cream); border: 2px solid var(--ink); border-radius: 6px; padding: 0 6px; }
+.talent-branch-label { position: absolute; transform: translate(-50%, 0); font-size: 13px; background: var(--cream); border: 2px solid var(--ink); border-radius: 6px; padding: 0 8px; pointer-events: none; }
+.talent-node { position: absolute; transform: translate(-50%, -50%); width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--ink); background: var(--cream); font-size: 22px; cursor: pointer; display: grid; place-items: center; }
+.talent-node.is-locked { opacity: 0.45; filter: grayscale(1); }
+.talent-node.is-available { background: #fff7cc; box-shadow: 0 0 0 3px var(--yellow); animation: talent-pulse 1.4s ease-in-out infinite alternate; }
+.talent-node.is-owned { background: var(--blue); color: #fff; }
+.talent-node.is-keystone { width: 62px; height: 62px; border-radius: 14px; }
+.talent-node.is-active-keystone { background: var(--red); color: var(--yellow); box-shadow: 0 0 0 4px var(--yellow); }
+.talent-node.is-selected { outline: 3px dashed var(--ink); outline-offset: 3px; }
+@keyframes talent-pulse { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(1.1); } }
+.talent-burst { position: absolute; inset: -14px; display: grid; place-items: center; color: var(--yellow); font-size: 20px; animation: talent-burst 900ms ease-out forwards; pointer-events: none; }
+@keyframes talent-burst { from { opacity: 1; transform: scale(0.5); } to { opacity: 0; transform: scale(1.7) rotate(24deg); } }
+.preset-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.cinematic { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; align-content: center; gap: 14px; padding: 20px; background: rgba(10, 8, 24, 0.88); color: var(--cream); text-align: center; }
+.cinematic .dialogue-box { max-width: 520px; color: var(--ink); }
+.mega-charge { animation: mega-charge 700ms ease-in forwards; }
+@keyframes mega-charge { 0% { opacity: 1; transform: scale(1); filter: brightness(1); } 70% { opacity: 1; transform: scale(0.92); filter: brightness(2.2); } 100% { opacity: 0; transform: scale(0.6); filter: brightness(3); } }
+.mega-black-ball { position: absolute; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #3a3550, #0b0918 68%); box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.5), 0 0 44px rgba(168, 85, 247, 0.65); opacity: 0; animation: mega-ball 1500ms ease-in-out 550ms forwards; overflow: hidden; }
+@keyframes mega-ball { 0% { opacity: 0; transform: scale(0.4); } 22% { opacity: 1; transform: scale(1); } 62% { opacity: 1; transform: scale(1.04) rotate(1deg); } 78% { opacity: 1; transform: scale(1.1) rotate(-2deg); } 100% { opacity: 0; transform: scale(1.55); } }
+.mega-crack { position: absolute; background: #e9d5ff; opacity: 0; animation: mega-crack 700ms ease-out 1250ms forwards; }
+.crack-a { left: 48%; top: 4%; width: 4px; height: 52%; transform: rotate(14deg); }
+.crack-b { left: 30%; top: 42%; width: 44%; height: 4px; transform: rotate(-18deg); }
+.crack-c { left: 56%; top: 48%; width: 4px; height: 48%; transform: rotate(-22deg); }
+@keyframes mega-crack { to { opacity: 1; } }
+.mega-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; animation: mega-flash 500ms ease-out 1900ms forwards; }
+@keyframes mega-flash { 0% { opacity: 0; } 30% { opacity: 0.95; } 100% { opacity: 0; } }
+.mega-reveal { opacity: 0; animation: mega-reveal 800ms cubic-bezier(0.2, 1.4, 0.4, 1) 1950ms forwards; }
+@keyframes mega-reveal { 0% { opacity: 0; transform: scale(0.6); } 55% { opacity: 1; transform: scale(1.12) rotate(-1.5deg); } 75% { transform: scale(0.98) rotate(1.5deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+.rebirth-darken { position: absolute; inset: 0; background: #05040f; opacity: 0; animation: rebirth-darken 1600ms ease-in forwards; pointer-events: none; }
+@keyframes rebirth-darken { to { opacity: 0.92; } }
+.rebirth-summary { position: relative; opacity: 0; animation: rebirth-fade 900ms ease-out 500ms forwards; }
+.rebirth-new-journey { position: relative; font-size: 26px; color: var(--yellow); opacity: 0; animation: rebirth-fade 900ms ease-out 2100ms forwards; }
+@keyframes rebirth-fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .mega-charge, .mega-black-ball, .mega-crack, .mega-flash, .mega-reveal,
+  .rebirth-darken, .rebirth-summary, .rebirth-new-journey,
+  .campfire-flame, .talent-line, .talent-node.is-available, .talent-burst {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+  .mega-reveal, .rebirth-summary, .rebirth-new-journey { opacity: 1; }
+  .mega-black-ball, .mega-flash, .mega-charge { opacity: 0; }
+  .talent-map-inner { transition: none; }
+}
+
+/* ===== Marco 3.1 — abas numa linha, sub-abas da Mochila, failsafe ===== */
+.layout { grid-template-columns: 210px minmax(0, 1fr) 440px; }
+.game-shell { max-width: 1380px; }
+.tabs { flex-wrap: nowrap; gap: 2px; }
+.angular-tab {
+  flex: 1 1 0; min-width: 0; padding: 10px 4px 10px 8px;
+  font-size: 12.5px; text-align: center; overflow: hidden;
+  text-overflow: ellipsis; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
+}
+@media (max-width: 1080px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 400px; }
+}
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .bottom-nav { flex-wrap: nowrap; }
+  .bottom-nav button { flex: 1 0 auto; }
+}
+.bag-subtabs { display: flex; gap: 4px; flex-wrap: nowrap; margin: 10px 0 4px; }
+.bag-subtabs button {
+  flex: 1 1 0; min-width: 0; font: inherit; font-size: 13px; font-weight: 700;
+  padding: 8px 4px; background: var(--cream-dark); color: var(--ink);
+  border: 3px solid var(--ink); border-radius: var(--radius-s) var(--radius-s) 0 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+.bag-subtabs button.is-selected { background: var(--blue); color: #fff; }
+.command-button.is-empty { filter: saturate(0.15); opacity: 0.55; }
+.command-button.is-empty .command-sub { color: var(--red); opacity: 1; }
+.overlay-emergency { position: relative; z-index: 2; }
+.adm-panel .panel-subtitle::after { content: ' · ferramenta de teste'; font-size: 12px; }
+
+/* ===== Fase 4 — juice de batalha ===== */
+.floating-number { display: flex; flex-direction: column; align-items: center; line-height: 1; will-change: transform, opacity; }
+.floating-number.is-super { color: #ffb703; }
+.floating-number.is-crit { animation: float-up-crit 780ms var(--ease-ui) forwards; }
+@keyframes float-up-crit {
+  0% { transform: translateY(6px) scale(0.6) rotate(-4deg); opacity: 0; }
+  22% { transform: translateY(0) scale(1.28) rotate(2deg); opacity: 1; }
+  45% { transform: translateY(-16px) scale(1.08) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(-58px) scale(1); opacity: 0; }
+}
+.floating-tag {
+  font-size: 12px; font-weight: 900; letter-spacing: 0.08em;
+  color: var(--ink); background: #ffb703; border: 2px solid var(--ink);
+  border-radius: 4px; padding: 1px 6px; margin-top: 3px;
+  -webkit-text-stroke: 0; text-shadow: none;
+}
+.floating-tag.is-crit-tag { background: var(--red); color: #fff; }
+.enemy-sprite:active .enemy-shake { animation-duration: 110ms; }
+.partner-stand.is-mega .partner-sprite { animation: mega-idle 1.6s ease-in-out infinite alternate; }
+@keyframes mega-idle { from { transform: scaleX(-1) translateY(0); } to { transform: scaleX(-1) translateY(-7px); } }
+@media (prefers-reduced-motion: reduce) {
+  .floating-number, .floating-number.is-crit, .enemy-shake, .partner-stand.is-mega .partner-sprite,
+  .capture-fx .pokemon-sprite, .capture-ball, .celebration, .shiny-sparkle, .roulette-wheel.is-spinning {
+    animation: none !important;
+  }
+  .floating-number { opacity: 1; }
+}
+
+/* ===== Fase 4 — fundos por rota/bioma + transição =====
+   Cenário em camadas CSS (sem assets externos): silhuetas clássicas
+   por bioma, contraste alto atrás dos sprites/placas. A troca de rota
+   remonta a camada (key=stage) e anima só opacity/transform. */
+.stage-scenery { position: absolute; inset: 0; z-index: 0; pointer-events: none; animation: scenery-in 420ms var(--ease-ui); }
+@keyframes scenery-in {
+  from { opacity: 0; transform: translateX(26px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.stage-scenery span { position: absolute; display: block; }
+.scenery-far, .scenery-mid, .scenery-near { left: 0; right: 0; }
+.scenery-ground-lines {
+  left: 0; right: 0; bottom: 0; height: 46%;
+  background: repeating-linear-gradient(to bottom, transparent 0 34px, rgb(46 46 62 / 0.10) 34px 37px);
+}
+/* Trilha/grama: colinas distantes + tufos */
+.theme-grass .scenery-far {
+  bottom: 44%; height: 90px;
+  background:
+    radial-gradient(ellipse 240px 80px at 18% 100%, #5da34e 62%, transparent 63%),
+    radial-gradient(ellipse 300px 95px at 78% 100%, #6cb45c 62%, transparent 63%);
+  opacity: 0.75;
+}
+.theme-grass .scenery-mid {
+  bottom: 40%; height: 46px;
+  background:
+    radial-gradient(ellipse 16px 30px at 8% 100%, #3f7d34 65%, transparent 66%),
+    radial-gradient(ellipse 16px 36px at 30% 100%, #478a3a 65%, transparent 66%),
+    radial-gradient(ellipse 16px 28px at 88% 100%, #3f7d34 65%, transparent 66%),
+    radial-gradient(ellipse 16px 34px at 64% 100%, #478a3a 65%, transparent 66%);
+}
+.theme-grass .scenery-near {
+  bottom: 6%; height: 30px;
+  background:
+    radial-gradient(ellipse 26px 16px at 14% 60%, rgb(255 255 255 / 0.5) 30%, transparent 31%),
+    radial-gradient(ellipse 20px 13px at 82% 40%, rgb(255 203 5 / 0.55) 30%, transparent 31%);
+}
+/* Floresta: troncos + copas */
+.stage.theme-forest { background: linear-gradient(to bottom, #2f6b4c 0, #79b78c 52%, #3c7a42 52%, #2a5c30 100%); }
+.theme-forest .scenery-far {
+  top: 0; height: 58%;
+  background: repeating-linear-gradient(to right, transparent 0 54px, rgb(24 52 34 / 0.55) 54px 68px, transparent 68px 118px);
+}
+.theme-forest .scenery-mid {
+  top: -18px; height: 150px;
+  background:
+    radial-gradient(ellipse 120px 78px at 10% 30%, #1f4d30 66%, transparent 67%),
+    radial-gradient(ellipse 150px 88px at 46% 12%, #27603c 66%, transparent 67%),
+    radial-gradient(ellipse 130px 82px at 84% 26%, #1f4d30 66%, transparent 67%);
+}
+.theme-forest .scenery-near {
+  bottom: 4%; height: 44px;
+  background:
+    radial-gradient(ellipse 34px 22px at 12% 70%, #2a5c30 66%, transparent 67%),
+    radial-gradient(ellipse 40px 24px at 90% 66%, #2a5c30 66%, transparent 67%);
+}
+/* Caverna: estalactites + cristais */
+.stage.theme-cave { background: linear-gradient(to bottom, #23263d 0, #454a6e 52%, #584a3b 52%, #3a2f24 100%); }
+.theme-cave .scenery-far {
+  top: 0; height: 34%;
+  background:
+    conic-gradient(from 160deg at 12% 0, transparent 0 18deg, #1a1d2e 18deg 34deg, transparent 34deg),
+    conic-gradient(from 160deg at 38% 0, transparent 0 14deg, #22263f 14deg 30deg, transparent 30deg),
+    conic-gradient(from 160deg at 66% 0, transparent 0 20deg, #1a1d2e 20deg 38deg, transparent 38deg),
+    conic-gradient(from 160deg at 90% 0, transparent 0 15deg, #22263f 15deg 31deg, transparent 31deg);
+}
+.theme-cave .scenery-mid {
+  bottom: 42%; height: 70px;
+  background:
+    radial-gradient(ellipse 200px 66px at 16% 100%, #353a58 64%, transparent 65%),
+    radial-gradient(ellipse 240px 76px at 84% 100%, #2e3350 64%, transparent 65%);
+}
+.theme-cave .scenery-near {
+  bottom: 5%; height: 40px;
+  background:
+    conic-gradient(from 200deg at 10% 100%, transparent 0 24deg, #7ec8f7 24deg 40deg, transparent 40deg),
+    conic-gradient(from 200deg at 92% 100%, transparent 0 24deg, #c4b5fd 24deg 40deg, transparent 40deg);
+  opacity: 0.85;
+}
+/* Água/surf: ondas + espuma */
+.stage.theme-water { background: linear-gradient(to bottom, #4fa8dd 0, #aee2fb 50%, #2f7fb8 50%, #1c5c8c 100%); }
+.theme-water .scenery-far {
+  bottom: 46%; height: 60px;
+  background:
+    radial-gradient(ellipse 220px 54px at 22% 100%, #7ec8f7 62%, transparent 63%),
+    radial-gradient(ellipse 260px 60px at 80% 100%, #8fd0f5 62%, transparent 63%);
+  opacity: 0.8;
+}
+.theme-water .scenery-mid {
+  bottom: 8%; height: 40%;
+  background: repeating-radial-gradient(ellipse 90px 16px at 20% 20%, transparent 0 26px, rgb(255 255 255 / 0.35) 26px 30px, transparent 30px 56px);
+}
+.theme-water .scenery-near {
+  bottom: 4%; height: 26px;
+  background: repeating-linear-gradient(to right, transparent 0 44px, rgb(255 255 255 / 0.5) 44px 74px, transparent 74px 118px);
+  border-radius: 50%;
+}
+/* Cidade: prédios com janelas */
+.stage.theme-city { background: linear-gradient(to bottom, #8fb8dd 0, #d7ecfb 52%, #8a8fa3 52%, #6b7089 100%); }
+.theme-city .scenery-far {
+  bottom: 44%; height: 190px;
+  background:
+    linear-gradient(to top, #5b6b8c 0 100%) 4% 100% / 74px 150px no-repeat,
+    linear-gradient(to top, #4c5c7d 0 100%) 20% 100% / 58px 190px no-repeat,
+    linear-gradient(to top, #66779b 0 100%) 76% 100% / 84px 168px no-repeat,
+    linear-gradient(to top, #54678a 0 100%) 92% 100% / 56px 132px no-repeat;
+  opacity: 0.9;
+}
+.theme-city .scenery-mid {
+  bottom: 44%; height: 170px;
+  background:
+    repeating-linear-gradient(to bottom, rgb(255 243 176 / 0.95) 0 9px, transparent 9px 24px) 6% 12% / 44px 120px no-repeat,
+    repeating-linear-gradient(to bottom, rgb(255 243 176 / 0.9) 0 9px, transparent 9px 24px) 79% 8% / 52px 140px no-repeat,
+    repeating-linear-gradient(to bottom, rgb(255 243 176 / 0.85) 0 9px, transparent 9px 24px) 93% 20% / 34px 96px no-repeat;
+}
+.theme-city .scenery-near {
+  bottom: 5%; height: 22px;
+  background: repeating-linear-gradient(to right, #fff6d8 0 34px, transparent 34px 68px);
+  opacity: 0.65;
+}
+/* Ginásio: parede de blocos + piso de arena */
+.stage.theme-gym { background: linear-gradient(to bottom, #6e5f4e 0, #a89276 52%, #7d5f3d 52%, #5f4529 100%); }
+.theme-gym .scenery-far {
+  top: 0; height: 52%;
+  background:
+    repeating-linear-gradient(to right, rgb(46 46 62 / 0.16) 0 3px, transparent 3px 72px),
+    repeating-linear-gradient(to bottom, rgb(46 46 62 / 0.16) 0 3px, transparent 3px 36px);
+}
+.theme-gym .scenery-mid {
+  bottom: 44%; height: 54px;
+  background:
+    linear-gradient(to top, #e3350d 0 100%) 12% 100% / 14px 54px no-repeat,
+    linear-gradient(to top, #2a75bb 0 100%) 86% 100% / 14px 54px no-repeat;
+  opacity: 0.85;
+}
+.theme-gym .scenery-near {
+  bottom: 10%; height: 64px;
+  background: radial-gradient(ellipse 300px 58px at 50% 50%, transparent 58%, rgb(255 246 216 / 0.55) 59% 64%, transparent 65%);
+}
+/* Torre Pokémon: silhueta da torre + névoa */
+.stage.theme-tower { background: linear-gradient(to bottom, #2a2a44 0, #55557a 52%, #4c4457 52%, #332c3d 100%); }
+.theme-tower .scenery-far {
+  bottom: 42%; height: 250px;
+  background:
+    linear-gradient(to top, #1d1d30 0 100%) 84% 100% / 92px 250px no-repeat,
+    conic-gradient(from 200deg at 88% 0, transparent 0 26deg, #14142a 26deg 44deg, transparent 44deg);
+  opacity: 0.95;
+}
+.theme-tower .scenery-mid {
+  bottom: 42%; height: 220px;
+  background: repeating-linear-gradient(to bottom, rgb(255 220 130 / 0.95) 0 10px, transparent 10px 34px) 86% 6% / 44px 190px no-repeat;
+}
+.theme-tower .scenery-near {
+  bottom: 6%; height: 54px;
+  background:
+    radial-gradient(ellipse 260px 34px at 24% 60%, rgb(230 230 245 / 0.4) 62%, transparent 63%),
+    radial-gradient(ellipse 300px 38px at 76% 40%, rgb(230 230 245 / 0.32) 62%, transparent 63%);
+}
+/* Liga/Elite: pilares + tapete */
+.stage.theme-elite-four { background: linear-gradient(to bottom, #1c1c33 0, #3d3d63 52%, #574a75 52%, #3c3157 100%); }
+.theme-elite-four .scenery-far {
+  top: 0; height: 56%;
+  background:
+    linear-gradient(to right, #2c2c4a 0 34px, #45456e 34px 44px, transparent 44px) 3% 0 / 60px 100% no-repeat,
+    linear-gradient(to right, #2c2c4a 0 34px, #45456e 34px 44px, transparent 44px) 94% 0 / 60px 100% no-repeat,
+    radial-gradient(ellipse 180px 60px at 50% 0, rgb(255 203 5 / 0.35) 60%, transparent 61%);
+}
+.theme-elite-four .scenery-mid {
+  bottom: 44%; height: 40px;
+  background:
+    radial-gradient(circle 9px at 8% 30%, #ffb703 68%, transparent 69%),
+    radial-gradient(circle 9px at 92% 30%, #ffb703 68%, transparent 69%);
+}
+.theme-elite-four .scenery-near {
+  bottom: 0; height: 44%;
+  background: linear-gradient(to right, transparent 38%, rgb(163 22 33 / 0.55) 38% 62%, transparent 62%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-scenery { animation: none !important; }
+}
+
+/* ===== Fase 4 — animações-estrela finais ===== */
+/* Mega: carga com anéis/faíscas → bola preta → rachaduras → estilhaços
+   → flash → revelação com estrelas. Só transform/opacity/filter. */
+.mega-cinematic { overflow: hidden; }
+.mega-charge { position: relative; display: grid; place-items: center; }
+.mega-charge-sprite { filter: drop-shadow(0 0 6px rgba(168,85,247,0.9)) drop-shadow(0 0 16px rgba(59,130,246,0.7)); }
+.mega-sparks { position: absolute; inset: -70px; pointer-events: none; }
+.mega-spark {
+  position: absolute; left: 50%; top: 50%; width: 7px; height: 7px;
+  background: #e9d5ff; opacity: 0;
+  animation: mega-spark-in 800ms ease-in forwards;
+}
+.mega-spark.spark-0 { --sx: -150px; --sy: -90px; } .mega-spark.spark-1 { --sx: 140px; --sy: -110px; }
+.mega-spark.spark-2 { --sx: -170px; --sy: 30px; } .mega-spark.spark-3 { --sx: 165px; --sy: 55px; }
+.mega-spark.spark-4 { --sx: -70px; --sy: -150px; } .mega-spark.spark-5 { --sx: 80px; --sy: 140px; }
+.mega-spark.spark-6 { --sx: -130px; --sy: 120px; } .mega-spark.spark-7 { --sx: 30px; --sy: -165px; }
+.mega-spark.spark-8 { --sx: 175px; --sy: -30px; } .mega-spark.spark-9 { --sx: -40px; --sy: 155px; }
+@keyframes mega-spark-in {
+  0% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(1.4) rotate(0deg); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(0, 0) scale(0.3) rotate(160deg); }
+}
+.mega-black-ball { width: 190px; height: 190px; animation: mega-ball-final 1750ms ease-in-out 620ms forwards; }
+@keyframes mega-ball-final {
+  0% { opacity: 0; transform: scale(0.35); }
+  18% { opacity: 1; transform: scale(1); }
+  46% { transform: scale(1.03) rotate(1.2deg); }
+  58% { transform: scale(1.07) rotate(-1.8deg); }
+  70% { transform: scale(1.12) rotate(2.4deg); }
+  82% { opacity: 1; transform: scale(1.18) rotate(-3deg); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+.mega-crack { box-shadow: 0 0 10px #c4b5fd, 0 0 22px rgba(168,85,247,0.9); }
+.crack-d { left: 18%; top: 66%; width: 38%; height: 4px; transform: rotate(24deg); animation-delay: 1520ms; }
+.mega-crack.crack-a { animation-delay: 1320ms; }
+.mega-crack.crack-b { animation-delay: 1420ms; }
+.mega-crack.crack-c { animation-delay: 1620ms; }
+.mega-ball-glow {
+  position: absolute; inset: 18%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(233,213,255,0.95), rgba(168,85,247,0.35) 55%, transparent 72%);
+  opacity: 0; animation: mega-ball-glow 900ms ease-in 1500ms forwards;
+}
+@keyframes mega-ball-glow { 0% { opacity: 0; transform: scale(0.4); } 100% { opacity: 1; transform: scale(1.5); } }
+.mega-shards { position: absolute; left: 50%; top: 46%; pointer-events: none; }
+.mega-shard {
+  position: absolute; width: 26px; height: 18px; background: #17122b;
+  clip-path: polygon(0 100%, 55% 0, 100% 78%); opacity: 0;
+  animation: mega-shard-fly 850ms cubic-bezier(0.2, 0.9, 0.4, 1) 2280ms forwards;
+}
+.mega-shard.shard-0 { --tx: -210px; --ty: -140px; --rot: -160deg; }
+.mega-shard.shard-1 { --tx: 190px; --ty: -170px; --rot: 190deg; }
+.mega-shard.shard-2 { --tx: -250px; --ty: 30px; --rot: -240deg; }
+.mega-shard.shard-3 { --tx: 240px; --ty: 60px; --rot: 260deg; }
+.mega-shard.shard-4 { --tx: -120px; --ty: 170px; --rot: -120deg; }
+.mega-shard.shard-5 { --tx: 130px; --ty: 185px; --rot: 150deg; }
+.mega-shard.shard-6 { --tx: -40px; --ty: -220px; --rot: -300deg; }
+.mega-shard.shard-7 { --tx: 60px; --ty: 225px; --rot: 320deg; }
+@keyframes mega-shard-fly {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.55); }
+}
+.mega-flash { animation: mega-flash 620ms ease-out 2300ms forwards; }
+.mega-reveal { position: relative; animation: mega-reveal-final 950ms cubic-bezier(0.2, 1.4, 0.4, 1) 2380ms forwards; }
+@keyframes mega-reveal-final {
+  0% { opacity: 0; transform: scale(0.55); }
+  48% { opacity: 1; transform: scale(1.16) rotate(-2deg); }
+  68% { transform: scale(0.97) rotate(1.6deg); }
+  84% { transform: scale(1.04) rotate(-0.8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+.mega-reveal-stars { position: absolute; inset: -46px; pointer-events: none; }
+.mega-star {
+  position: absolute; color: #ffcb05; font-size: 26px; opacity: 0;
+  text-shadow: 0 0 12px rgba(255,203,5,0.9);
+  animation: mega-star-pop 900ms ease-out 2500ms forwards;
+}
+.mega-star.star-0 { left: 4%; top: 12%; } .mega-star.star-1 { right: 6%; top: 6%; animation-delay: 2580ms; }
+.mega-star.star-2 { left: 0; top: 56%; animation-delay: 2660ms; } .mega-star.star-3 { right: 0; top: 62%; animation-delay: 2620ms; }
+.mega-star.star-4 { left: 22%; top: -4%; animation-delay: 2700ms; } .mega-star.star-5 { right: 24%; bottom: -2%; animation-delay: 2740ms; }
+.mega-star.star-6 { left: 12%; bottom: 2%; animation-delay: 2540ms; } .mega-star.star-7 { right: 14%; top: 34%; animation-delay: 2780ms; }
+@keyframes mega-star-pop {
+  0% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  45% { opacity: 1; transform: scale(1.35) rotate(40deg); }
+  100% { opacity: 0.9; transform: scale(1) rotate(70deg) translateY(-8px); }
+}
+/* Rebirth final: noite estrelada → resumo → amanhecer na Rota 1 */
+.rebirth-scene { overflow: hidden; }
+.rebirth-darken { animation: rebirth-darken 1900ms ease-in forwards; }
+.rebirth-stars { position: absolute; inset: 0; pointer-events: none; }
+.rebirth-star {
+  position: absolute; color: #e9d5ff; font-size: 17px; opacity: 0;
+  animation: rebirth-star-twinkle 2400ms ease-in-out 700ms forwards;
+}
+.rebirth-star.rstar-0 { left: 8%; top: 12%; } .rebirth-star.rstar-1 { left: 20%; top: 26%; animation-delay: 900ms; }
+.rebirth-star.rstar-2 { left: 34%; top: 9%; animation-delay: 1100ms; } .rebirth-star.rstar-3 { left: 52%; top: 18%; animation-delay: 800ms; }
+.rebirth-star.rstar-4 { left: 68%; top: 8%; animation-delay: 1200ms; } .rebirth-star.rstar-5 { left: 82%; top: 22%; animation-delay: 950ms; }
+.rebirth-star.rstar-6 { left: 92%; top: 12%; animation-delay: 1050ms; } .rebirth-star.rstar-7 { left: 14%; top: 44%; animation-delay: 1300ms; }
+.rebirth-star.rstar-8 { left: 88%; top: 46%; animation-delay: 1250ms; } .rebirth-star.rstar-9 { left: 44%; top: 30%; animation-delay: 1000ms; }
+.rebirth-star.rstar-10 { left: 60%; top: 38%; animation-delay: 1400ms; } .rebirth-star.rstar-11 { left: 28%; top: 52%; animation-delay: 1150ms; }
+.rebirth-star.rstar-12 { left: 74%; top: 56%; animation-delay: 1350ms; } .rebirth-star.rstar-13 { left: 48%; top: 6%; animation-delay: 850ms; }
+@keyframes rebirth-star-twinkle {
+  0% { opacity: 0; transform: scale(0.5); }
+  30% { opacity: 1; transform: scale(1.25); }
+  70% { opacity: 0.75; }
+  100% { opacity: 0; transform: scale(0.8) translateY(-10px); }
+}
+.rebirth-dawn { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; pointer-events: none; opacity: 0; animation: rebirth-dawn 1500ms ease-out 2450ms forwards; }
+@keyframes rebirth-dawn { from { opacity: 0; transform: translateY(46px); } to { opacity: 1; transform: translateY(0); } }
+.rebirth-sun {
+  position: absolute; left: 50%; bottom: 24%; width: 120px; height: 120px;
+  transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(circle, #fff7cc 0 42%, #ffcb05 62%, rgba(255,140,0,0.0) 74%);
+}
+.rebirth-hills {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 62%;
+  background:
+    radial-gradient(ellipse 420px 120px at 16% 108%, #3f7d34 64%, transparent 65%),
+    radial-gradient(ellipse 480px 140px at 84% 112%, #478a3a 64%, transparent 65%),
+    linear-gradient(to bottom, transparent 42%, #5da34e 43%, #4c8a3f 100%);
+}
+.rebirth-summary { animation: rebirth-fade 900ms ease-out 600ms forwards; z-index: 2; }
+.rebirth-new-journey { animation: rebirth-fade 900ms ease-out 2750ms forwards; z-index: 2; text-shadow: 2px 2px 0 rgba(46,46,62,0.75); }
+/* Árvore: fogueira viva + faíscas ao desbloquear + linha acendendo */
+.campfire-glow {
+  position: absolute; width: 110px; height: 110px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,183,3,0.5), rgba(255,140,0,0.14) 58%, transparent 72%);
+  animation: campfire-glow 1.8s ease-in-out infinite alternate; pointer-events: none;
+}
+@keyframes campfire-glow { from { opacity: 0.65; transform: scale(0.92); } to { opacity: 1; transform: scale(1.1); } }
+.campfire-logs {
+  width: 44px; height: 12px; margin-top: -4px; border-radius: 6px;
+  background: linear-gradient(24deg, #6e4525 0 46%, #8a5a33 47% 54%, #5f3a1e 55%);
+  border: 2px solid var(--ink);
+}
+.talent-line.is-owned { stroke-dasharray: 10 7; animation: talent-dash 900ms linear infinite; filter: drop-shadow(0 0 3px rgba(255,203,5,0.8)); }
+.talent-node { transition: transform 160ms var(--ease-ui), background 160ms; }
+.talent-node:hover { transform: translate(-50%, -50%) scale(1.12); }
+.talent-node:focus-visible { outline: 4px solid var(--blue); outline-offset: 3px; }
+.talent-burst { inset: 0; }
+.talent-spark {
+  position: absolute; left: 50%; top: 50%; color: var(--yellow); font-size: 17px;
+  text-shadow: 0 0 8px rgba(255,203,5,0.95); opacity: 0;
+  animation: talent-spark-fly 950ms ease-out forwards;
+}
+.talent-spark.tspark-0 { --tx: -46px; --ty: -40px; } .talent-spark.tspark-1 { --tx: 44px; --ty: -44px; }
+.talent-spark.tspark-2 { --tx: -54px; --ty: 8px; } .talent-spark.tspark-3 { --tx: 54px; --ty: 12px; }
+.talent-spark.tspark-4 { --tx: -30px; --ty: 46px; } .talent-spark.tspark-5 { --tx: 32px; --ty: 48px; }
+.talent-spark.tspark-6 { --tx: 0px; --ty: -58px; } .talent-spark.tspark-7 { --tx: 4px; --ty: 58px; }
+@keyframes talent-spark-fly {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5) rotate(0deg); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.25) rotate(120deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mega-light-rays, .mega-spark, .mega-shard, .mega-star, .mega-ball-glow,
+  .rebirth-star, .rebirth-dawn, .campfire-glow, .talent-spark {
+    animation-duration: 1ms !important; animation-delay: 0ms !important;
+  }
+  .mega-shard, .mega-spark { opacity: 0; }
+  .rebirth-dawn { opacity: 1; transform: none; }
+  .talent-node { transition: none; }
+  .talent-node:hover { transform: translate(-50%, -50%); }
+}
+
+/* ===== Fase 4 — acessibilidade/teclado ===== */
+button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, [tabindex]:focus-visible, .member-card:focus-visible {
+  outline: 4px solid var(--blue);
+  outline-offset: 2px;
+}
+.enemy-sprite:focus-visible { outline: 4px dashed var(--yellow); outline-offset: 4px; border-radius: 18px; }
+.angular-tab[aria-selected='true'] { font-weight: 800; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .mega-reveal, .rebirth-summary, .rebirth-new-journey, .rebirth-dawn { opacity: 1 !important; }
+  .mega-black-ball, .mega-flash, .mega-charge, .mega-shard, .mega-spark { opacity: 0 !important; }
+}
+
+/* ===== Fase 4.5 / Prioridade 1 — correções do playtest ===== */
+/* Placa de rota: nome e subtítulo completos, sem ellipsis. */
+.stage-route-card {
+  position: absolute; top: 14px; right: 14px; z-index: 3;
+  max-width: min(48%, 340px); text-align: right;
+  background: rgb(255 246 216 / 0.94); border: 3px solid var(--ink);
+  border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 3px var(--ink), 0 4px 0 rgb(46 46 62 / 0.28);
+  padding: 7px 12px 8px;
+}
+.stage-route-card .stage-route {
+  position: static; max-width: none; padding: 0; border: 0; box-shadow: none;
+  background: transparent; white-space: normal; overflow: visible;
+  text-overflow: clip; line-height: 1.18; overflow-wrap: anywhere;
+}
+.stage-route-card .stage-subtitle {
+  position: static; display: block; max-width: none; margin-top: 3px;
+  padding: 0; border: 0; background: transparent; white-space: normal;
+  overflow: visible; text-overflow: clip; line-height: 1.25;
+}
+/* Celebrações compactas no canto inferior esquerdo, fora dos sprites. */
+.celebration-stack {
+  top: auto; left: 18px; right: auto; bottom: 18px; transform: none;
+  width: min(360px, calc(100vw - 36px)); gap: 6px;
+}
+.celebration {
+  gap: 9px; padding: 8px 12px; border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--ink), 0 6px 18px rgb(0 0 0 / 0.32);
+}
+.celebration strong { font-size: 14px; }
+.celebration p { font-size: 13px; line-height: 1.3; }
+.celebration .pokemon-sprite { width: 42px; height: 42px; }
+/* Abas com respiro: coluna lateral mais larga e grade estável de 7. */
+.game-shell { max-width: 1460px; }
+.layout { grid-template-columns: 210px minmax(0, 1fr) 500px; }
+.tabs {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px; flex-wrap: nowrap;
+}
+.angular-tab {
+  min-width: 0; padding: 11px 3px 11px 7px; font-size: 12.5px;
+  line-height: 1.15; white-space: nowrap; overflow: visible;
+  text-overflow: clip;
+}
+@media (max-width: 1240px) {
+  .layout { grid-template-columns: 196px minmax(0, 1fr) 462px; }
+  .angular-tab { font-size: 12px; padding-inline: 2px 5px; }
+}
+@media (max-width: 1080px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 452px; }
+}
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage-route-card { top: 10px; right: 10px; max-width: 54%; padding: 6px 9px; }
+  .stage-route-card .stage-route { font-size: 14px; }
+  .stage-route-card .stage-subtitle { display: block; font-size: 12px; }
+  .celebration-stack { left: 10px; bottom: 76px; width: min(330px, calc(100vw - 20px)); }
+  .bottom-nav { gap: 3px; padding: 6px 4px; }
+  .bottom-nav button { flex: 1 0 auto; font-size: 12.5px; padding-inline: 7px; }
+}
+
+/* ===== Fase 4.5 / Prioridade 2 — hierarquia visual e identidade ===== */
+.command-grid .command-button {
+  overflow: hidden; isolation: isolate; color: #fff;
+  border-width: 3px; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.38), inset 0 -5px 0 rgb(0 0 0 / 0.18), 0 5px 0 var(--ink), 0 8px 14px rgb(22 34 47 / 0.24);
+  text-shadow: 0 2px 0 rgb(46 46 62 / 0.45);
+  transition: transform 90ms var(--ease-ui), filter 120ms var(--ease-ui), box-shadow 90ms var(--ease-ui);
+}
+.command-grid .command-button::before {
+  color: #fff; -webkit-text-stroke: 1px var(--ink); opacity: 0.92;
+  text-shadow: 2px 2px 0 rgb(46 46 62 / 0.55);
+}
+.command-grid .command-button:hover:not(:disabled) { filter: brightness(1.09) saturate(1.08); transform: translateY(-2px); }
+.command-grid .command-button:active:not(:disabled) {
+  transform: translateY(4px) scale(0.99);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.3), inset 0 -2px 0 rgb(0 0 0 / 0.2), 0 1px 0 var(--ink);
+}
+.command-grid .command-button .command-sub { opacity: 0.94; }
+.command-grid .command-attack {
+  background: linear-gradient(180deg, #ff7a45 0%, #f04423 48%, #c81e1e 100%);
+  font-size: 19px; letter-spacing: 0.01em;
+}
+.command-grid .command-capture {
+  background: linear-gradient(180deg, #38bdf8 0%, #2478c8 52%, #174ea6 100%);
+}
+.command-grid .command-capture.is-empty {
+  background: linear-gradient(180deg, #9fb3c8, #64748b);
+  filter: saturate(0.18); opacity: 0.72;
+}
+.command-grid .command-capture.is-empty .command-sub { color: #fff7cc; }
+.command-grid .command-mega {
+  background: linear-gradient(135deg, #7c3aed 0%, #a855f7 48%, #d97706 115%);
+}
+.command-grid .command-mega:disabled {
+  filter: saturate(0.55) brightness(0.82); opacity: 0.78;
+}
+.command-grid .command-mega.is-ready {
+  color: #fffbe6; outline: 3px solid var(--yellow); outline-offset: 2px;
+  animation: mega-command-ready 720ms ease-in-out infinite alternate;
+}
+.command-grid .command-mega.is-active {
+  background: linear-gradient(135deg, #4c1d95, #7c3aed 55%, #f59e0b 130%);
+  outline: 3px solid #67e8f9; outline-offset: 2px;
+}
+@keyframes mega-command-ready {
+  from { transform: translateY(0) scale(1); }
+  to { transform: translateY(-2px) scale(1.018); }
+}
+/* Os demais comandos ganham leitura própria sem virar painel colorido. */
+.command-grid .command-button:not(.command-attack):not(.command-capture):not(.command-mega) {
+  background: linear-gradient(180deg, #fffdf2, #f3df9f);
+  color: var(--ink); text-shadow: none;
+}
+.command-grid .command-button:not(.command-attack):not(.command-capture):not(.command-mega)::before {
+  color: var(--yellow);
+}
+
+/* Parceiro: card protagonista, especialmente em Mega. */
+.team-mini.is-partner {
+  background: linear-gradient(135deg, #fffdf2 0%, #ffedb0 58%, #ffd166 100%);
+  outline: 3px solid var(--yellow);
+  box-shadow: 0 4px 0 rgb(46 46 62 / 0.35), inset 0 0 0 2px #fff;
+  transform: translateX(2px);
+}
+.team-mini.is-partner .pokemon-sprite { filter: drop-shadow(0 3px 0 rgb(46 46 62 / 0.28)); }
+.team-mini.is-mega-partner {
+  background: linear-gradient(135deg, #2e1065 0%, #6d28d9 58%, #b45309 130%);
+  color: #fff; outline-color: #67e8f9;
+  box-shadow: 0 0 0 2px var(--ink), 0 0 18px rgb(168 85 247 / 0.72), 0 5px 0 rgb(46 46 62 / 0.45);
+}
+.mega-partner-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 6px;
+  background: var(--yellow); color: var(--ink); border: 2px solid var(--ink);
+  border-radius: 4px; font-size: 12px; line-height: 1.15; vertical-align: 1px;
+}
+
+/* Palco e medidores reagem ao estado de batalha. */
+.stage::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  box-shadow: inset 0 0 0 3px rgb(255 246 216 / 0.55), inset 0 0 42px rgb(255 255 255 / 0.12);
+  opacity: 0.55; transition: opacity 180ms var(--ease-ui);
+}
+.stage.is-synchrony-active::after {
+  opacity: 1;
+  box-shadow: inset 0 0 0 4px #7ec8f7, inset 0 0 54px rgb(56 189 248 / 0.48);
+}
+.stage.is-mega-active::after {
+  opacity: 1;
+  box-shadow: inset 0 0 0 4px #c084fc, inset 0 0 64px rgb(168 85 247 / 0.58), inset 0 0 18px rgb(255 203 5 / 0.42);
+}
+.meter-strip {
+  background: linear-gradient(180deg, #fffdf2, var(--cream));
+  border: 3px solid var(--ink); border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 3px var(--ink), 0 4px 0 rgb(46 46 62 / 0.28);
+  padding: 9px 12px;
+}
+.meter-row { min-height: 24px; }
+.meter-row.is-active { color: #075985; }
+.meter-row.is-mega-ready { color: #6d28d9; }
+.meter-row .segmented-bar { height: 15px; box-shadow: 0 2px 0 rgb(46 46 62 / 0.3); }
+@media (prefers-reduced-motion: reduce) {
+  .command-grid .command-mega.is-ready { animation: none !important; }
+  .command-grid .command-button:hover:not(:disabled),
+  .command-grid .command-button:active:not(:disabled) { transform: none; }
+}
+
+/* ===== Fase 4.5 / Prioridade 3 — palco vivo, dano e impacto ===== */
+.stage {
+  min-height: 410px;
+  box-shadow: inset 0 0 0 3px rgb(255 246 216 / 0.65), inset 0 -34px 54px rgb(20 45 28 / 0.28), 0 7px 0 rgb(46 46 62 / 0.35);
+}
+.stage-scenery::before,
+.stage-scenery::after {
+  content: ''; position: absolute; pointer-events: none;
+}
+.stage-scenery::before {
+  inset: 0;
+  background:
+    radial-gradient(ellipse 46% 28% at 78% 8%, rgb(255 255 220 / 0.55), transparent 68%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.18), transparent 38%, rgb(0 0 0 / 0.16) 100%);
+}
+.stage-scenery::after {
+  left: -8%; right: -8%; bottom: -13%; height: 34%;
+  background: radial-gradient(ellipse 62% 100% at 50% 0%, rgb(255 255 255 / 0.18), transparent 66%);
+  transform: rotate(-1deg);
+}
+.scenery-ground-lines {
+  height: 48%;
+  background:
+    radial-gradient(ellipse 42% 20% at 76% 42%, rgb(255 255 255 / 0.16), transparent 70%),
+    radial-gradient(ellipse 36% 18% at 20% 72%, rgb(255 255 255 / 0.12), transparent 70%),
+    repeating-linear-gradient(176deg, transparent 0 30px, rgb(46 46 62 / 0.12) 30px 33px, transparent 33px 62px);
+}
+.enemy-platform, .partner-platform {
+  border: 0;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgb(255 255 255 / 0.34) 0 34%, rgb(46 46 62 / 0.18) 55%, rgb(20 34 25 / 0.42) 78%, transparent 79%);
+  box-shadow: 0 10px 18px rgb(20 34 25 / 0.34);
+}
+.enemy-sprite .pokemon-sprite { filter: drop-shadow(0 9px 5px rgb(20 34 25 / 0.38)); }
+.partner-sprite { filter: drop-shadow(0 8px 5px rgb(20 34 25 / 0.38)); }
+.enemy-shake { animation: enemy-impact-45 190ms cubic-bezier(0.2, 1.35, 0.35, 1); will-change: transform, opacity; }
+@keyframes enemy-impact-45 {
+  0% { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; }
+  22% { transform: translate(13px, -5px) rotate(3.5deg) scale(1.045, 0.96); opacity: 0.58; }
+  48% { transform: translate(-8px, 2px) rotate(-2.4deg) scale(0.97, 1.03); opacity: 1; }
+  72% { transform: translate(5px, -1px) rotate(1.2deg) scale(1.015); opacity: 0.9; }
+  100% { transform: translate(0, 0) rotate(0) scale(1); opacity: 1; }
+}
+.floating-number {
+  z-index: 8; color: #fff7ae; font-size: 34px; font-weight: 900;
+  letter-spacing: -0.035em; -webkit-text-stroke: 2px #202231;
+  text-shadow: 3px 3px 0 #202231, -2px 2px 0 #202231, 2px -2px 0 #202231, -2px -2px 0 #202231, 0 6px 10px rgb(0 0 0 / 0.42);
+  animation: float-damage-45 860ms cubic-bezier(0.16, 0.9, 0.3, 1) forwards;
+}
+.floating-number.is-super { color: #ffb703; font-size: 38px; }
+.floating-number.is-crit { color: #ff3b30; font-size: 47px; animation-name: float-crit-45; }
+.floating-number.is-money { color: #ffe45e; font-size: 23px; }
+.floating-tag {
+  margin-top: 5px; padding: 3px 8px; font-size: 13px; line-height: 1;
+  box-shadow: 0 3px 0 #202231;
+}
+@keyframes float-damage-45 {
+  0% { transform: translate(-50%, 8px) rotate(-5deg) scale(0.55); opacity: 0; }
+  16% { transform: translate(-38%, -8px) rotate(3deg) scale(1.18); opacity: 1; }
+  42% { transform: translate(-58%, -34px) rotate(-2deg) scale(1); opacity: 1; }
+  100% { transform: translate(-78%, -82px) rotate(-7deg) scale(0.94); opacity: 0; }
+}
+@keyframes float-crit-45 {
+  0% { transform: translate(-50%, 12px) rotate(-8deg) scale(0.45); opacity: 0; }
+  18% { transform: translate(-30%, -14px) rotate(5deg) scale(1.28); opacity: 1; }
+  45% { transform: translate(-62%, -42px) rotate(-3deg) scale(1.05); opacity: 1; }
+  100% { transform: translate(-88%, -96px) rotate(-9deg) scale(0.98); opacity: 0; }
+}
+
+/* Biomas ilustrados em camadas: atmosfera, silhuetas e luz. */
+.stage.theme-grass { background: linear-gradient(180deg, #58b7e8 0%, #bdeaff 38%, #e8f8c8 54%, #77c95f 55%, #3f8f3d 100%); }
+.theme-grass .scenery-far {
+  bottom: 42%; height: 132px; opacity: 1;
+  background:
+    radial-gradient(ellipse 92px 28px at 16% 18%, rgb(255 255 255 / 0.92) 62%, transparent 64%),
+    radial-gradient(ellipse 118px 34px at 76% 10%, rgb(255 255 255 / 0.82) 62%, transparent 64%),
+    radial-gradient(ellipse 310px 104px at 12% 112%, #4f9d49 64%, transparent 65%),
+    radial-gradient(ellipse 370px 118px at 82% 116%, #63b456 64%, transparent 65%);
+}
+.theme-grass .scenery-mid {
+  bottom: 39%; height: 76px;
+  background:
+    radial-gradient(ellipse 58px 62px at 7% 72%, #2f7a35 64%, transparent 65%),
+    radial-gradient(ellipse 72px 76px at 30% 66%, #3b8a3c 64%, transparent 65%),
+    radial-gradient(ellipse 64px 68px at 91% 70%, #2f7a35 64%, transparent 65%),
+    linear-gradient(90deg, transparent 0 6%, #6b4423 6% 7.2%, transparent 7.2% 29%, #6b4423 29% 30.4%, transparent 30.4% 90%, #6b4423 90% 91.2%, transparent 91.2%);
+}
+.theme-grass .scenery-near {
+  bottom: 2%; height: 58px;
+  background:
+    radial-gradient(circle 5px at 12% 58%, #fff 64%, transparent 66%),
+    radial-gradient(circle 5px at 18% 76%, #ffcb05 64%, transparent 66%),
+    radial-gradient(circle 5px at 84% 62%, #ff8fab 64%, transparent 66%),
+    repeating-linear-gradient(82deg, transparent 0 18px, rgb(24 92 35 / 0.5) 18px 21px, transparent 21px 42px);
+}
+.stage.theme-forest { background: linear-gradient(180deg, #173f35 0%, #39745a 34%, #9ac98b 54%, #356b36 55%, #183d22 100%); }
+.theme-forest .scenery-far {
+  top: 0; height: 66%; opacity: 0.96;
+  background:
+    linear-gradient(104deg, transparent 0 18%, rgb(255 246 170 / 0.20) 19% 24%, transparent 25% 48%, rgb(255 246 170 / 0.15) 49% 55%, transparent 56%),
+    linear-gradient(90deg, #102d22 0 4.5%, transparent 4.5% 13%, #173b2a 13% 18%, transparent 18% 31%, #102d22 31% 35%, transparent 35% 63%, #173b2a 63% 68%, transparent 68% 82%, #102d22 82% 87%, transparent 87% 100%);
+}
+.theme-forest .scenery-mid {
+  top: -34px; height: 196px;
+  background:
+    radial-gradient(ellipse 150px 104px at 4% 28%, #123d29 66%, transparent 67%),
+    radial-gradient(ellipse 178px 118px at 28% 12%, #1d5a39 66%, transparent 67%),
+    radial-gradient(ellipse 164px 112px at 58% 20%, #174c31 66%, transparent 67%),
+    radial-gradient(ellipse 190px 124px at 88% 8%, #1d5a39 66%, transparent 67%),
+    radial-gradient(ellipse 120px 72px at 72% 42%, rgb(83 151 83 / 0.72) 64%, transparent 65%);
+}
+.theme-forest .scenery-near {
+  bottom: 0; height: 82px;
+  background:
+    radial-gradient(ellipse 88px 52px at 3% 78%, #123d29 66%, transparent 67%),
+    radial-gradient(ellipse 104px 58px at 98% 74%, #123d29 66%, transparent 67%),
+    radial-gradient(circle 4px at 18% 66%, #d9f99d 64%, transparent 66%),
+    radial-gradient(circle 4px at 82% 58%, #fef08a 64%, transparent 66%),
+    repeating-linear-gradient(84deg, transparent 0 22px, rgb(10 45 25 / 0.55) 22px 25px, transparent 25px 48px);
+}
+.stage.theme-cave { background: linear-gradient(180deg, #111426 0%, #343a5e 42%, #6b5a43 55%, #2b2119 100%); }
+.theme-cave .scenery-far { height: 46%; filter: drop-shadow(0 12px 10px rgb(0 0 0 / 0.35)); }
+.theme-cave .scenery-mid {
+  bottom: 38%; height: 112px;
+  background:
+    radial-gradient(ellipse 260px 104px at 8% 112%, #252a47 64%, transparent 65%),
+    radial-gradient(ellipse 300px 118px at 92% 114%, #1d213a 64%, transparent 65%),
+    radial-gradient(circle 42px at 78% 28%, rgb(126 200 247 / 0.24), transparent 70%);
+}
+.theme-cave .scenery-near { height: 74px; filter: drop-shadow(0 0 12px rgb(126 200 247 / 0.55)); }
+.stage.theme-water { background: linear-gradient(180deg, #3fa7dd 0%, #c9f1ff 38%, #54b6d9 52%, #176b9d 100%); }
+.theme-water .scenery-far {
+  bottom: 43%; height: 104px;
+  background:
+    radial-gradient(circle 48px at 84% 18%, #fff7ae 0 42%, rgb(255 203 5 / 0.45) 58%, transparent 72%),
+    radial-gradient(ellipse 280px 72px at 14% 108%, #67b7a5 64%, transparent 65%),
+    radial-gradient(ellipse 330px 82px at 88% 112%, #4d9c91 64%, transparent 65%);
+}
+.theme-water .scenery-mid { bottom: 5%; height: 46%; opacity: 0.9; }
+.theme-water .scenery-near { height: 42px; opacity: 0.9; }
+.stage.theme-city { background: linear-gradient(180deg, #6fb4e8 0%, #d9f0ff 42%, #a8aeb8 54%, #565d6d 100%); }
+.theme-city .scenery-far { bottom: 42%; height: 230px; filter: drop-shadow(0 10px 8px rgb(46 46 62 / 0.24)); }
+.theme-city .scenery-mid { bottom: 42%; height: 205px; }
+.theme-city .scenery-near {
+  bottom: 3%; height: 54px;
+  background:
+    linear-gradient(90deg, transparent 0 47%, rgb(255 246 216 / 0.72) 47% 53%, transparent 53%),
+    repeating-linear-gradient(90deg, #fff6d8 0 38px, transparent 38px 76px) 0 72% / 100% 8px no-repeat;
+  opacity: 0.82;
+}
+.stage.theme-gym { background: linear-gradient(180deg, #4b3a2c 0%, #9b7b55 42%, #c8a06b 54%, #654426 100%); }
+.theme-gym .scenery-far {
+  height: 56%;
+  background:
+    radial-gradient(circle 34px at 18% 18%, rgb(255 246 216 / 0.9) 0 24%, rgb(255 203 5 / 0.28) 48%, transparent 70%),
+    radial-gradient(circle 34px at 82% 18%, rgb(255 246 216 / 0.9) 0 24%, rgb(255 203 5 / 0.28) 48%, transparent 70%),
+    repeating-linear-gradient(90deg, rgb(46 46 62 / 0.18) 0 3px, transparent 3px 72px),
+    repeating-linear-gradient(180deg, rgb(46 46 62 / 0.18) 0 3px, transparent 3px 36px);
+}
+.theme-gym .scenery-mid { bottom: 40%; height: 92px; }
+.theme-gym .scenery-near { bottom: 6%; height: 92px; }
+.stage.theme-tower { background: linear-gradient(180deg, #17172e 0%, #4b4770 44%, #5d5266 55%, #241d2d 100%); }
+.theme-tower .scenery-far { filter: drop-shadow(0 14px 12px rgb(0 0 0 / 0.42)); }
+.theme-tower .scenery-near { opacity: 0.9; }
+.stage.theme-elite-four { background: linear-gradient(180deg, #191936 0%, #4c4478 42%, #77658f 54%, #34284e 100%); }
+.theme-elite-four .scenery-far { filter: drop-shadow(0 12px 10px rgb(0 0 0 / 0.36)); }
+.theme-elite-four .scenery-near { opacity: 0.96; }
+@media (prefers-reduced-motion: reduce) {
+  .enemy-shake, .floating-number, .floating-number.is-crit { animation: none !important; }
+  .floating-number { opacity: 1; transform: translate(-50%, -18px); }
+}
+
+/* ===== Fase 4.5 / Prioridade 4 — Mega sem anel, contorno forte ===== */
+/* Núcleo quase branco/ciano + roxo + azul, sempre recortado pelo alpha
+   do sprite via drop-shadow em camadas. Sem aura radial/círculo/bloco. */
+.mega-contour-glow,
+.partner-sprite.mega-contour-glow,
+.mega-reveal .mega-contour-glow {
+  filter:
+    drop-shadow(0 0 2px rgb(255 255 255 / 0.98))
+    drop-shadow(0 0 5px rgb(103 232 249 / 0.98))
+    drop-shadow(0 0 11px rgb(168 85 247 / 0.98))
+    drop-shadow(0 0 22px rgb(59 130 246 / 0.88))
+    drop-shadow(0 0 34px rgb(217 70 239 / 0.52));
+}
+.mega-charge-sprite {
+  filter:
+    drop-shadow(0 0 3px rgb(255 255 255 / 0.95))
+    drop-shadow(0 0 9px rgb(168 85 247 / 0.98))
+    drop-shadow(0 0 20px rgb(59 130 246 / 0.82));
+}
+.mega-light-rays {
+  position: absolute; left: 50%; top: 46%; width: 0; height: 0;
+  pointer-events: none; z-index: 2;
+}
+.mega-ray {
+  position: absolute; left: -3px; top: -150px; width: 6px; height: 150px;
+  transform-origin: 50% 100%; opacity: 0;
+  background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.96) 42%, rgb(196 181 253 / 0.95));
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  animation: mega-ray-burst 780ms cubic-bezier(0.16, 0.9, 0.3, 1) 2180ms forwards;
+}
+.mega-ray.ray-0 { --ray: 0deg; } .mega-ray.ray-1 { --ray: 36deg; }
+.mega-ray.ray-2 { --ray: 72deg; } .mega-ray.ray-3 { --ray: 108deg; }
+.mega-ray.ray-4 { --ray: 144deg; } .mega-ray.ray-5 { --ray: 180deg; }
+.mega-ray.ray-6 { --ray: 216deg; } .mega-ray.ray-7 { --ray: 252deg; }
+.mega-ray.ray-8 { --ray: 288deg; } .mega-ray.ray-9 { --ray: 324deg; }
+@keyframes mega-ray-burst {
+  0% { opacity: 0; transform: rotate(var(--ray)) scaleY(0.12); }
+  28% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--ray)) scaleY(1.55); }
+}
+.mega-flash { z-index: 3; }
+.mega-reveal { z-index: 4; }
+@media (prefers-reduced-motion: reduce) {
+  .mega-light-rays, .mega-ray { animation: none !important; opacity: 0 !important; }
+}
+
+/* Fase 4.5 — ajustes após screenshot real em Chromium/file://. */
+.tabs { grid-template-columns: 0.92fr 1fr 1.02fr 0.92fr 1fr 1.3fr 0.82fr; }
+.angular-tab { letter-spacing: -0.015em; }
+.stage-route-card { max-width: min(46%, 320px); }
+.stage-route-card .stage-route { font-size: 21px; }
+.theme-forest .scenery-far {
+  height: 72%;
+  background:
+    linear-gradient(104deg, transparent 0 18%, rgb(255 246 170 / 0.22) 19% 24%, transparent 25% 48%, rgb(255 246 170 / 0.16) 49% 55%, transparent 56%),
+    linear-gradient(90deg, #0d2a1e 0 3.2%, transparent 3.2% 12%, #173b2a 12% 15.5%, transparent 15.5% 30%, #0d2a1e 30% 33%, transparent 33% 62%, #173b2a 62% 66%, transparent 66% 81%, #0d2a1e 81% 84.5%, transparent 84.5% 100%);
+}
+.theme-forest .scenery-mid {
+  top: -8px; height: 178px;
+  background:
+    radial-gradient(ellipse 150px 96px at 2% 24%, #123d29 66%, transparent 67%),
+    radial-gradient(ellipse 184px 112px at 27% 8%, #1d5a39 66%, transparent 67%),
+    radial-gradient(ellipse 168px 104px at 58% 16%, #174c31 66%, transparent 67%),
+    radial-gradient(ellipse 196px 116px at 90% 4%, #1d5a39 66%, transparent 67%),
+    radial-gradient(ellipse 126px 68px at 72% 40%, rgb(96 168 96 / 0.72) 64%, transparent 65%),
+    radial-gradient(ellipse 104px 58px at 38% 44%, rgb(83 151 83 / 0.58) 64%, transparent 65%);
+}
+.theme-forest .scenery-near {
+  height: 96px;
+  background:
+    radial-gradient(ellipse 104px 62px at 0% 76%, #0f3523 66%, transparent 67%),
+    radial-gradient(ellipse 122px 68px at 100% 72%, #0f3523 66%, transparent 67%),
+    radial-gradient(ellipse 76px 42px at 24% 88%, rgb(24 82 45 / 0.82) 64%, transparent 65%),
+    radial-gradient(ellipse 84px 46px at 76% 90%, rgb(24 82 45 / 0.82) 64%, transparent 65%),
+    radial-gradient(circle 4px at 18% 62%, #d9f99d 64%, transparent 66%),
+    radial-gradient(circle 4px at 82% 56%, #fef08a 64%, transparent 66%);
+}
+
+/* Fase 4.5 — QA visual real: sem buraco nas abas, sem sobreposição. */
+.tabs { display: flex; }
+.angular-tab { flex: 1 1 0; }
+.angular-tab[data-label='Progresso'] { flex-grow: 1.38; }
+.angular-tab[data-label='Menu'] { flex-grow: 0.82; }
+.stage.is-boss .stage-route-card { top: 82px; max-width: min(42%, 286px); }
+.team-mini strong { white-space: normal; overflow: visible; text-overflow: clip; }
+.team-mini.is-mega-partner strong { font-size: 13.5px; }
+.mega-black-ball {
+  z-index: 1;
+  box-shadow: 0 18px 54px rgb(0 0 0 / 0.72), 0 0 34px rgb(168 85 247 / 0.38);
+}
+.mega-light-rays { z-index: 2; }
+.mega-reveal { z-index: 4; }
+.theme-grass .scenery-mid {
+  background:
+    radial-gradient(ellipse 74px 58px at 6% 62%, #2f7a35 64%, transparent 65%),
+    radial-gradient(ellipse 58px 48px at 11% 48%, #478a3a 64%, transparent 65%),
+    radial-gradient(ellipse 88px 68px at 30% 58%, #3b8a3c 64%, transparent 65%),
+    radial-gradient(ellipse 64px 50px at 36% 42%, #55a04a 64%, transparent 65%),
+    radial-gradient(ellipse 78px 62px at 91% 62%, #2f7a35 64%, transparent 65%),
+    linear-gradient(90deg, transparent 0 6.4%, #6b4423 6.4% 8%, transparent 8% 30.2%, #6b4423 30.2% 32%, transparent 32% 90.2%, #6b4423 90.2% 91.8%, transparent 91.8%);
+}
+@media (max-width: 760px) {
+  .stage.is-boss .stage-route-card { top: 76px; max-width: 52%; }
+}
+
+/* ===== Fase 5 — ajustes dos prints 4.5 ===== */
+/* (a) Fim do banner duplo: toast é aviso transitório compacto no canto
+   inferior esquerdo, fora dos sprites — nunca faixa fixa no topo. A meta
+   cumprida vira selo sobre o card Próxima Meta (objetivo único). */
+.toast {
+  position: fixed; left: 18px; bottom: 18px; z-index: 65;
+  width: min(320px, calc(100vw - 36px));
+  text-align: left; font-size: 13.5px; line-height: 1.35;
+  padding: 10px 14px; pointer-events: none;
+  box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--ink), 0 8px 20px rgb(0 0 0 / 0.38);
+  animation: toast-in 240ms var(--ease-ui);
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.celebration-stack { bottom: 92px; }
+.goal-strip { position: relative; }
+.goal-seal {
+  position: absolute; top: -15px; right: 14px; z-index: 4;
+  max-width: min(92%, 520px);
+  background: var(--yellow); color: var(--ink);
+  border: 3px solid var(--ink); border-radius: var(--radius-s);
+  box-shadow: 0 4px 0 rgb(46 46 62 / 0.4);
+  padding: 5px 12px; font-size: 13.5px; font-weight: 800; line-height: 1.3;
+  transform: rotate(-1.5deg); pointer-events: none;
+  animation: goal-seal-in 300ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes goal-seal-in {
+  from { opacity: 0; transform: rotate(-4deg) translateY(-8px) scale(0.9); }
+  to { opacity: 1; transform: rotate(-1.5deg) translateY(0) scale(1); }
+}
+/* (b) Placa de rota/ginásio com o mesmo respiro da borda do palco,
+   sem encostar na margem nem ficar sob o timer do chefe. */
+.stage-route-card { top: 16px; right: 18px; }
+.stage.is-boss .stage-route-card { top: 84px; right: 18px; }
+/* (c) Floresta de Viridian orgânica: copas arredondadas em cachos,
+   troncos sombreados sem X diagonais, raízes e arbustos na base. */
+.theme-forest .scenery-far {
+  height: 74%;
+  background:
+    radial-gradient(ellipse 170px 110px at 6% 6%, #123d29 66%, transparent 67%),
+    radial-gradient(ellipse 200px 126px at 30% 0%, #1a5236 66%, transparent 67%),
+    radial-gradient(ellipse 180px 116px at 57% 4%, #14452e 66%, transparent 67%),
+    radial-gradient(ellipse 210px 132px at 86% 0%, #1a5236 66%, transparent 67%),
+    radial-gradient(ellipse 120px 74px at 44% 16%, rgb(74 138 80 / 0.55) 64%, transparent 65%),
+    radial-gradient(ellipse 110px 68px at 72% 14%, rgb(74 138 80 / 0.45) 64%, transparent 65%),
+    linear-gradient(104deg, transparent 0 20%, rgb(255 246 170 / 0.16) 21% 26%, transparent 27% 52%, rgb(255 246 170 / 0.12) 53% 59%, transparent 60%),
+    linear-gradient(90deg, #241a10, #4a3823 45%, #241a10) 5% 100% / 20px 72% no-repeat,
+    linear-gradient(90deg, #2b2013, #57422a 45%, #2b2013) 28% 100% / 16px 78% no-repeat,
+    linear-gradient(90deg, #241a10, #4a3823 45%, #241a10) 53% 100% / 22px 74% no-repeat,
+    linear-gradient(90deg, #2b2013, #57422a 45%, #2b2013) 77% 100% / 17px 80% no-repeat,
+    linear-gradient(90deg, #241a10, #4a3823 45%, #241a10) 94% 100% / 21px 70% no-repeat;
+}
+.theme-forest .scenery-mid {
+  top: 0; height: 230px;
+  background:
+    radial-gradient(ellipse 140px 98px at 2% 38%, #0f3523 66%, transparent 67%),
+    radial-gradient(ellipse 116px 82px at 15% 26%, #1d5a39 66%, transparent 67%),
+    radial-gradient(ellipse 158px 106px at 33% 22%, #174c31 66%, transparent 67%),
+    radial-gradient(ellipse 124px 86px at 48% 34%, #226644 66%, transparent 67%),
+    radial-gradient(ellipse 150px 102px at 64% 20%, #174c31 66%, transparent 67%),
+    radial-gradient(ellipse 120px 84px at 79% 32%, #1d5a39 66%, transparent 67%),
+    radial-gradient(ellipse 164px 110px at 96% 18%, #14452e 66%, transparent 67%),
+    radial-gradient(ellipse 104px 62px at 38% 52%, rgb(110 184 104 / 0.65) 64%, transparent 65%),
+    radial-gradient(ellipse 96px 58px at 70% 50%, rgb(110 184 104 / 0.55) 64%, transparent 65%),
+    radial-gradient(ellipse 84px 50px at 8% 56%, rgb(74 138 80 / 0.6) 64%, transparent 65%),
+    radial-gradient(ellipse 88px 52px at 90% 54%, rgb(74 138 80 / 0.6) 64%, transparent 65%);
+}
+.theme-forest .scenery-near {
+  height: 104px;
+  background:
+    radial-gradient(ellipse 120px 66px at 0% 80%, #0c2d1d 66%, transparent 67%),
+    radial-gradient(ellipse 140px 72px at 100% 76%, #0c2d1d 66%, transparent 67%),
+    radial-gradient(ellipse 84px 44px at 22% 92%, rgb(24 82 45 / 0.9) 64%, transparent 65%),
+    radial-gradient(ellipse 92px 48px at 78% 94%, rgb(24 82 45 / 0.9) 64%, transparent 65%),
+    radial-gradient(ellipse 64px 20px at 6% 98%, rgb(8 34 20 / 0.8) 64%, transparent 65%),
+    radial-gradient(ellipse 58px 18px at 53% 99%, rgb(8 34 20 / 0.8) 64%, transparent 65%),
+    radial-gradient(ellipse 66px 20px at 93% 98%, rgb(8 34 20 / 0.8) 64%, transparent 65%),
+    radial-gradient(circle 4px at 16% 60%, #fef9c3 64%, transparent 66%),
+    radial-gradient(circle 3px at 34% 72%, #d9f99d 64%, transparent 66%),
+    radial-gradient(circle 4px at 66% 64%, #fef9c3 64%, transparent 66%),
+    radial-gradient(circle 3px at 86% 54%, #d9f99d 64%, transparent 66%);
+}
+@media (max-width: 760px) {
+  .toast { left: 10px; bottom: 76px; width: min(330px, calc(100vw - 20px)); }
+  .celebration-stack { bottom: 150px; }
+  .stage-route-card { top: 12px; right: 12px; }
+  .stage.is-boss .stage-route-card { top: 78px; right: 12px; }
+  .goal-seal { right: 8px; font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast, .goal-seal { animation: none !important; }
+}
+
+/* Fase 5 — QA: nenhuma label cortada com ellipsis em placas/cards/modais. */
+.capture-label, .dex-name,
+.member-info strong, .item-info strong, .journey-info strong,
+.bag-subtabs button, .angular-tab {
+  white-space: normal; overflow: visible; text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+/* ===== Fase 5 — vida na arena: parceiro de costas, idle e micro-animações ===== */
+/* Parceiro de costas voltado ao inimigo, ancorado e proporcional (perto da
+   câmera, como nos jogos clássicos). Sem espelhamento: o sprite já é back. */
+.partner-sprite.partner-back { transform: none; image-rendering: pixelated; }
+.partner-stand { left: 7%; bottom: 6%; }
+.partner-lunge { display: block; animation: partner-lunge 260ms cubic-bezier(0.2, 1.3, 0.4, 1); will-change: transform; }
+@keyframes partner-lunge {
+  0% { transform: translate(0, 0); }
+  35% { transform: translate(26px, -10px) scale(1.04); }
+  100% { transform: translate(0, 0); }
+}
+/* Idle contínuo: respiração/flutuação — nunca bonecos congelados. */
+.partner-back { animation: idle-bob 2.2s ease-in-out infinite alternate; }
+.enemy-sprite .pokemon-sprite { animation: idle-bob 2.6s ease-in-out infinite alternate-reverse; image-rendering: pixelated; }
+.partner-stand.is-mega .partner-sprite { animation: idle-bob 1.5s ease-in-out infinite alternate; }
+@keyframes idle-bob {
+  from { transform: translateY(0) scale(1, 1); }
+  to { transform: translateY(-7px) scale(1.015, 0.985); }
+}
+/* Transição de aba/painel e barras animadas (só transform/opacity). */
+.panel-wrap { animation: panel-in 260ms var(--ease-ui); }
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.segmented-bar .fill { transition: transform 380ms var(--ease-ui); transform-origin: left center; }
+.hp-plate .segmented-bar .fill { transition: transform 300ms var(--ease-ui); }
+/* Medidores cheios/ativos pulsam; moldura da arena destaca. */
+.meter-row.is-mega-ready .segmented-bar,
+.meter-row.is-active .segmented-bar {
+  animation: meter-pulse 900ms ease-in-out infinite alternate;
+}
+@keyframes meter-pulse {
+  from { transform: scaleY(1); opacity: 1; }
+  to { transform: scaleY(1.22); opacity: 0.88; }
+}
+.stage.is-synchrony-active { box-shadow: inset 0 0 0 3px rgb(126 200 247 / 0.9), inset 0 -34px 54px rgb(20 45 28 / 0.28), 0 7px 0 rgb(46 46 62 / 0.35), 0 0 26px rgb(42 117 187 / 0.55); }
+.stage.is-mega-active { box-shadow: inset 0 0 0 3px rgb(255 203 5 / 0.95), inset 0 -34px 54px rgb(20 45 28 / 0.28), 0 7px 0 rgb(46 46 62 / 0.35), 0 0 30px rgb(168 85 247 / 0.6); }
+/* Botões/HUD: brilho no hover e chanfro portátil reforçado. */
+.command-grid .command-button:hover:not(:disabled) {
+  filter: brightness(1.14) saturate(1.12);
+  box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.5), inset 0 -5px 0 rgb(0 0 0 / 0.18), 0 7px 0 var(--ink), 0 12px 20px rgb(22 34 47 / 0.32);
+}
+.angular-tab { transition: transform 140ms var(--ease-ui), filter 140ms var(--ease-ui); }
+.angular-tab:hover { filter: brightness(1.07); transform: translateY(-2px); }
+.hud-money { box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 3px var(--ink), 0 3px 0 rgb(46 46 62 / 0.35); }
+.team-mini { transition: transform 160ms var(--ease-ui); }
+.team-mini.is-partner { transform: scale(1.03); }
+@media (max-width: 760px) {
+  .partner-sprite.partner-back { width: 118px; height: 118px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .partner-back, .enemy-sprite .pokemon-sprite, .partner-lunge,
+  .panel-wrap, .meter-row.is-mega-ready .segmented-bar,
+  .meter-row.is-active .segmented-bar, .team-mini { animation: none !important; transition: none !important; }
+  .segmented-bar .fill { transition: none !important; }
+}
+
+/* =====================================================================
+   DIREÇÃO DE ARTE — "Pokémon clássico portátil premium"
+   Console emoldurado, fundo contínuo texturizado, arena protagonista.
+   Diagnóstico e critérios: docs/direcao-arte.md. Só transform/opacity
+   animam; reduced-motion continua valendo pelas regras globais.
+   ===================================================================== */
+
+/* --- Ambiente: noite de Kanto texturizada, nunca azul chapado --- */
+body {
+  background:
+    radial-gradient(1100px 520px at 50% -12%, rgb(66 110 170 / 0.55), transparent 62%),
+    radial-gradient(760px 420px at 88% 108%, rgb(124 58 237 / 0.20), transparent 64%),
+    radial-gradient(680px 400px at 6% 104%, rgb(227 53 13 / 0.13), transparent 64%),
+    radial-gradient(rgb(255 246 216 / 0.055) 1.2px, transparent 1.3px) 0 0 / 22px 22px,
+    linear-gradient(180deg, #0d1626 0%, #122036 46%, #0a1220 100%);
+  background-attachment: fixed;
+}
+
+/* --- Moldura de console: uma peça só unindo HUD, palco e painéis --- */
+.game-shell {
+  position: relative;
+  max-width: 1500px;
+  margin: 14px auto 22px;
+  padding: 16px 16px 14px;
+  gap: 12px;
+  border-radius: 26px;
+  border: 3px solid #060b16;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.10), transparent 120px),
+    radial-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1.2px) 0 0 / 18px 18px,
+    linear-gradient(180deg, #24344f 0%, #1a2942 34%, #141f33 100%);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.22),
+    inset 0 -3px 0 rgb(0 0 0 / 0.5),
+    inset 0 0 0 2px rgb(126 200 247 / 0.14),
+    0 24px 60px rgb(0 0 0 / 0.55);
+}
+/* Faixa Pokédex no topo da carcaça: vermelho / creme / azul. */
+.game-shell::before {
+  content: '';
+  position: absolute; left: 26px; right: 26px; top: 0; height: 7px;
+  border-radius: 0 0 7px 7px;
+  background: linear-gradient(90deg, var(--red) 0 38%, var(--cream) 38% 42%, var(--yellow) 42% 46%, var(--blue) 46% 100%);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
+
+/* --- HUD: barra superior do console, não caixa creme solta --- */
+.hud {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.14), transparent 55%),
+    linear-gradient(90deg, #8f1d10 0%, #c22e14 34%, #a32412 62%, #7c1a0e 100%);
+  color: var(--cream);
+  border: 3px solid #060b16;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.35),
+    inset 0 -4px 0 rgb(0 0 0 / 0.35),
+    0 5px 0 rgb(0 0 0 / 0.4);
+  padding: 8px 16px;
+}
+.hud-title {
+  font-size: 21px; letter-spacing: 0.02em; color: #fff8dc;
+  text-shadow: 2px 2px 0 rgb(46 20 10 / 0.85), 0 0 18px rgb(255 203 5 / 0.35);
+}
+.pokeball { box-shadow: 0 3px 0 rgb(0 0 0 / 0.45), inset -4px -6px 0 rgb(0 0 0 / 0.14); }
+.pokeball-button { transition: transform 140ms var(--ease-ui); }
+.pokeball-button:hover { transform: rotate(-14deg) scale(1.07); }
+.pokeball-button:active { transform: scale(0.94); }
+.badge-dot {
+  width: 14px; height: 14px; border: 2px solid rgb(6 11 22 / 0.8);
+  background: rgb(255 246 216 / 0.16);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.08);
+}
+.badge-dot.is-earned {
+  background: radial-gradient(circle at 35% 30%, #fff3b0, var(--yellow) 62%, #d99a06);
+  box-shadow: 0 0 10px rgb(255 203 5 / 0.75), inset 0 0 0 2px rgb(255 255 255 / 0.35);
+}
+.hud-money {
+  background: linear-gradient(180deg, #fffdf2, #ffe9a8);
+  border-color: #060b16; border-radius: 999px;
+  box-shadow: inset 0 2px 0 #fff, inset 0 -3px 0 rgb(217 154 6 / 0.55), 0 3px 0 rgb(0 0 0 / 0.4);
+  padding: 6px 18px;
+}
+.hud-icon-button {
+  background: linear-gradient(180deg, #fffdf2, #f0e2b6);
+  border-color: #060b16; border-radius: 12px;
+  box-shadow: inset 0 2px 0 #fff, 0 3px 0 rgb(0 0 0 / 0.4);
+  transition: transform 120ms var(--ease-ui), filter 120ms var(--ease-ui);
+}
+.hud-icon-button:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.hud-icon-button:active { transform: translateY(2px); box-shadow: inset 0 2px 0 #fff, 0 1px 0 rgb(0 0 0 / 0.4); }
+
+/* --- Grade: arena protagonista, colunas enxutas --- */
+.layout { grid-template-columns: 182px minmax(0, 1fr) 408px; gap: 12px; }
+.center-column { gap: 10px; }
+
+/* Coluna do time: trilho de cartuchos escuro, não sidebar web. */
+.team-column {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.07), transparent 90px),
+    linear-gradient(180deg, #1c2a44, #131e31);
+  color: var(--cream);
+  border: 3px solid #060b16;
+  border-radius: 16px;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.14), inset 0 0 0 2px rgb(126 200 247 / 0.10), 0 5px 0 rgb(0 0 0 / 0.35);
+  padding: 12px 10px;
+}
+.team-column .column-title {
+  color: var(--yellow); border-bottom: 2px solid rgb(255 203 5 / 0.4);
+  letter-spacing: 0.08em; font-size: 13px;
+}
+.team-mini {
+  background: linear-gradient(180deg, #fffdf2, #f7ead0);
+  border-color: #060b16; border-radius: 12px;
+  box-shadow: inset 0 2px 0 #fff, 0 3px 0 rgb(0 0 0 / 0.4);
+  padding: 7px 9px;
+}
+.egg-mini-list { border-top-color: rgb(255 246 216 / 0.25); }
+
+/* --- Palco: tela de jogo emoldurada, grande de verdade --- */
+.stage {
+  min-height: clamp(470px, 60dvh, 610px);
+  border: 4px solid #060b16;
+  border-radius: 20px;
+  box-shadow:
+    inset 0 0 0 3px rgb(255 246 216 / 0.5),
+    inset 0 -46px 64px rgb(10 30 18 / 0.35),
+    inset 0 26px 44px rgb(255 255 255 / 0.14),
+    0 7px 0 rgb(0 0 0 / 0.45);
+}
+.enemy-sprite { right: 10%; top: 27%; }
+.enemy-sprite .pokemon-sprite { width: 218px; height: 218px; }
+.partner-stand { left: 6.5%; bottom: 5.5%; }
+.partner-sprite.partner-back { width: 206px; height: 206px; }
+.partner-label {
+  border-color: #060b16; border-radius: 999px; padding: 3px 14px;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.4), inset 0 2px 0 #fff;
+}
+
+/* Placas HP clássicas com acabamento (posições invariantes). */
+.hp-plate {
+  background: linear-gradient(180deg, #fffdf2 0%, var(--cream) 58%, #f3df9f 100%);
+  border-color: #060b16; border-radius: 10px;
+  box-shadow: inset 0 2px 0 #fff, inset 0 -4px 0 rgb(217 154 6 / 0.35), 0 5px 0 rgb(0 0 0 / 0.35);
+  min-width: 228px;
+}
+.stage-route-card {
+  background: linear-gradient(180deg, rgb(255 253 242 / 0.97), rgb(255 240 196 / 0.95));
+  border-color: #060b16; border-radius: 12px;
+  box-shadow: inset 0 2px 0 #fff, 0 5px 0 rgb(0 0 0 / 0.35);
+}
+.stage-route-card .stage-route { font-size: 19px; letter-spacing: 0.01em; }
+
+/* --- Compactação sob o palco: meta + medidores + comandos numa faixa --- */
+.goal-strip .dialogue-box {
+  padding: 9px 16px 10px; font-size: 15.5px; line-height: 1.35;
+  border-color: #060b16; border-radius: 14px;
+  background: linear-gradient(180deg, #fffdf2, var(--cream) 70%, #f7ead0);
+  box-shadow: inset 0 0 0 2px #fffdf2, inset 0 0 0 4px var(--ink), 0 5px 0 rgb(0 0 0 / 0.35);
+}
+.goal-strip .segmented-bar { margin-top: 7px; height: 11px; }
+.meter-strip {
+  margin-top: 0; padding: 7px 14px;
+  background: linear-gradient(180deg, #22334f, #18263e);
+  border: 3px solid #060b16; border-radius: 14px;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.14), 0 5px 0 rgb(0 0 0 / 0.35);
+  color: var(--cream);
+}
+.meter-row { min-height: 22px; }
+.meter-row.is-active { color: #7ec8f7; }
+.meter-row.is-mega-ready { color: #e9d5ff; }
+.command-grid { grid-template-columns: 1.25fr 1fr 1.15fr 1fr; gap: 10px; }
+.command-grid .command-button { min-height: 64px; border-radius: 14px; padding-left: 30px; }
+.dps-line {
+  background: transparent; border: 0; box-shadow: none;
+  color: #b9cbe0; padding: 0; font-size: 13px; letter-spacing: 0.02em;
+}
+
+/* --- Painel lateral: inventário escuro sobre a mesma carcaça --- */
+.tabs { gap: 3px; }
+.angular-tab {
+  background: linear-gradient(180deg, #31435f, #22334f);
+  color: #d7e4f2; border-radius: 10px 14px 0 0;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.16);
+  font-weight: 700;
+}
+.angular-tab:hover { filter: brightness(1.14); }
+.angular-tab[aria-selected='true'] {
+  background: linear-gradient(180deg, #3d8bc2, var(--blue) 60%, #1d5c96);
+  color: #fff; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.4), inset 0 -3px 0 rgb(0 0 0 / 0.25);
+}
+.panel {
+  background:
+    radial-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1.2px) 0 0 / 16px 16px,
+    linear-gradient(180deg, #1e2c46, #16233a 60%, #121e31);
+  color: #eef3fa;
+  border: 3px solid #060b16;
+  border-radius: 0 16px 16px 16px;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.12), inset 0 0 0 2px rgb(126 200 247 / 0.08), 0 6px 0 rgb(0 0 0 / 0.35);
+  max-height: calc(100dvh - 128px);
+  padding: 16px;
+}
+.panel-head { border-bottom: 2px solid rgb(255 203 5 / 0.45); }
+.panel-head h2 { color: var(--yellow); font-size: 17px; letter-spacing: 0.03em; }
+.panel-sub { color: #b9cbe0; opacity: 1; }
+.panel-subtitle { color: #ffd95e; letter-spacing: 0.03em; }
+.panel-hint, .panel-empty { color: #c9d6e2; }
+.fan-note { color: #8fa6bd; }
+.panel .fan-note { color: #8fa6bd; opacity: 1; }
+
+@media (max-width: 1240px) {
+  .layout { grid-template-columns: 172px minmax(0, 1fr) 384px; }
+}
+@media (max-width: 1080px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 392px; }
+  .stage { min-height: clamp(440px, 56dvh, 560px); }
+}
+@media (max-width: 760px) {
+  .game-shell { margin: 8px; padding: 12px 10px 84px; border-radius: 20px; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 400px; border-radius: 16px; }
+  .enemy-sprite .pokemon-sprite { width: 156px; height: 156px; }
+  .partner-sprite.partner-back { width: 142px; height: 142px; }
+  .command-grid { grid-template-columns: 1fr 1fr; }
+  .command-grid .command-button { min-height: 60px; }
+  .panel { max-height: none; border-radius: 16px; }
+  .bottom-nav {
+    background: linear-gradient(180deg, #22334f, #101b2c);
+    border-top: 3px solid #060b16;
+  }
+  .bottom-nav button {
+    background: linear-gradient(180deg, #31435f, #22334f); color: #d7e4f2;
+    border-color: #060b16; border-radius: 10px;
+  }
+  .bottom-nav button.is-selected {
+    background: linear-gradient(180deg, #3d8bc2, var(--blue)); color: #fff;
+  }
+}
+/* Ajustes do print do commit 1: arena maior e cards legíveis no painel escuro. */
+.layout { grid-template-columns: 172px minmax(0, 1fr) 392px; }
+.stage { min-height: clamp(500px, 61dvh, 600px); }
+.enemy-sprite .pokemon-sprite { width: 242px; height: 242px; }
+.partner-sprite.partner-back { width: 230px; height: 230px; }
+.panel .member-card, .panel .item-row, .panel .journey-stop, .panel .box-member,
+.panel .ball-choice, .panel .dex-cell, .panel .stone-card, .panel .dialogue-box {
+  color: var(--ink);
+}
+@media (max-width: 1240px) { .layout { grid-template-columns: 166px minmax(0, 1fr) 372px; } }
+@media (max-width: 1080px) { .layout { grid-template-columns: minmax(0, 1fr) 380px; } }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 400px; }
+  .enemy-sprite .pokemon-sprite { width: 164px; height: 164px; }
+  .partner-sprite.partner-back { width: 150px; height: 150px; }
+}
+
+/* --- Cenário rico em camadas + vida ambiental (critério 2) --- */
+/* Chão texturizado: manchas de luz, trilhas e grão — nunca verde chapado. */
+.scenery-ground-lines {
+  height: 47%;
+  background:
+    radial-gradient(ellipse 46% 24% at 74% 34%, rgb(255 255 220 / 0.20), transparent 70%),
+    radial-gradient(ellipse 38% 20% at 18% 68%, rgb(255 255 220 / 0.13), transparent 70%),
+    radial-gradient(rgb(0 0 0 / 0.10) 1.4px, transparent 1.6px) 0 0 / 26px 18px,
+    repeating-linear-gradient(174deg, transparent 0 34px, rgb(20 50 25 / 0.13) 34px 37px, transparent 37px 68px);
+}
+/* Primeiro plano: silhueta desfocada nas bordas = profundidade de câmera. */
+.scenery-foreground {
+  left: 0; right: 0; bottom: 0; height: 17%; z-index: 3;
+  background:
+    radial-gradient(ellipse 34% 120% at -4% 118%, rgb(8 34 20 / 0.55) 62%, transparent 64%),
+    radial-gradient(ellipse 36% 130% at 104% 122%, rgb(8 34 20 / 0.55) 62%, transparent 64%);
+  filter: blur(1.5px);
+}
+.theme-cave .scenery-foreground, .theme-tower .scenery-foreground,
+.theme-elite-four .scenery-foreground, .theme-gym .scenery-foreground {
+  background:
+    radial-gradient(ellipse 34% 120% at -4% 118%, rgb(5 5 16 / 0.6) 62%, transparent 64%),
+    radial-gradient(ellipse 36% 130% at 104% 122%, rgb(5 5 16 / 0.6) 62%, transparent 64%);
+}
+.theme-water .scenery-foreground {
+  background:
+    radial-gradient(ellipse 40% 110% at 0% 122%, rgb(10 60 100 / 0.45) 62%, transparent 64%),
+    radial-gradient(ellipse 42% 120% at 100% 126%, rgb(10 60 100 / 0.45) 62%, transparent 64%);
+}
+/* Partículas ambientais: poeira/pétalas de dia, vaga-lumes no escuro. */
+.ambient-motes { inset: 0; z-index: 2; overflow: hidden; }
+.ambient-motes .mote {
+  position: absolute; width: 6px; height: 6px; border-radius: 50%;
+  background: rgb(255 248 200 / 0.85);
+  box-shadow: 0 0 8px rgb(255 240 170 / 0.8);
+  opacity: 0; will-change: transform, opacity;
+  animation: mote-drift 9s ease-in-out infinite;
+}
+.theme-forest .mote, .theme-cave .mote, .theme-tower .mote, .theme-elite-four .mote {
+  background: #d9f99d; box-shadow: 0 0 10px #bef264, 0 0 4px #ecfccb;
+}
+.theme-grass .mote:nth-child(3n), .theme-city .mote:nth-child(3n) {
+  background: rgb(255 183 213 / 0.9); border-radius: 60% 40% 60% 40%;
+  box-shadow: none;
+}
+.theme-water .mote { background: rgb(220 245 255 / 0.9); box-shadow: 0 0 8px rgb(160 220 255 / 0.9); }
+.theme-gym .mote { background: rgb(255 226 160 / 0.8); }
+.mote-0 { left: 8%; top: 72%; animation-delay: 0s; } .mote-1 { left: 18%; top: 58%; animation-delay: 1.2s; }
+.mote-2 { left: 27%; top: 80%; animation-delay: 2.4s; } .mote-3 { left: 36%; top: 64%; animation-delay: 0.6s; }
+.mote-4 { left: 45%; top: 76%; animation-delay: 3.1s; } .mote-5 { left: 53%; top: 55%; animation-delay: 1.8s; }
+.mote-6 { left: 61%; top: 82%; animation-delay: 4s; } .mote-7 { left: 68%; top: 62%; animation-delay: 0.3s; }
+.mote-8 { left: 76%; top: 74%; animation-delay: 2.8s; } .mote-9 { left: 84%; top: 57%; animation-delay: 1.5s; }
+.mote-10 { left: 91%; top: 79%; animation-delay: 3.6s; } .mote-11 { left: 13%; top: 44%; animation-delay: 4.4s; }
+.mote-12 { left: 41%; top: 42%; animation-delay: 5.2s; } .mote-13 { left: 59%; top: 46%; animation-delay: 2.1s; }
+.mote-14 { left: 80%; top: 40%; animation-delay: 5.8s; } .mote-15 { left: 95%; top: 48%; animation-delay: 0.9s; }
+@keyframes mote-drift {
+  0% { transform: translate(0, 0); opacity: 0; }
+  18% { opacity: 0.95; }
+  50% { transform: translate(26px, -64px); opacity: 0.7; }
+  82% { opacity: 0.9; }
+  100% { transform: translate(-14px, -128px); opacity: 0; }
+}
+/* Plataformas: monte de grama/terra com contato no solo, sem adesivo. */
+.enemy-platform, .partner-platform {
+  width: 250px; height: 52px; bottom: -20px;
+  background:
+    radial-gradient(ellipse 62% 58% at 50% 30%, rgb(255 255 225 / 0.38), transparent 70%),
+    radial-gradient(ellipse 88% 78% at 50% 44%, rgb(46 110 52 / 0.55) 58%, rgb(24 66 34 / 0.72) 78%, transparent 80%);
+  box-shadow: 0 14px 22px rgb(10 34 18 / 0.4);
+}
+.partner-platform { width: 220px; bottom: 26px; }
+.theme-cave .enemy-platform, .theme-cave .partner-platform,
+.theme-gym .enemy-platform, .theme-gym .partner-platform,
+.theme-city .enemy-platform, .theme-city .partner-platform,
+.theme-tower .enemy-platform, .theme-tower .partner-platform,
+.theme-elite-four .enemy-platform, .theme-elite-four .partner-platform {
+  background:
+    radial-gradient(ellipse 62% 58% at 50% 30%, rgb(255 246 216 / 0.30), transparent 70%),
+    radial-gradient(ellipse 88% 78% at 50% 44%, rgb(60 52 66 / 0.55) 58%, rgb(16 14 26 / 0.75) 78%, transparent 80%);
+}
+.theme-water .enemy-platform, .theme-water .partner-platform {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 34%, rgb(255 255 255 / 0.5), transparent 72%),
+    radial-gradient(ellipse 92% 80% at 50% 46%, rgb(90 190 235 / 0.5) 58%, rgb(16 80 130 / 0.65) 78%, transparent 80%);
+}
+
+/* GRASS — sol, montanhas, colinas texturizadas, árvores em cachos, trilha. */
+.stage.theme-grass {
+  background: linear-gradient(180deg, #3d9be0 0%, #8fd2f7 30%, #d8f3ff 50%, #a8dd8a 54%, #5da34e 72%, #35703a 100%);
+}
+.theme-grass .scenery-far {
+  bottom: 40%; height: 250px;
+  background:
+    radial-gradient(circle 54px at 84% 16%, #fffbe0 0 34%, rgb(255 221 110 / 0.85) 52%, rgb(255 203 5 / 0.25) 68%, transparent 76%),
+    radial-gradient(ellipse 120px 30px at 18% 20%, rgb(255 255 255 / 0.95) 62%, transparent 64%),
+    radial-gradient(ellipse 90px 24px at 24% 26%, rgb(255 255 255 / 0.85) 62%, transparent 64%),
+    radial-gradient(ellipse 140px 34px at 58% 12%, rgb(255 255 255 / 0.9) 62%, transparent 64%),
+    conic-gradient(from 205deg at 30% 108%, transparent 0 38deg, #6f9fc4 38deg 74deg, transparent 74deg),
+    conic-gradient(from 205deg at 52% 108%, transparent 0 34deg, #7fb0cf 34deg 70deg, transparent 70deg),
+    conic-gradient(from 205deg at 74% 108%, transparent 0 40deg, #6493ba 40deg 78deg, transparent 78deg),
+    radial-gradient(ellipse 380px 130px at 8% 116%, #4c9440 64%, transparent 65%),
+    radial-gradient(ellipse 440px 148px at 88% 120%, #57a34a 64%, transparent 65%);
+}
+.theme-grass .scenery-mid {
+  bottom: 37%; height: 128px;
+  background:
+    radial-gradient(ellipse 66px 60px at 5% 52%, #2c7031 66%, transparent 67%),
+    radial-gradient(ellipse 52px 48px at 9% 38%, #3c8a3c 66%, transparent 67%),
+    radial-gradient(ellipse 44px 40px at 3% 34%, #55a04a 66%, transparent 67%),
+    radial-gradient(ellipse 78px 70px at 27% 48%, #2c7031 66%, transparent 67%),
+    radial-gradient(ellipse 58px 52px at 32% 32%, #478a3a 66%, transparent 67%),
+    radial-gradient(ellipse 70px 64px at 94% 50%, #2c7031 66%, transparent 67%),
+    radial-gradient(ellipse 54px 48px at 90% 34%, #478a3a 66%, transparent 67%),
+    radial-gradient(rgb(255 255 220 / 0.20) 2px, transparent 2.4px) 0 0 / 30px 24px,
+    linear-gradient(90deg, transparent 0 5.4%, #5d3d1e 5.4% 7%, transparent 7% 27.4%, #5d3d1e 27.4% 29.2%, transparent 29.2% 93.4%, #5d3d1e 93.4% 95%, transparent 95%);
+}
+.theme-grass .scenery-near {
+  bottom: 0; height: 47%;
+  background:
+    linear-gradient(180deg, rgb(238 214 160 / 0.95), rgb(206 170 108 / 0.95)) 50% 100% / 46% 100% no-repeat,
+    radial-gradient(circle 5px at 10% 46%, #fff 64%, transparent 66%),
+    radial-gradient(circle 5px at 16% 72%, #ffcb05 64%, transparent 66%),
+    radial-gradient(circle 5px at 86% 52%, #ff8fab 64%, transparent 66%),
+    radial-gradient(circle 4px at 78% 80%, #fff 64%, transparent 66%),
+    repeating-linear-gradient(82deg, transparent 0 16px, rgb(20 80 30 / 0.45) 16px 19px, transparent 19px 38px);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 46%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 46%);
+  opacity: 0.9;
+}
+
+/* FOREST — dossel em cachos com speckle foliar, raios de luz, cogumelos. */
+.stage.theme-forest {
+  background: linear-gradient(180deg, #0f3328 0%, #2c5f46 32%, #7fb069 52%, #2f6b36 58%, #14351f 100%);
+}
+.theme-forest .scenery-far {
+  height: 78%;
+  background:
+    linear-gradient(103deg, transparent 0 16%, rgb(255 246 170 / 0.24) 17% 23%, transparent 24% 44%, rgb(255 246 170 / 0.18) 45% 52%, transparent 53% 74%, rgb(255 246 170 / 0.13) 75% 80%, transparent 81%),
+    radial-gradient(ellipse 210px 140px at 4% 2%, #0d2f20 66%, transparent 67%),
+    radial-gradient(ellipse 250px 160px at 30% -4%, #15452e 66%, transparent 67%),
+    radial-gradient(ellipse 220px 148px at 58% 0%, #103a28 66%, transparent 67%),
+    radial-gradient(ellipse 260px 168px at 88% -4%, #15452e 66%, transparent 67%),
+    radial-gradient(rgb(190 242 160 / 0.16) 2.2px, transparent 2.6px) 0 0 / 34px 28px,
+    linear-gradient(90deg, #1c130b, #46331f 45%, #1c130b) 4% 100% / 24px 76% no-repeat,
+    linear-gradient(90deg, #241a10, #57422a 45%, #241a10) 27% 100% / 19px 82% no-repeat,
+    linear-gradient(90deg, #1c130b, #46331f 45%, #1c130b) 52% 100% / 26px 78% no-repeat,
+    linear-gradient(90deg, #241a10, #57422a 45%, #241a10) 76% 100% / 20px 84% no-repeat,
+    linear-gradient(90deg, #1c130b, #46331f 45%, #1c130b) 94% 100% / 25px 74% no-repeat;
+}
+.theme-forest .scenery-mid {
+  top: 0; height: 270px;
+  background:
+    radial-gradient(ellipse 150px 108px at 0% 42%, #0b2a1c 66%, transparent 67%),
+    radial-gradient(ellipse 124px 90px at 14% 28%, #1a5236 66%, transparent 67%),
+    radial-gradient(ellipse 168px 116px at 34% 22%, #14452e 66%, transparent 67%),
+    radial-gradient(ellipse 130px 92px at 49% 38%, #226644 66%, transparent 67%),
+    radial-gradient(ellipse 160px 112px at 66% 20%, #14452e 66%, transparent 67%),
+    radial-gradient(ellipse 126px 90px at 81% 34%, #1a5236 66%, transparent 67%),
+    radial-gradient(ellipse 176px 122px at 98% 16%, #103a28 66%, transparent 67%),
+    radial-gradient(ellipse 110px 64px at 38% 58%, rgb(126 200 110 / 0.6) 64%, transparent 65%),
+    radial-gradient(ellipse 100px 60px at 72% 56%, rgb(126 200 110 / 0.5) 64%, transparent 65%),
+    radial-gradient(rgb(220 255 190 / 0.20) 2px, transparent 2.4px) 8px 6px / 28px 24px;
+}
+.theme-forest .scenery-near {
+  height: 120px;
+  background:
+    radial-gradient(ellipse 130px 74px at 0% 82%, #082417 66%, transparent 67%),
+    radial-gradient(ellipse 150px 82px at 100% 78%, #082417 66%, transparent 67%),
+    radial-gradient(ellipse 92px 50px at 22% 94%, rgb(20 74 40 / 0.95) 64%, transparent 65%),
+    radial-gradient(ellipse 100px 54px at 78% 96%, rgb(20 74 40 / 0.95) 64%, transparent 65%),
+    radial-gradient(circle 9px at 13% 78%, #e3350d 62%, transparent 64%),
+    radial-gradient(circle 6px at 16% 84%, #f4e3c2 62%, transparent 64%),
+    radial-gradient(circle 8px at 87% 74%, #e3350d 62%, transparent 64%),
+    radial-gradient(circle 4px at 34% 66%, #fef9c3 64%, transparent 66%),
+    radial-gradient(circle 4px at 64% 60%, #fef9c3 64%, transparent 66%);
+}
+
+/* CAVE — estalactites em camadas, cristais luminosos, feixe de luz. */
+.stage.theme-cave {
+  background: linear-gradient(180deg, #0b0e20 0%, #2b3050 40%, #57493a 56%, #241a12 100%);
+}
+.theme-cave .scenery-far {
+  height: 52%;
+  background:
+    linear-gradient(100deg, transparent 0 40%, rgb(190 220 255 / 0.14) 44% 52%, transparent 56%),
+    conic-gradient(from 158deg at 6% 0, transparent 0 16deg, #141830 16deg 32deg, transparent 32deg),
+    conic-gradient(from 158deg at 20% 0, transparent 0 12deg, #1d2242 12deg 27deg, transparent 27deg),
+    conic-gradient(from 158deg at 36% 0, transparent 0 19deg, #141830 19deg 37deg, transparent 37deg),
+    conic-gradient(from 158deg at 54% 0, transparent 0 13deg, #232850 13deg 29deg, transparent 29deg),
+    conic-gradient(from 158deg at 70% 0, transparent 0 18deg, #141830 18deg 35deg, transparent 35deg),
+    conic-gradient(from 158deg at 86% 0, transparent 0 14deg, #1d2242 14deg 30deg, transparent 30deg),
+    conic-gradient(from 158deg at 97% 0, transparent 0 17deg, #141830 17deg 33deg, transparent 33deg);
+  filter: drop-shadow(0 14px 12px rgb(0 0 0 / 0.5));
+}
+.theme-cave .scenery-mid {
+  bottom: 36%; height: 140px;
+  background:
+    radial-gradient(ellipse 300px 120px at 4% 116%, #20263f 64%, transparent 65%),
+    radial-gradient(ellipse 340px 134px at 96% 118%, #181d33 64%, transparent 65%),
+    radial-gradient(circle 60px at 80% 26%, rgb(126 200 247 / 0.22), transparent 72%),
+    radial-gradient(circle 46px at 16% 34%, rgb(196 181 253 / 0.20), transparent 72%);
+}
+.theme-cave .scenery-near {
+  height: 96px;
+  background:
+    conic-gradient(from 198deg at 7% 100%, transparent 0 20deg, #7ec8f7 20deg 34deg, transparent 34deg),
+    conic-gradient(from 198deg at 11% 100%, transparent 0 16deg, #bfe6fb 16deg 28deg, transparent 28deg),
+    conic-gradient(from 198deg at 90% 100%, transparent 0 20deg, #c4b5fd 20deg 34deg, transparent 34deg),
+    conic-gradient(from 198deg at 94% 100%, transparent 0 15deg, #e9d5ff 15deg 27deg, transparent 27deg),
+    radial-gradient(ellipse 120px 40px at 8% 100%, rgb(126 200 247 / 0.28), transparent 72%),
+    radial-gradient(ellipse 120px 40px at 92% 100%, rgb(196 181 253 / 0.28), transparent 72%);
+  filter: drop-shadow(0 0 14px rgb(126 200 247 / 0.5));
+}
+
+/* WATER — sol, ilhas, brilho na água, espuma. */
+.stage.theme-water {
+  background: linear-gradient(180deg, #2f8fd0 0%, #9fdcf7 34%, #d8f6ff 50%, #2a86c4 54%, #12557f 100%);
+}
+.theme-water .scenery-far {
+  bottom: 42%; height: 150px;
+  background:
+    radial-gradient(circle 52px at 12% 14%, #fffbe0 0 34%, rgb(255 221 110 / 0.8) 54%, transparent 74%),
+    radial-gradient(ellipse 130px 30px at 52% 16%, rgb(255 255 255 / 0.92) 62%, transparent 64%),
+    radial-gradient(ellipse 320px 84px at 10% 112%, #4d9c7a 64%, transparent 65%),
+    radial-gradient(ellipse 380px 96px at 92% 116%, #3f8a6c 64%, transparent 65%),
+    radial-gradient(ellipse 60px 54px at 88% 62%, #2c7031 66%, transparent 67%),
+    linear-gradient(90deg, transparent 0 87.4%, #5d3d1e 87.4% 88.6%, transparent 88.6%);
+}
+.theme-water .scenery-mid {
+  bottom: 4%; height: 48%;
+  background:
+    repeating-radial-gradient(ellipse 110px 18px at 22% 22%, transparent 0 30px, rgb(255 255 255 / 0.4) 30px 34px, transparent 34px 64px),
+    radial-gradient(ellipse 30% 16% at 68% 30%, rgb(255 255 220 / 0.35), transparent 72%);
+}
+.theme-water .scenery-near {
+  height: 54px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 40px, rgb(255 255 255 / 0.55) 40px 78px, transparent 78px 122px) 0 30% / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 56px, rgb(255 255 255 / 0.4) 56px 104px, transparent 104px 160px) 30px 78% / 100% 8px no-repeat;
+}
+
+/* CITY — prédios com janelas acesas, rua com postes. */
+.stage.theme-city {
+  background: linear-gradient(180deg, #4d8fc9 0%, #b5dcf7 36%, #e8f4ff 52%, #7d8494 56%, #3f4654 100%);
+}
+.theme-city .scenery-far { bottom: 42%; height: 270px; }
+.theme-city .scenery-mid { bottom: 42%; height: 240px; }
+.theme-city .scenery-near {
+  bottom: 0; height: 46%;
+  background:
+    radial-gradient(circle 26px at 8% 18%, rgb(255 240 180 / 0.9) 0 18%, rgb(255 203 5 / 0.3) 46%, transparent 70%),
+    radial-gradient(circle 26px at 92% 18%, rgb(255 240 180 / 0.9) 0 18%, rgb(255 203 5 / 0.3) 46%, transparent 70%),
+    linear-gradient(90deg, transparent 0 7.6%, #2e2e3e 7.6% 8.4%, transparent 8.4% 91.6%, #2e2e3e 91.6% 92.4%, transparent 92.4%),
+    linear-gradient(90deg, transparent 44%, rgb(255 246 216 / 0.8) 44% 56%, transparent 56%) 0 100% / 100% 58% no-repeat,
+    repeating-linear-gradient(0deg, transparent 0 26px, rgb(255 246 216 / 0.75) 26px 40px) 50% 100% / 14px 58% no-repeat;
+  opacity: 0.95;
+}
+
+/* GYM — parede de blocos, banners, holofotes, piso de arena. */
+.stage.theme-gym {
+  background: linear-gradient(180deg, #3a2c1e 0%, #7d5f3d 38%, #b08a58 54%, #54381e 100%);
+}
+.theme-gym .scenery-far {
+  height: 58%;
+  background:
+    conic-gradient(from 168deg at 16% 0, transparent 0 12deg, rgb(255 246 200 / 0.30) 12deg 30deg, transparent 30deg),
+    conic-gradient(from 168deg at 84% 0, transparent 0 12deg, rgb(255 246 200 / 0.30) 12deg 30deg, transparent 30deg),
+    radial-gradient(circle 30px at 16% 6%, #fff8dc 0 30%, rgb(255 203 5 / 0.4) 56%, transparent 74%),
+    radial-gradient(circle 30px at 84% 6%, #fff8dc 0 30%, rgb(255 203 5 / 0.4) 56%, transparent 74%),
+    repeating-linear-gradient(90deg, rgb(30 20 12 / 0.28) 0 3px, transparent 3px 76px),
+    repeating-linear-gradient(180deg, rgb(30 20 12 / 0.28) 0 3px, transparent 3px 38px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.10), transparent 40%);
+}
+.theme-gym .scenery-mid {
+  bottom: 38%; height: 150px;
+  background:
+    linear-gradient(180deg, #c22e14 0 78%, transparent 78%) 9% 0 / 54px 128px no-repeat,
+    linear-gradient(180deg, #1d5c96 0 78%, transparent 78%) 91% 0 / 54px 128px no-repeat,
+    radial-gradient(circle 17px at 12.2% 30%, var(--yellow) 62%, transparent 64%),
+    radial-gradient(circle 17px at 87.8% 30%, var(--yellow) 62%, transparent 64%),
+    conic-gradient(from 200deg at 12.2% 82%, transparent 0 30deg, #c22e14 30deg 52deg, transparent 52deg),
+    conic-gradient(from 200deg at 87.8% 82%, transparent 0 30deg, #1d5c96 30deg 52deg, transparent 52deg);
+  opacity: 0.96;
+}
+.theme-gym .scenery-near {
+  bottom: 4%; height: 120px;
+  background:
+    radial-gradient(ellipse 360px 74px at 50% 52%, transparent 56%, rgb(255 246 216 / 0.65) 57% 62%, transparent 63%),
+    radial-gradient(ellipse 200px 44px at 50% 52%, rgb(255 246 216 / 0.16), transparent 72%),
+    repeating-linear-gradient(90deg, rgb(40 26 14 / 0.22) 0 3px, transparent 3px 92px);
+}
+
+/* TOWER — lua, torre espectral, névoa, lápides. */
+.stage.theme-tower {
+  background: linear-gradient(180deg, #101024 0%, #35355c 40%, #554a66 54%, #1e1826 100%);
+}
+.theme-tower .scenery-far {
+  bottom: 40%; height: 310px;
+  background:
+    radial-gradient(circle 46px at 14% 12%, #fdf6d8 0 52%, rgb(253 246 216 / 0.35) 66%, transparent 78%),
+    radial-gradient(circle 38px at 17% 10%, #2c2c4e 0 52%, transparent 54%),
+    linear-gradient(180deg, #17172c, #101020) 86% 100% / 110px 300px no-repeat,
+    conic-gradient(from 202deg at 89.5% 0, transparent 0 24deg, #0c0c1c 24deg 42deg, transparent 42deg),
+    radial-gradient(rgb(255 255 255 / 0.7) 1.4px, transparent 1.7px) 0 0 / 90px 70px;
+}
+.theme-tower .scenery-mid { bottom: 40%; height: 260px; }
+.theme-tower .scenery-near {
+  height: 110px;
+  background:
+    radial-gradient(ellipse 320px 44px at 22% 58%, rgb(230 230 245 / 0.42) 62%, transparent 64%),
+    radial-gradient(ellipse 360px 50px at 78% 40%, rgb(230 230 245 / 0.34) 62%, transparent 64%),
+    radial-gradient(ellipse 44px 58px at 10% 92%, #2c2c3e 66%, transparent 67%),
+    radial-gradient(ellipse 38px 50px at 22% 96%, #232334 66%, transparent 67%),
+    radial-gradient(ellipse 42px 56px at 90% 94%, #2c2c3e 66%, transparent 67%);
+}
+
+/* ELITE FOUR — vitral, pilares, tochas, tapete. */
+.stage.theme-elite-four {
+  background: linear-gradient(180deg, #12122a 0%, #3a3464 40%, #655584 54%, #2a2140 100%);
+}
+.theme-elite-four .scenery-far {
+  height: 60%;
+  background:
+    radial-gradient(ellipse 190px 240px at 50% 6%, rgb(255 203 5 / 0.4) 0 34%, rgb(168 85 247 / 0.32) 52%, rgb(59 130 246 / 0.22) 68%, transparent 78%),
+    repeating-conic-gradient(from 0deg at 50% 6%, rgb(255 246 216 / 0.14) 0 6deg, transparent 6deg 18deg),
+    linear-gradient(90deg, #23233f 0 38px, #45456e 38px 50px, transparent 50px) 2% 0 / 70px 100% no-repeat,
+    linear-gradient(90deg, #23233f 0 38px, #45456e 38px 50px, transparent 50px) 96% 0 / 70px 100% no-repeat;
+}
+.theme-elite-four .scenery-mid {
+  bottom: 40%; height: 90px;
+  background:
+    radial-gradient(circle 34px at 7% 26%, rgb(255 183 3 / 0.85) 0 20%, rgb(227 53 13 / 0.4) 48%, transparent 72%),
+    radial-gradient(circle 34px at 93% 26%, rgb(255 183 3 / 0.85) 0 20%, rgb(227 53 13 / 0.4) 48%, transparent 72%),
+    linear-gradient(90deg, transparent 0 6.4%, #2e2e3e 6.4% 7.6%, transparent 7.6% 92.4%, #2e2e3e 92.4% 93.6%, transparent 93.6%);
+}
+.theme-elite-four .scenery-near {
+  height: 46%;
+  background:
+    linear-gradient(90deg, transparent 36%, rgb(163 22 33 / 0.75) 36% 64%, transparent 64%),
+    linear-gradient(90deg, transparent 38.5%, rgb(255 203 5 / 0.5) 38.5% 39.5%, transparent 39.5% 60.5%, rgb(255 203 5 / 0.5) 60.5% 61.5%, transparent 61.5%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ambient-motes .mote { animation: none !important; opacity: 0.5; }
+}
+/* Iteração pelos prints: sem grade no chão, trilha com bordas suaves,
+   montanhas distantes, banners apontados, tudo cabendo em 950px. */
+.layout { grid-template-columns: 164px minmax(0, 1fr) 372px; }
+.stage { min-height: clamp(480px, 59dvh, 560px); }
+.team-mini { gap: 6px; padding: 6px 7px; }
+.team-mini .pokemon-sprite { width: 38px; height: 38px; }
+.team-mini strong { font-size: 13px; }
+.scenery-ground-lines {
+  background:
+    radial-gradient(ellipse 46% 24% at 74% 34%, rgb(255 255 220 / 0.20), transparent 70%),
+    radial-gradient(ellipse 38% 20% at 18% 68%, rgb(255 255 220 / 0.13), transparent 70%),
+    radial-gradient(rgb(0 0 0 / 0.09) 1.4px, transparent 1.6px) 0 0 / 26px 18px;
+}
+.theme-grass .scenery-far {
+  background:
+    radial-gradient(circle 54px at 84% 16%, #fffbe0 0 34%, rgb(255 221 110 / 0.85) 52%, rgb(255 203 5 / 0.25) 68%, transparent 76%),
+    radial-gradient(ellipse 120px 30px at 18% 20%, rgb(255 255 255 / 0.95) 62%, transparent 64%),
+    radial-gradient(ellipse 90px 24px at 24% 26%, rgb(255 255 255 / 0.85) 62%, transparent 64%),
+    radial-gradient(ellipse 140px 34px at 58% 12%, rgb(255 255 255 / 0.9) 62%, transparent 64%),
+    radial-gradient(ellipse 340px 150px at 26% 118%, #7fa8c9 64%, transparent 65%),
+    radial-gradient(ellipse 380px 168px at 58% 122%, #8fb8d4 64%, transparent 65%),
+    radial-gradient(ellipse 300px 132px at 84% 116%, #749cc0 64%, transparent 65%),
+    radial-gradient(ellipse 400px 140px at 6% 120%, #4c9440 64%, transparent 65%),
+    radial-gradient(ellipse 460px 156px at 90% 124%, #57a34a 64%, transparent 65%);
+}
+.theme-grass .scenery-mid {
+  background:
+    radial-gradient(ellipse 62px 56px at 5% 54%, #2c7031 66%, transparent 67%),
+    radial-gradient(ellipse 50px 46px at 9% 40%, #3c8a3c 66%, transparent 67%),
+    radial-gradient(ellipse 42px 38px at 2% 36%, #55a04a 66%, transparent 67%),
+    radial-gradient(ellipse 46px 42px at 12% 62%, #357a36 66%, transparent 67%),
+    radial-gradient(ellipse 74px 66px at 27% 50%, #2c7031 66%, transparent 67%),
+    radial-gradient(ellipse 56px 50px at 32% 34%, #478a3a 66%, transparent 67%),
+    radial-gradient(ellipse 48px 44px at 22% 38%, #55a04a 66%, transparent 67%),
+    radial-gradient(ellipse 66px 60px at 94% 52%, #2c7031 66%, transparent 67%),
+    radial-gradient(ellipse 52px 46px at 90% 36%, #478a3a 66%, transparent 67%),
+    radial-gradient(ellipse 44px 40px at 98% 40%, #55a04a 66%, transparent 67%),
+    radial-gradient(rgb(230 255 200 / 0.28) 2.2px, transparent 2.6px) 0 0 / 26px 22px,
+    radial-gradient(rgb(10 50 20 / 0.25) 2.4px, transparent 2.8px) 12px 10px / 30px 26px,
+    linear-gradient(90deg, transparent 0 5.4%, #5d3d1e 5.4% 7%, transparent 7% 27.4%, #5d3d1e 27.4% 29.2%, transparent 29.2% 93.4%, #5d3d1e 93.4% 95%, transparent 95%);
+}
+.theme-grass .scenery-near {
+  background:
+    radial-gradient(ellipse 34% 96% at 50% 108%, rgb(238 214 160 / 0.95) 58%, rgb(222 192 128 / 0.75) 76%, transparent 88%),
+    radial-gradient(circle 5px at 10% 46%, #fff 64%, transparent 66%),
+    radial-gradient(circle 5px at 16% 72%, #ffcb05 64%, transparent 66%),
+    radial-gradient(circle 5px at 86% 52%, #ff8fab 64%, transparent 66%),
+    radial-gradient(circle 4px at 78% 80%, #fff 64%, transparent 66%),
+    repeating-linear-gradient(82deg, transparent 0 16px, rgb(20 80 30 / 0.4) 16px 19px, transparent 19px 38px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 42%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 42%);
+}
+.theme-forest .scenery-near {
+  height: 150px;
+  background:
+    radial-gradient(ellipse 150px 92px at 0% 84%, #082417 66%, transparent 67%),
+    radial-gradient(ellipse 170px 100px at 100% 80%, #082417 66%, transparent 67%),
+    radial-gradient(ellipse 110px 62px at 20% 92%, rgb(20 74 40 / 0.95) 64%, transparent 65%),
+    radial-gradient(ellipse 118px 66px at 80% 94%, rgb(20 74 40 / 0.95) 64%, transparent 65%),
+    radial-gradient(ellipse 84px 48px at 42% 98%, rgb(16 62 34 / 0.9) 64%, transparent 65%),
+    radial-gradient(ellipse 88px 50px at 60% 99%, rgb(16 62 34 / 0.9) 64%, transparent 65%),
+    radial-gradient(circle 9px at 13% 76%, #e3350d 62%, transparent 64%),
+    radial-gradient(circle 6px at 16% 82%, #f4e3c2 62%, transparent 64%),
+    radial-gradient(circle 8px at 87% 72%, #e3350d 62%, transparent 64%),
+    radial-gradient(rgb(190 242 160 / 0.18) 2px, transparent 2.4px) 0 0 / 30px 26px;
+}
+.theme-gym .scenery-mid {
+  background:
+    linear-gradient(180deg, #c22e14 0 72%, transparent 72%) 9% 0 / 52px 118px no-repeat,
+    linear-gradient(180deg, #1d5c96 0 72%, transparent 72%) 91% 0 / 52px 118px no-repeat,
+    conic-gradient(from 180deg at 12.1% 57%, transparent 0 34deg, #c22e14 34deg 56deg, transparent 56deg),
+    conic-gradient(from 180deg at 87.9% 57%, transparent 0 34deg, #1d5c96 34deg 56deg, transparent 56deg),
+    radial-gradient(circle 16px at 12.1% 26%, var(--yellow) 62%, transparent 64%),
+    radial-gradient(circle 16px at 87.9% 26%, var(--yellow) 62%, transparent 64%),
+    linear-gradient(90deg, transparent 0 8.6%, #3a2c1e 8.6% 15.6%, transparent 15.6% 84.4%, #3a2c1e 84.4% 91.4%, transparent 91.4%) 0 0 / 100% 7px no-repeat;
+}
+.theme-gym .scenery-near {
+  background:
+    radial-gradient(ellipse 330px 66px at 50% 54%, transparent 60%, rgb(255 246 216 / 0.55) 61% 65%, transparent 66%),
+    radial-gradient(ellipse 190px 40px at 50% 54%, rgb(255 246 216 / 0.14), transparent 72%),
+    repeating-linear-gradient(90deg, rgb(40 26 14 / 0.18) 0 3px, transparent 3px 92px);
+}
+@media (max-width: 1240px) { .layout { grid-template-columns: 160px minmax(0, 1fr) 356px; } }
+@media (max-width: 1080px) { .layout { grid-template-columns: minmax(0, 1fr) 368px; } }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stage { min-height: 400px; }
+}
+.panel { max-height: calc(100dvh - 196px); }
+@media (max-width: 760px) { .panel { max-height: none; } }
+.command-grid .command-button { min-height: 62px; font-size: 15px; padding: 8px 10px 8px 28px; line-height: 1.2; }
+.command-grid .command-attack { font-size: 18px; }
+.command-grid .command-button .command-sub { font-size: 12px; }
+.goal-strip .dialogue-box { padding: 8px 16px 9px; }
+@media (max-width: 760px) { .command-grid .command-button { min-height: 60px; } }
+.theme-grass .scenery-mid { filter: drop-shadow(0 6px 5px rgb(20 60 30 / 0.35)); }
+.theme-grass .scenery-near {
+  background:
+    radial-gradient(ellipse 34% 96% at 50% 108%, rgb(238 214 160 / 0.95) 58%, rgb(222 192 128 / 0.75) 76%, transparent 88%),
+    radial-gradient(circle 5px at 10% 46%, #fff 64%, transparent 66%),
+    radial-gradient(circle 5px at 16% 72%, #ffcb05 64%, transparent 66%),
+    radial-gradient(circle 5px at 86% 52%, #ff8fab 64%, transparent 66%),
+    radial-gradient(circle 4px at 78% 80%, #fff 64%, transparent 66%),
+    repeating-linear-gradient(82deg, transparent 0 22px, rgb(20 80 30 / 0.20) 22px 25px, transparent 25px 52px);
+}
+
+/* --- Bola preta da Mega nível Legends Arceus (critério 3) ---
+   Esfera densa com volume, núcleo vazando pelas fissuras ramificadas
+   (branco + magenta/ciano), partículas convergindo, tremor crescente,
+   clarão e estilhaços. Zero anel externo. Mega oculto até a revelação:
+   o parceiro some do palco durante a cinemática e o fundo é quase opaco. */
+.partner-stand.is-hidden-by-mega { opacity: 0; }
+.mega-cinematic {
+  background:
+    radial-gradient(ellipse 62% 52% at 50% 44%, rgb(76 29 149 / 0.55), transparent 72%),
+    radial-gradient(ellipse 120% 100% at 50% 50%, rgb(16 10 36 / 0.97), rgb(3 2 10 / 0.995));
+}
+.mega-cinematic .dialogue-box {
+  opacity: 0; animation: mega-dialogue-in 500ms var(--ease-ui) 2480ms forwards;
+  border-color: #060b16; border-radius: 14px;
+  box-shadow: inset 0 0 0 2px #fffdf2, inset 0 0 0 4px var(--ink), 0 10px 34px rgb(0 0 0 / 0.6);
+}
+@keyframes mega-dialogue-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* Carga: o parceiro é sugado para o ponto onde a esfera nasce. */
+.mega-charge-sprite { animation: mega-charge-suck 760ms cubic-bezier(0.5, 0, 0.8, 0.4) forwards; }
+@keyframes mega-charge-suck {
+  0% { opacity: 1; transform: scale(1.06); }
+  55% { opacity: 1; transform: scale(0.9) rotate(-2deg); }
+  100% { opacity: 0; transform: scale(0.12) rotate(6deg); }
+}
+/* Partículas convergindo/sugadas para a esfera enquanto ela racha. */
+.mega-infall { position: absolute; left: 50%; top: 44%; width: 0; height: 0; pointer-events: none; z-index: 1; }
+.mega-infall-particle {
+  position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  background: #f5d0fe; box-shadow: 0 0 10px #e879f9, 0 0 4px #fff;
+  opacity: 0; will-change: transform, opacity;
+  animation: mega-infall 1250ms cubic-bezier(0.55, 0, 0.85, 0.6) forwards;
+}
+.mega-infall-particle:nth-child(3n) { background: #a5f3fc; box-shadow: 0 0 10px #22d3ee, 0 0 4px #fff; }
+.mega-infall-particle:nth-child(4n) { width: 5px; height: 5px; }
+.infall-0 { --ix: -330px; --iy: -190px; animation-delay: 680ms; }
+.infall-1 { --ix: 310px; --iy: -230px; animation-delay: 760ms; }
+.infall-2 { --ix: -380px; --iy: 40px; animation-delay: 840ms; }
+.infall-3 { --ix: 360px; --iy: 90px; animation-delay: 720ms; }
+.infall-4 { --ix: -190px; --iy: -300px; animation-delay: 920ms; }
+.infall-5 { --ix: 170px; --iy: 280px; animation-delay: 800ms; }
+.infall-6 { --ix: -260px; --iy: 230px; animation-delay: 980ms; }
+.infall-7 { --ix: 60px; --iy: -340px; animation-delay: 880ms; }
+.infall-8 { --ix: 390px; --iy: -60px; animation-delay: 1040ms; }
+.infall-9 { --ix: -90px; --iy: 320px; animation-delay: 940ms; }
+.infall-10 { --ix: 250px; --iy: -280px; animation-delay: 1100ms; }
+.infall-11 { --ix: -350px; --iy: -90px; animation-delay: 1160ms; }
+.infall-12 { --ix: 120px; --iy: 330px; animation-delay: 1220ms; }
+.infall-13 { --ix: -140px; --iy: -320px; animation-delay: 1280ms; }
+.infall-14 { --ix: 340px; --iy: 190px; animation-delay: 1340ms; }
+.infall-15 { --ix: -300px; --iy: 160px; animation-delay: 1400ms; }
+@keyframes mega-infall {
+  0% { opacity: 0; transform: translate(var(--ix), var(--iy)) scale(1.5); }
+  16% { opacity: 1; }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translate(0, 0) scale(0.25); }
+}
+/* A esfera: massa negra com especular, rim magenta/ciano e sombra densa. */
+.mega-black-ball {
+  width: 238px; height: 238px; overflow: hidden; z-index: 2;
+  background:
+    radial-gradient(circle at 34% 26%, rgb(255 255 255 / 0.5) 0 6%, rgb(196 181 253 / 0.28) 16%, transparent 34%),
+    radial-gradient(circle at 78% 86%, rgb(217 70 239 / 0.42), transparent 46%),
+    radial-gradient(circle at 16% 78%, rgb(34 211 238 / 0.30), transparent 42%),
+    radial-gradient(circle at 50% 46%, #3b3358 0%, #1b1633 46%, #07051a 78%, #02010a 100%);
+  box-shadow:
+    inset -26px -30px 54px rgb(0 0 0 / 0.85),
+    inset 18px 20px 42px rgb(196 181 253 / 0.22),
+    0 30px 70px rgb(0 0 0 / 0.8),
+    0 0 54px rgb(168 85 247 / 0.4);
+  animation: mega-ball-pressure 1780ms ease-in-out 600ms forwards;
+}
+@keyframes mega-ball-pressure {
+  0% { opacity: 0; transform: scale(0.3); }
+  14% { opacity: 1; transform: scale(1.02); }
+  24% { transform: scale(0.99) translate(0, 0); }
+  38% { transform: scale(1.03) translate(1px, -1px) rotate(0.6deg); }
+  50% { transform: scale(1.05) translate(-2px, 1px) rotate(-0.9deg); }
+  60% { transform: scale(1.07) translate(3px, -2px) rotate(1.4deg); }
+  68% { transform: scale(1.09) translate(-4px, 2px) rotate(-2deg); }
+  75% { transform: scale(1.12) translate(5px, -3px) rotate(2.6deg); }
+  81% { opacity: 1; transform: scale(1.16) translate(-6px, 3px) rotate(-3.4deg); }
+  86% { opacity: 1; transform: scale(1.22) translate(4px, -2px) rotate(2deg); }
+  100% { opacity: 0; transform: scale(1.85); }
+}
+/* Núcleo de energia respirando dentro da esfera, vazando pelas fissuras. */
+.mega-ball-core {
+  position: absolute; inset: 24%; border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.95) 0 18%, rgb(240 171 252 / 0.85) 42%, rgb(168 85 247 / 0.4) 64%, transparent 78%);
+  opacity: 0; animation: mega-core-leak 1150ms ease-in 1250ms forwards;
+}
+@keyframes mega-core-leak {
+  0% { opacity: 0; transform: scale(0.35); }
+  55% { opacity: 0.85; transform: scale(0.95); }
+  80% { opacity: 1; transform: scale(1.18); }
+  100% { opacity: 1; transform: scale(1.6); }
+}
+/* Fissuras ramificadas incandescentes (SVG), reveladas em sequência. */
+.mega-crack {
+  position: absolute; inset: 0; width: auto; height: auto;
+  background: none; box-shadow: none; opacity: 0;
+  transform-origin: 50% 50%;
+  animation: mega-crack-open 620ms cubic-bezier(0.2, 1.3, 0.4, 1) forwards;
+}
+.mega-crack svg { width: 100%; height: 100%; display: block; }
+.mega-crack path {
+  fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px #f0abfc) drop-shadow(0 0 9px #d946ef) drop-shadow(0 0 18px rgb(168 85 247 / 0.9));
+}
+.mega-crack.crack-b path { stroke: #ecfeff; filter: drop-shadow(0 0 3px #a5f3fc) drop-shadow(0 0 9px #22d3ee) drop-shadow(0 0 18px rgb(59 130 246 / 0.9)); }
+.mega-crack.crack-a { animation-delay: 1280ms; }
+.mega-crack.crack-b { animation-delay: 1420ms; }
+.mega-crack.crack-c { animation-delay: 1560ms; }
+.mega-crack.crack-d { animation-delay: 1700ms; }
+@keyframes mega-crack-open {
+  0% { opacity: 0; transform: scale(0.55); }
+  55% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1.04); }
+}
+.mega-ball-glow {
+  inset: 6%;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.9) 0 16%, rgb(240 171 252 / 0.55) 44%, transparent 72%);
+  animation: mega-ball-glow 820ms ease-in 1620ms forwards;
+}
+/* Estilhaços maiores, com borda incandescente. */
+.mega-shard {
+  width: 40px; height: 28px;
+  background: linear-gradient(140deg, #2b2148 0 55%, #0b0918 56%);
+  filter: drop-shadow(0 0 6px rgb(217 70 239 / 0.85)) drop-shadow(0 0 2px #f0abfc);
+}
+.mega-flash {
+  background: radial-gradient(circle at 50% 44%, #fff 0 34%, rgb(240 171 252 / 0.85) 58%, transparent 82%);
+}
+.mega-reveal .pokemon-sprite { width: 236px; height: 236px; }
+@media (prefers-reduced-motion: reduce) {
+  .mega-infall-particle, .mega-ball-core, .mega-charge-sprite { animation: none !important; opacity: 0 !important; }
+  .mega-cinematic .dialogue-box { animation: none !important; opacity: 1; }
+}
+.mega-black-ball {
+  background:
+    radial-gradient(circle at 32% 24%, rgb(255 255 255 / 0.38) 0 4%, rgb(196 181 253 / 0.20) 13%, transparent 30%),
+    radial-gradient(circle at 80% 88%, rgb(217 70 239 / 0.5), transparent 48%),
+    radial-gradient(circle at 14% 80%, rgb(34 211 238 / 0.36), transparent 44%),
+    radial-gradient(circle at 50% 46%, #332b52 0%, #17122e 48%, #060418 80%, #02010a 100%);
+}
+
+/* --- Botões de jogo: relevo 3D, especular, ícones, hover/active (critério 4) --- */
+.command-button {
+  border-color: #060b16; border-radius: 12px;
+  background: linear-gradient(180deg, #fffdf2 0%, var(--cream) 55%, #f0dcae 100%);
+  box-shadow: inset 0 2px 0 #fff, inset 0 -4px 0 rgb(160 120 40 / 0.35), 0 4px 0 #060b16, 0 7px 12px rgb(0 0 0 / 0.3);
+  transition: transform 90ms var(--ease-ui), filter 120ms var(--ease-ui), box-shadow 90ms var(--ease-ui);
+}
+.command-button:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-2px); box-shadow: inset 0 2px 0 #fff, inset 0 -4px 0 rgb(160 120 40 / 0.35), 0 6px 0 #060b16, 0 10px 16px rgb(0 0 0 / 0.34); }
+.command-button:active:not(:disabled) { transform: translateY(3px) scale(0.99); box-shadow: inset 0 2px 0 #fff, 0 1px 0 #060b16; }
+.command-grid .command-button { position: relative; overflow: hidden; }
+.command-grid .command-button::after {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%) rotate(-8deg);
+  font-size: 30px; line-height: 1; opacity: 0.28; pointer-events: none;
+}
+.command-grid .command-attack::after { content: '⚔'; color: #fff; }
+.command-grid .command-mega::after { content: '✦'; color: #fff; opacity: 0.5; }
+.command-grid .command-capture::after { content: '◎'; color: #fff; }
+.command-grid .command-button:not(.command-attack):not(.command-capture):not(.command-mega)::after { content: '➜'; color: var(--blue); opacity: 0.35; }
+.command-grid .command-attack {
+  background: linear-gradient(180deg, #ff9a5c 0%, #f04423 46%, #b91c1c 100%);
+  box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.55), inset 0 -6px 0 rgb(0 0 0 / 0.28), 0 6px 0 #060b16, 0 12px 20px rgb(185 28 28 / 0.4);
+}
+.command-grid .command-capture {
+  background: linear-gradient(180deg, #6fd3ff 0%, #2478c8 50%, #174ea6 100%);
+  box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.55), inset 0 -6px 0 rgb(0 0 0 / 0.28), 0 6px 0 #060b16, 0 12px 20px rgb(23 78 166 / 0.4);
+}
+.command-grid .command-mega {
+  background: linear-gradient(135deg, #8b5cf6 0%, #a855f7 42%, #d946ef 78%, #f59e0b 125%);
+  box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.5), inset 0 -6px 0 rgb(0 0 0 / 0.3), 0 6px 0 #060b16, 0 12px 22px rgb(168 85 247 / 0.45);
+}
+
+/* Abas: cabem numa linha, com faixa de cor por menu. */
+.angular-tab {
+  font-size: 12px; padding: 10px 2px 10px 6px; letter-spacing: -0.03em;
+  white-space: nowrap; overflow: hidden; overflow-wrap: normal;
+  border-top: 4px solid rgb(255 246 216 / 0.25);
+}
+.angular-tab[data-label='Equipe'] { border-top-color: #58c854; }
+.angular-tab[data-label='Mochila'] { border-top-color: #f59e0b; }
+.angular-tab[data-label='Pokédex'] { border-top-color: #e3350d; }
+.angular-tab[data-label='Roleta'] { border-top-color: #d946ef; }
+.angular-tab[data-label='Jornada'] { border-top-color: #38bdf8; }
+.angular-tab[data-label='Progresso'] { border-top-color: #a855f7; }
+.angular-tab[data-label='Menu'] { border-top-color: #94a3b8; }
+
+/* --- Painel inventário/cartucho (critério 5) --- */
+.member-card, .item-row, .journey-stop, .box-member, .ball-choice, .dex-cell, .stone-card {
+  background: linear-gradient(180deg, #fffdf2, #f7ead0);
+  border-color: #060b16; border-radius: 12px;
+  box-shadow: inset 0 2px 0 #fff, inset 0 -3px 0 rgb(160 120 40 / 0.28), 0 3px 0 rgb(0 0 0 / 0.45);
+}
+.member-card { padding: 9px 11px; transition: transform 130ms var(--ease-ui), filter 130ms var(--ease-ui); }
+.member-card:hover { transform: translateX(3px); filter: brightness(1.03); }
+.member-card.is-partner {
+  background: linear-gradient(135deg, #fffdf2 0%, #ffedb0 55%, #ffd166 100%);
+  outline: 3px solid var(--yellow);
+}
+.member-card .pokemon-sprite, .team-mini .pokemon-sprite {
+  background: radial-gradient(circle at 50% 78%, rgb(88 200 84 / 0.35), rgb(126 200 247 / 0.18) 62%, transparent 74%);
+  border-radius: 10px;
+}
+.team-mini-types { display: inline-flex; gap: 3px; margin-top: 3px; flex-wrap: wrap; }
+.type-chip {
+  border-color: #060b16; border-radius: 999px; padding: 1px 8px;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.45), inset 0 -2px 0 rgb(0 0 0 / 0.25), 0 2px 0 rgb(0 0 0 / 0.35);
+  letter-spacing: 0.02em;
+}
+.segmented-bar {
+  border-color: #060b16; border-radius: 999px;
+  background: linear-gradient(180deg, #141c2c, #232f47);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.6), 0 1px 0 rgb(255 255 255 / 0.25);
+}
+.segmented-bar > .fill {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.08) 45%, rgb(0 0 0 / 0.18));
+  background-blend-mode: overlay;
+  border-radius: 999px;
+}
+.item-row { padding: 8px 11px; }
+.item-row.highlight { outline: 3px solid var(--yellow); }
+.ball-choice.is-selected { outline: 3px solid #38bdf8; background: linear-gradient(180deg, #e0f2fe, #bae6fd); }
+.dex-cell { transition: transform 120ms var(--ease-ui); }
+.dex-cell:hover { transform: translateY(-3px); }
+.dex-cell.is-caught { outline: 2px solid #58c854; }
+.filter-chip, .bag-subtabs button {
+  border-color: #060b16; border-radius: 10px;
+  background: linear-gradient(180deg, #31435f, #22334f); color: #d7e4f2;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.16), 0 3px 0 rgb(0 0 0 / 0.45);
+}
+.filter-chip.is-selected, .bag-subtabs button.is-selected {
+  background: linear-gradient(180deg, #3d8bc2, var(--blue)); color: #fff;
+}
+.bag-subtabs button { border-radius: 10px 10px 0 0; }
+.dex-controls input[type='search'], .menu-section textarea {
+  border-color: #060b16; border-radius: 10px;
+  background: linear-gradient(180deg, #fffdf2, #f7ead0); color: var(--ink);
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.18);
+}
+.badge-chip {
+  border-color: #060b16; border-radius: 999px;
+  background: linear-gradient(180deg, #31435f, #22334f); color: #93a9c2;
+}
+.badge-chip.is-earned {
+  background: linear-gradient(180deg, #ffe98a, var(--yellow)); color: var(--ink); opacity: 1;
+  box-shadow: 0 0 10px rgb(255 203 5 / 0.5), 0 2px 0 rgb(0 0 0 / 0.4);
+}
+.prize-legend li { border-bottom-color: rgb(255 246 216 / 0.22); color: #e8eef7; }
+.summary-list { color: #e8eef7; }
+.toggle-row { color: #e8eef7; }
+.help-list { color: #dbe6f2; }
+.menu-section label { color: #e8eef7; }
+
+/* Roleta: aro de cassino com luzes, cubo Pokébola com volume. */
+.roulette-wheel {
+  width: 186px; height: 186px;
+  border: 6px solid #060b16;
+  box-shadow:
+    inset 0 0 0 5px rgb(255 246 216 / 0.9),
+    inset 0 0 34px rgb(0 0 0 / 0.4),
+    0 0 0 4px #8f1d10,
+    0 14px 28px rgb(0 0 0 / 0.55),
+    0 0 26px rgb(217 70 239 / 0.35);
+}
+.roulette-wheel::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(rgb(255 240 180 / 0.95) 0 4deg, transparent 4deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 0 88%, #000 89% 96%, transparent 97%);
+  mask-image: radial-gradient(circle, transparent 0 88%, #000 89% 96%, transparent 97%);
+}
+.roulette-hub {
+  width: 54px; height: 54px; border-color: #060b16;
+  box-shadow: inset -6px -8px 0 rgb(0 0 0 / 0.16), inset 4px 6px 0 rgb(255 255 255 / 0.35), 0 4px 10px rgb(0 0 0 / 0.5);
+}
+.roulette-hub::after {
+  content: ''; position: absolute; inset: 50% auto auto 50%;
+  width: 16px; height: 16px; transform: translate(-50%, -50%);
+  border-radius: 50%; background: #fff; border: 3px solid #060b16;
+}
+
+/* Árvore: mapa noturno de acampamento, nós como gemas. */
+.talent-map {
+  border: 3px solid #060b16; border-radius: 16px;
+  background:
+    radial-gradient(circle 130px at 50% 50%, rgb(255 183 3 / 0.30), transparent 72%),
+    radial-gradient(rgb(255 255 255 / 0.5) 1.2px, transparent 1.5px) 0 0 / 74px 58px,
+    linear-gradient(180deg, #16233f 0%, #1d2f4a 52%, #14301f 100%);
+  box-shadow: inset 0 0 0 2px rgb(126 200 247 / 0.14), inset 0 -30px 44px rgb(0 0 0 / 0.45);
+}
+.talent-node {
+  border-color: #060b16;
+  background: radial-gradient(circle at 35% 28%, #fffdf2, var(--cream) 58%, #e8d5a8);
+  box-shadow: inset 0 2px 0 #fff, 0 4px 0 rgb(0 0 0 / 0.5);
+}
+.talent-node.is-owned {
+  background: radial-gradient(circle at 35% 28%, #7ec8f7, var(--blue) 58%, #174ea6);
+  box-shadow: 0 0 14px rgb(56 189 248 / 0.65), 0 4px 0 rgb(0 0 0 / 0.5);
+}
+.talent-branch-label, .campfire-label {
+  border-color: #060b16; background: linear-gradient(180deg, #fffdf2, #f7ead0); color: var(--ink);
+}
+.talent-tree-tools button {
+  border-color: #060b16; border-radius: 10px;
+  background: linear-gradient(180deg, #31435f, #22334f); color: #d7e4f2;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.45);
+}
+
+/* Modais, toasts, celebrações, inicial: mesma identidade. */
+.modal-veil { background: radial-gradient(ellipse at 50% 42%, rgb(30 44 70 / 0.72), rgb(5 8 18 / 0.88)); backdrop-filter: blur(2px); }
+.modal-card .dialogue-box {
+  border-color: #060b16; border-radius: 18px;
+  background: linear-gradient(180deg, #fffdf2, var(--cream) 65%, #f7ead0);
+  box-shadow: inset 0 0 0 2px #fffdf2, inset 0 0 0 4px var(--ink), 0 22px 54px rgb(0 0 0 / 0.6);
+}
+.starter-choice {
+  border-color: #060b16; border-radius: 16px;
+  background: linear-gradient(180deg, #fffdf2, #f7ead0);
+  box-shadow: inset 0 2px 0 #fff, 0 5px 0 rgb(0 0 0 / 0.4);
+  transition: transform 140ms var(--ease-ui), filter 140ms var(--ease-ui);
+}
+.starter-choice:hover { transform: translateY(-4px) scale(1.02); filter: brightness(1.04); }
+.toast, .celebration {
+  border-color: #060b16; border-radius: 14px;
+  background: linear-gradient(180deg, #fffdf2, var(--cream) 70%, #f7ead0);
+  box-shadow: inset 0 0 0 2px #fffdf2, inset 0 0 0 4px var(--ink), 0 12px 28px rgb(0 0 0 / 0.5);
+}
+.goal-seal { border-color: #060b16; box-shadow: 0 4px 0 rgb(0 0 0 / 0.45); }
+.capture-label { border-color: #060b16; border-radius: 999px; box-shadow: 0 4px 0 rgb(0 0 0 / 0.4); }
+.buff-chip { border-radius: 999px; box-shadow: 0 3px 0 rgb(0 0 0 / 0.45); }
+.matchup-tag { border-color: #060b16; border-radius: 999px; box-shadow: 0 3px 0 rgb(0 0 0 / 0.4); }
+.boss-timer {
+  border-color: #060b16; border-radius: 12px;
+  background: linear-gradient(180deg, #fffdf2, #ffe9a8);
+  box-shadow: inset 0 2px 0 #fff, 0 5px 0 rgb(0 0 0 / 0.4);
+}
+@media (max-width: 760px) {
+  .roulette-wheel { width: 164px; height: 164px; }
+}
+.angular-tab { clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 100%, 0 100%); padding-left: 4px; letter-spacing: -0.05em; }
+.starter-choice .pokemon-sprite { width: 118px; height: 118px; }
+/* Revelação dentro da janela de 3,3s do overlay (contrato do failsafe):
+   flash/estilhaços/raios antecipados, diálogo logo após revelar. */
+.mega-ray { animation-delay: 1960ms; }
+.mega-shard { animation-delay: 2050ms; }
+.mega-flash { animation-delay: 2060ms; }
+.mega-reveal { animation-delay: 2120ms; }
+.mega-star { animation-delay: 2240ms; }
+.mega-cinematic .dialogue-box { animation-delay: 2220ms; }
+.theme-gym .scenery-mid {
+  background:
+    linear-gradient(180deg, #d43a1e 0 70%, #8f1d10 70% 78%, transparent 78%) 9% 0 / 52px 122px no-repeat,
+    linear-gradient(180deg, #2478c8 0 70%, #174ea6 70% 78%, transparent 78%) 91% 0 / 52px 122px no-repeat,
+    linear-gradient(90deg, transparent 0 8.8%, rgb(255 203 5 / 0.85) 8.8% 9.4%, transparent 9.4% 14.6%, rgb(255 203 5 / 0.85) 14.6% 15.2%, transparent 15.2% 84.8%, rgb(255 203 5 / 0.85) 84.8% 85.4%, transparent 85.4% 90.6%, rgb(255 203 5 / 0.85) 90.6% 91.2%, transparent 91.2%) 0 0 / 100% 96px no-repeat,
+    radial-gradient(circle 16px at 12.1% 26%, var(--yellow) 62%, transparent 64%),
+    radial-gradient(circle 16px at 87.9% 26%, var(--yellow) 62%, transparent 64%),
+    linear-gradient(90deg, transparent 0 8.2%, #3a2c1e 8.2% 16%, transparent 16% 84%, #3a2c1e 84% 91.8%, transparent 91.8%) 0 0 / 100% 8px no-repeat;
+}
+@media (max-width: 760px) {
+  .stage-route-card { top: 78px; right: 10px; max-width: 48%; }
+  .stage.is-boss .stage-route-card { top: 78px; right: 10px; }
+}
+
+/* ===== Micro-rodada visual: avisos fora dos comandos, placa do parceiro
+   no ginásio, balão de captura integrado e respiro mobile ===== */
+/* 1. Toasts/celebrações vivem DENTRO da arena, abaixo da placa do inimigo
+   e acima do parceiro — nunca sobre Atacar/Capturar/Mega. */
+.stage-notices {
+  position: absolute; left: 14px; top: 124px; z-index: 7;
+  display: flex; flex-direction: column; gap: 6px;
+  width: min(348px, calc(100% - 28px));
+  pointer-events: none;
+}
+.stage-notices .toast {
+  position: static; width: auto; max-width: 100%;
+}
+.stage-notices .celebration-stack {
+  position: static; width: auto; max-width: 100%;
+  transform: none;
+}
+.stage.is-boss .stage-notices { top: 124px; }
+/* 2. Placa do parceiro à direita no ginásio/chefe (antes e durante o
+   desafio), acima da base da arena, sem ficar sob a placa do ginásio
+   (topo direito) nem sob o timer (topo centro). */
+.partner-plate { right: 18px; bottom: 18px; z-index: 4; }
+.partner-plate .hp-plate { min-width: 228px; }
+/* 3. Aviso de captura como balão de diálogo junto à plataforma do inimigo,
+   na linguagem dos toasts — nada de pílula central de debug. */
+.capture-label {
+  left: auto; right: 22px; bottom: 26px; transform: none;
+  display: inline-flex; align-items: center; gap: 8px;
+  max-width: min(78%, 360px);
+  padding: 9px 16px 9px 12px;
+  border-radius: 14px 14px 4px 14px;
+  background: linear-gradient(180deg, #fffdf2, var(--cream) 70%, #f7ead0);
+  box-shadow: inset 0 0 0 2px #fffdf2, inset 0 0 0 4px var(--ink), 0 6px 16px rgb(0 0 0 / 0.4);
+  animation: capture-label-in 260ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.capture-label::before {
+  content: ''; flex: none; width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid #060b16;
+  background: linear-gradient(to bottom, var(--red) 0 44%, #060b16 44% 56%, #fff 56% 100%);
+  box-shadow: inset -2px -3px 0 rgb(0 0 0 / 0.18);
+}
+.capture-label::after {
+  content: ''; position: absolute; top: -9px; right: 42px;
+  width: 14px; height: 14px; transform: rotate(45deg);
+  background: #fffdf2;
+  border-top: 3px solid #060b16; border-left: 3px solid #060b16;
+}
+.capture-label.is-success { border-color: #14532d; }
+@keyframes capture-label-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .capture-label { animation: none !important; }
+}
+/* 4. Mobile: respiro real sob os comandos para a nav inferior fixa nunca
+   cobrir Atacar/Próxima etapa, e arena um pouco mais baixa para os
+   comandos caberem acima da nav na primeira tela. */
+@media (max-width: 760px) {
+  .game-shell { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .stage { min-height: 356px; }
+  .stage-notices { left: 10px; top: 108px; width: min(320px, calc(100% - 20px)); }
+  .stage.is-boss .stage-notices { top: 108px; }
+  .partner-plate { right: 12px; bottom: 14px; }
+  .partner-plate .hp-plate { min-width: 172px; }
+  .capture-label { right: 12px; bottom: 16px; max-width: calc(100% - 24px); }
+  .bottom-nav { padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Ajuste pelos prints da micro-rodada: balão de captura acima da placa do
+   parceiro no ginásio e comandos roláveis para cima da nav mobile. */
+.stage.is-boss .capture-label { bottom: 108px; }
+@media (max-width: 760px) {
+  .command-grid { scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .stage.is-boss .capture-label { bottom: 104px; }
+}
+
+/* ===== Rodada UX: Roleta e Progresso no HUD superior =====
+   Saem da barrinha de abas da direita (feedback do Thiago: amontoada)
+   e viram botões de destaque na carcaça, com estado sempre visível. */
+.hud-features { display: flex; gap: 10px; margin-left: auto; }
+.hud-feature {
+  position: relative; display: inline-flex; align-items: center; gap: 10px;
+  min-height: 48px; padding: 6px 16px 6px 12px; text-align: left;
+  border: 3px solid #060b16; border-radius: 14px; color: #fff; cursor: pointer;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.5), inset 0 -4px 0 rgb(0 0 0 / 0.3), 0 4px 0 #060b16, 0 8px 16px rgb(0 0 0 / 0.35);
+  transition: transform 120ms var(--ease-ui), filter 120ms var(--ease-ui);
+  font-family: inherit;
+}
+.hud-feature.is-roulette { background: linear-gradient(135deg, #d946ef 0%, #9333ea 55%, #6d28d9 100%); }
+.hud-feature.is-progress { background: linear-gradient(135deg, #f59e0b 0%, #d97706 55%, #92400e 100%); }
+.hud-feature:hover { filter: brightness(1.1); transform: translateY(-2px); }
+.hud-feature:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.4), 0 1px 0 #060b16; }
+.hud-feature.is-selected { outline: 3px solid #fff8dc; outline-offset: 2px; filter: brightness(1.12); }
+.hud-feature.is-locked { filter: saturate(0.35) brightness(0.82); }
+.hud-feature.is-ready .hud-feature-badge, .hud-feature.is-ready .hud-feature-icon { animation: hud-feature-pulse 1400ms ease-in-out infinite; }
+@keyframes hud-feature-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+.hud-feature-icon { font-size: 24px; line-height: 1; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.45)); }
+.hud-feature-text { display: flex; flex-direction: column; line-height: 1.15; }
+.hud-feature-text strong { font-size: 16px; letter-spacing: 0.01em; text-shadow: 1px 1px 0 rgb(0 0 0 / 0.4); }
+.hud-feature-text small { font-size: 12px; font-weight: 700; opacity: 0.95; }
+.hud-feature-badge {
+  position: absolute; top: -10px; right: -6px; padding: 2px 8px;
+  background: linear-gradient(180deg, #ffe95c, #ffcb05); color: #4a2c00;
+  border: 2px solid #060b16; border-radius: 999px;
+  font-size: 12px; font-weight: 900; letter-spacing: 0.04em;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.4);
+  transform: rotate(4deg);
+}
+.hud-money { margin-left: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .hud-feature.is-ready .hud-feature-badge, .hud-feature.is-ready .hud-feature-icon { animation: none !important; }
+}
+@media (max-width: 760px) {
+  .hud-features { order: 5; flex-basis: 100%; margin-left: 0; }
+  .hud-feature { flex: 1 1 0; justify-content: center; padding-inline: 8px; }
+  .hud-feature-text strong { font-size: 15px; }
+}
+
+/* ===== Rodada UX: painel direito desamontoado =====
+   Com Roleta/Progresso no HUD sobram 5 abas: fonte e respiro de verdade,
+   cards com ar entre si e Jornada como mapa, não pilha de linhas. */
+.tabs { gap: 6px; }
+.angular-tab {
+  font-size: 13.5px; padding: 12px 6px 11px 10px; letter-spacing: 0;
+  border-radius: 12px 16px 0 0;
+}
+.panel { padding: 20px; }
+.panel-head { padding-bottom: 12px; margin-bottom: 14px; }
+.panel-head h2 { font-size: 19px; }
+.panel-sub { font-size: 13.5px; }
+.panel-subtitle { margin: 22px 0 10px; font-size: 15px; }
+.team-list, .item-list { gap: 12px; margin-top: 14px; }
+.member-card { padding: 13px 14px; gap: 13px; border-radius: 14px; }
+.member-info { gap: 5px; }
+.member-info strong { font-size: 16px; }
+.item-row { padding: 12px 14px; gap: 13px; border-radius: 14px; }
+.item-info { gap: 3px; }
+.item-info strong { font-size: 15.5px; }
+.item-info span { font-size: 13px; line-height: 1.45; }
+.box-grid { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.box-member { padding: 10px 6px; gap: 3px; border-radius: 12px; }
+.ball-row { gap: 10px; }
+.ball-choice { padding: 11px 4px; gap: 4px; border-radius: 12px; font-size: 13px; }
+.dex-controls { gap: 11px; margin: 14px 0; }
+.dex-grid { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.dex-cell { padding: 9px 3px; gap: 2px; border-radius: 12px; font-size: 12.5px; }
+.bag-subtabs { gap: 6px; }
+.bag-subtabs button { padding: 10px 14px; font-size: 14px; }
+.filter-row { gap: 8px; }
+.filter-chip { padding: 7px 14px; }
+
+/* Jornada: cada parada é um cartão de mapa com respiro e cor por tipo. */
+.badge-row { gap: 8px; margin: 14px 0 4px; }
+.badge-chip { padding: 5px 11px; font-size: 13px; border-radius: 999px; }
+.toggle-row {
+  margin: 14px 0 4px; padding: 12px 14px; gap: 11px; font-size: 14px; line-height: 1.4;
+  background: rgb(255 246 216 / 0.08); border: 2px solid rgb(255 246 216 / 0.18); border-radius: 12px;
+  cursor: pointer;
+}
+.journey-list { gap: 10px; margin: 16px 0; }
+.journey-stop {
+  gap: 13px; padding: 14px 16px; min-height: 66px; border-radius: 14px;
+  border-left: 8px solid #94a3b8;
+  transition: transform 130ms var(--ease-ui), filter 130ms var(--ease-ui);
+}
+.journey-stop.is-gym { border-left-color: var(--red); }
+.journey-stop.is-elite, .journey-stop.is-champion { border-left-color: #a855f7; }
+.journey-stop.is-bonus { border-left-color: #f59e0b; }
+.journey-stop.is-route { border-left-color: #58c854; }
+.journey-stop:not(:disabled):hover { transform: translateX(4px); filter: brightness(1.03); }
+.journey-stop.is-current {
+  outline: 3px solid var(--blue);
+  background: linear-gradient(180deg, #eaf4fe, #cfe7fb);
+}
+.journey-marker {
+  width: 34px; height: 34px; flex: none; display: grid; place-items: center;
+  font-size: 16px; border-radius: 50%;
+  background: rgb(46 46 62 / 0.08); border: 2px solid rgb(46 46 62 / 0.25);
+}
+.journey-stop.is-cleared .journey-marker { background: #ffedb0; border-color: #b8860b; }
+.journey-stop.is-current .journey-marker { background: var(--blue); color: #fff; border-color: #060b16; }
+.journey-info { gap: 3px; }
+.journey-info strong { font-size: 15.5px; line-height: 1.25; }
+.journey-info span { font-size: 13px; opacity: 0.82; }
+.journey-stop .owned-tag { border-radius: 999px; padding: 5px 11px; }
+@media (prefers-reduced-motion: reduce) {
+  .journey-stop { transition: none; }
+  .journey-stop:not(:disabled):hover { transform: none; }
+}
+@media (max-width: 760px) {
+  .panel { padding: 16px 14px; }
+  .angular-tab { font-size: 13px; padding: 11px 4px 10px 8px; }
+  .journey-stop { padding: 13px 13px; gap: 11px; }
+  .journey-stop .owned-tag { font-size: 12px; padding: 4px 8px; }
+  .member-card, .item-row { padding: 12px; }
+}
+
+/* ===== Ancoragem dos sprites na plataforma (feedback do Thiago) =====
+   Os PNGs 96x96 têm muito transparente em volta: o sprite era posicionado
+   pela caixa da imagem e "voava" acima da bolinha (Geodude: ~38% da caixa
+   é vazio embaixo). Agora .sprite-anchor desloca o conteúdo real
+   (bounding box alpha, src/data/spriteBounds.ts) para ficar centrado e com
+   os pés na borda inferior da caixa — e o centro da elipse fica logo
+   abaixo dos pés, como no v1 (plataforma menor, colada no sprite). */
+.sprite-anchor { display: block; will-change: transform; }
+.enemy-sprite { right: 9%; top: 24%; }
+.enemy-platform { width: 216px; height: 46px; bottom: -18px; }
+.partner-stand { left: 6%; bottom: 4.5%; }
+.partner-platform { width: 204px; height: 44px; bottom: 12px; }
+/* Idle parte da posição ancorada e levanta só um respiro, sem descolar. */
+@keyframes idle-bob {
+  from { transform: translateY(0) scale(1, 1); }
+  to { transform: translateY(-4px) scale(1.015, 0.985); }
+}
+@media (max-width: 760px) {
+  /* Celular: plataformas menores (principalmente a do inimigo) e
+     afastadas — nunca se cruzando uma por cima da outra. */
+  .enemy-sprite { right: 7%; top: 21%; }
+  .enemy-platform { width: 148px; height: 34px; bottom: -14px; }
+  .partner-stand { left: 4%; bottom: 4%; }
+  .partner-platform { width: 156px; height: 36px; bottom: 10px; }
+}

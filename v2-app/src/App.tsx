@@ -1,0 +1,1076 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BALANCE, partnerMaxHp, xpForNextLevel } from './config/balance';
+import { currentGoal } from './core/goals';
+import { activeBuff, clickDamageNow, partner, teamDps } from './core/engine';
+import { rouletteFreeReady, rouletteUnlocked as isRouletteUnlocked } from './core/economy';
+import { prestigeAvailable, prestigeReward } from './core/prestige';
+import { canActivateMega, megaActive, partnerMegaStone, synchronyActive } from './core/talents';
+import type { GameEvent, GameState } from './core/types';
+import { itemById } from './data/items';
+import { IMPROVEMENTS } from './data/improvements';
+import { STARTER_IDS, speciesById, typeMatchup } from './data/pokemon';
+import { stageByIndex } from './data/routes';
+import { ParticleEngine } from './fx/particles';
+import { audio } from './platform/audio';
+import { startLoop, useGameStore } from './store/gameStore';
+import {
+  AngularTab,
+  CommandButton,
+  DialogueBox,
+  HpPlate,
+  ItemIcon,
+  Modal,
+  PokemonSprite,
+  SegmentedBar,
+  TypeChip,
+} from './ui/components';
+import { formatMoney } from './ui/format';
+import { useOverlayFailsafe } from './ui/useOverlayFailsafe';
+import { HoldAttackController } from './ui/holdAttack';
+import { useNowMs } from './ui/useNow';
+import { BagPanel, DexPanel, JourneyPanel, MenuPanel, RoulettePanel, TeamPanel } from './ui/panels';
+import { MegaCinematic, ProgressPanel, RebirthScene } from './ui/progression';
+import './styles/app.css';
+
+type Tab = 'batalha' | 'equipe' | 'mochila' | 'pokedex' | 'roleta' | 'jornada' | 'progresso' | 'menu';
+
+interface FloatingNumber {
+  id: number;
+  text: string;
+  crit: boolean;
+  superEffective: boolean;
+  x: number;
+  y: number;
+  kind: 'damage' | 'money';
+}
+
+interface Celebration {
+  id: number;
+  title: string;
+  detail: string;
+  speciesId?: number;
+  fromId?: number;
+}
+
+/** Dica contextual dos primeiros minutos (onboarding sem parede de texto). */
+function onboardingHint(state: GameState): string | null {
+  if (!state.started) return null;
+  if (state.totalKos === 0) return 'Clique ou segure no Pokémon selvagem para atacar (Espaço também funciona).';
+  if (state.totalCaptures === 0 && state.totalKos >= 1)
+    return 'Use o botão Capturar (ou a tecla C) para lançar a Pokébola — capturados atacam junto com você!';
+  if (state.maxStageUnlocked >= 2 && state.clickUpgradeLevel === 0)
+    return 'A PokéMart abriu na aba Mochila: treine seu clique com o ₽ das batalhas.';
+  if (state.stage === 3 && !state.clearedStages.includes(3) && !state.boss)
+    return 'Brock espera no ginásio! O timer é a pressão: se estourar, farme um pouco e tente de novo.';
+  if (state.badges.length >= 4 && !state.fujiClaimed)
+    return 'O Sr. Fuji te espera no botão Progresso, no topo: Key Stone e a pedra do seu inicial!';
+  if (isRouletteUnlocked(state) && rouletteFreeReady(state, Date.now()))
+    return 'A Poké-Roleta desbloqueou: um giro grátis te espera!';
+  return null;
+}
+
+export default function App() {
+  const state = useGameStore((s) => s.state);
+  const events = useGameStore((s) => s.events);
+  const offlineReport = useGameStore((s) => s.offlineReport);
+  const legacyOffer = useGameStore((s) => s.legacyOffer);
+  const adm = useGameStore((s) => s.adm);
+  const toast = useGameStore((s) => s.toast);
+  const settings = useGameStore((s) => s.settings);
+  const click = useGameStore((s) => s.click);
+  const chooseStarter = useGameStore((s) => s.chooseStarter);
+  const startBoss = useGameStore((s) => s.startBoss);
+  const fleeBoss = useGameStore((s) => s.fleeBoss);
+  const travel = useGameStore((s) => s.travel);
+  const throwBall = useGameStore((s) => s.throwBall);
+  const applyItem = useGameStore((s) => s.useItem);
+  const dismissOffline = useGameStore((s) => s.dismissOffline);
+  const acceptLegacy = useGameStore((s) => s.acceptLegacy);
+  const declineLegacy = useGameStore((s) => s.declineLegacy);
+  const setMuted = useGameStore((s) => s.setMuted);
+  const toggleAdm = useGameStore((s) => s.toggleAdm);
+  const showToast = useGameStore((s) => s.showToast);
+  const activateMegaAction = useGameStore((s) => s.activateMega);
+  const rebirthAction = useGameStore((s) => s.rebirth);
+  const markAnimationSeen = useGameStore((s) => s.markAnimationSeen);
+
+  // Boot direto na batalha com o painel na Equipe — nunca no Menu/configuração.
+  const [tab, setTab] = useState<Tab>('equipe');
+  const [ballClicks, setBallClicks] = useState(0);
+  const [floaters, setFloaters] = useState<FloatingNumber[]>([]);
+  const [shakeKey, setShakeKey] = useState(0);
+  const [lungeKey, setLungeKey] = useState(0);
+  const [captureFx, setCaptureFx] = useState<{ id: number; speciesId: number; ball: string; success: boolean; shiny: boolean } | null>(null);
+  const [celebrations, setCelebrations] = useState<Celebration[]>([]);
+  const [megaScene, setMegaScene] = useState<{ speciesId: number; megaSpriteId: number; megaName: string } | null>(null);
+  const [goalSeal, setGoalSeal] = useState<{ id: number; text: string; reward: number } | null>(null);
+  const [rebirthConfirm, setRebirthConfirm] = useState(false);
+  const [rebirthScene, setRebirthScene] = useState<{ pmGained: number; runNumber: number } | null>(null);
+  const now = useNowMs();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const particlesRef = useRef<ParticleEngine | null>(null);
+  const [hold] = useState(
+    () => new HoldAttackController(() => useGameStore.getState().click(), BALANCE.holdAttackMs),
+  );
+  const lastEventSeq = useRef(0);
+  const floaterId = useRef(0);
+
+  useEffect(() => startLoop(), []);
+
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    particlesRef.current = new ParticleEngine(canvasRef.current);
+    particlesRef.current.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => showToast(null), 3200);
+    return () => clearTimeout(timer);
+  }, [toast, showToast]);
+
+  // Fase 5: meta cumprida vira selo transitório no card Próxima Meta —
+  // nunca uma segunda faixa fixa de objetivo no topo.
+  useEffect(() => {
+    if (!goalSeal) return;
+    const timer = setTimeout(
+      () => setGoalSeal((seal) => (seal?.id === goalSeal.id ? null : seal)),
+      3500,
+    );
+    return () => clearTimeout(timer);
+  }, [goalSeal]);
+
+  // FX a partir dos eventos do core (números flutuantes, shake, captura, festa).
+  useEffect(() => {
+    const fresh = events.filter((e) => e.seq > lastEventSeq.current);
+    if (fresh.length === 0) return;
+    lastEventSeq.current = fresh[fresh.length - 1].seq;
+    const canvas = canvasRef.current;
+    for (const { event } of fresh) {
+      handleFx(event);
+    }
+    function handleFx(event: GameEvent) {
+      if (event.type === 'enemyHit') {
+        setShakeKey((k) => k + 1);
+        setLungeKey((k) => k + 1);
+        const id = ++floaterId.current;
+        const superEffective = event.matchup === 'super';
+        setFloaters((f) =>
+          [
+            ...f.slice(-13),
+            {
+              id,
+              text: `${Math.max(1, Math.round(event.damage))}${event.crit ? '!' : ''}`,
+              crit: event.crit,
+              superEffective,
+              x: 62 + Math.random() * 14,
+              y: 26 + Math.random() * 10,
+              kind: 'damage' as const,
+            },
+          ],
+        );
+        setTimeout(() => setFloaters((f) => f.filter((n) => n.id !== id)), 780);
+        if (canvas && particlesRef.current) {
+          const px = canvas.clientWidth * 0.69;
+          const py = canvas.clientHeight * 0.42;
+          if (event.crit) {
+            particlesRef.current.ring(px, py, '#ffcb05', 18, 210);
+            particlesRef.current.burst(px, py, '#fff3b0', 16, 'star', 1.15);
+          } else if (superEffective) {
+            particlesRef.current.burst(px, py, '#ffb703', 14, 'star');
+          } else {
+            particlesRef.current.burst(px, py, '#ffffff', 7, 'pixel', 0.8);
+          }
+        }
+      }
+      if (event.type === 'enemyDefeated') {
+        const id = ++floaterId.current;
+        setFloaters((f) => [
+          ...f.slice(-13),
+          { id, text: `+₽ ${formatMoney(event.money)}`, crit: false, superEffective: false, x: 66, y: 20, kind: 'money' as const },
+        ]);
+        setTimeout(() => setFloaters((f) => f.filter((n) => n.id !== id)), 950);
+      }
+      if (event.type === 'captureAttempt') {
+        // Marco 2.5: a Pokébola lançada mata o hold na hora — o overlay
+        // de captura cobre o palco e o pointerup pode nunca chegar.
+        hold.stop();
+        setCaptureFx({
+          id: ++floaterId.current,
+          speciesId: event.speciesId,
+          ball: event.ball,
+          success: event.success,
+          shiny: event.shiny,
+        });
+        if (canvas && particlesRef.current) {
+          const px = canvas.clientWidth * 0.5;
+          const py = canvas.clientHeight * 0.52;
+          if (event.success) {
+            setTimeout(() => {
+              particlesRef.current?.burst(px, py, '#ffcb05', 26, 'star', 1.1);
+              particlesRef.current?.ring(px, py, '#ffffff', 20, 190);
+            }, 650);
+          } else {
+            setTimeout(
+              () => particlesRef.current?.burst(px, py, '#9fb3c8', 12, 'circle', 0.7),
+              650,
+            );
+          }
+        }
+        if (event.success && event.isNew) {
+          pushCelebration({
+            title: 'Nova espécie!',
+            detail: `${speciesById(event.speciesId).name} entrou para a Pokédex${event.toBox ? ' (foi para a Caixa)' : ' e para o time'}!`,
+            speciesId: event.speciesId,
+          });
+        }
+      }
+      if (event.type === 'evolved') {
+        if (canvas && particlesRef.current) {
+          particlesRef.current.fountain(canvas.clientWidth * 0.5, canvas.clientHeight * 0.62, '#e9d5ff', 34);
+          particlesRef.current.fountain(canvas.clientWidth * 0.5, canvas.clientHeight * 0.62, '#ffcb05', 22);
+        }
+        pushCelebration({
+          title: 'Evolução!',
+          detail: `${speciesById(event.fromId).name} evoluiu para ${speciesById(event.toId).name}!`,
+          speciesId: event.toId,
+          fromId: event.fromId,
+        });
+      }
+      if (event.type === 'bossWon') {
+        pushCelebration({
+          title: event.badge ? `Insígnia conquistada!` : `${event.leader} derrotado!`,
+          detail: `${event.badge ? `${event.badge} · ` : ''}Prêmio de ₽ ${formatMoney(event.prize)}.`,
+        });
+        if (canvas && particlesRef.current) {
+          particlesRef.current.burst(canvas.clientWidth * 0.5, canvas.clientHeight * 0.35, '#ffcb05', 46);
+          particlesRef.current.burst(canvas.clientWidth * 0.3, canvas.clientHeight * 0.3, '#e3350d', 30);
+          particlesRef.current.burst(canvas.clientWidth * 0.7, canvas.clientHeight * 0.3, '#2a75bb', 30);
+        }
+      }
+      if (event.type === 'bossLost') {
+        showToast(
+          event.reason === 'timer'
+            ? `O tempo acabou contra ${event.leader}. Farme a rota, melhore o time e tente de novo!`
+            : `Seu parceiro caiu contra ${event.leader}. Cure, farme e tente de novo!`,
+        );
+      }
+      if (event.type === 'stageCleared' && event.eventText) {
+        pushCelebration({ title: stageByIndex(event.stage).name, detail: event.eventText });
+      }
+      if (event.type === 'eggHatched') {
+        pushCelebration({
+          title: 'O ovo chocou!',
+          detail: `Nasceu um ${speciesById(event.speciesId).name}${event.shiny ? ' SHINY ✦' : ''}!`,
+          speciesId: event.speciesId,
+        });
+      }
+      if (event.type === 'goalCompleted') {
+        setGoalSeal({ id: ++floaterId.current, text: event.text, reward: event.reward });
+      }
+      if (event.type === 'megaActivated') {
+        hold.stop();
+        // Marco 3.1: Menu/ADM aberto cede prioridade à cinemática.
+        setTab('batalha');
+        const stone = partnerMegaStone(useGameStore.getState().state);
+        setMegaScene({
+          speciesId: event.speciesId,
+          megaSpriteId: stone?.megaSpriteId ?? event.speciesId,
+          megaName: event.megaName,
+        });
+      }
+      if (event.type === 'megaStoneObtained') {
+        pushCelebration({
+          title: event.keyStone ? 'Key Stone!' : 'Mega Stone!',
+          detail: event.keyStone
+            ? `O Sr. Fuji entregou a Key Stone e a ${event.stoneName}. Mega Evolução liberada!`
+            : `Você obteve a ${event.stoneName}!`,
+        });
+      }
+      if (event.type === 'synchronyStarted') {
+        showToast('Sincronia! Dano e ₽ ampliados por alguns segundos.');
+        if (canvas && particlesRef.current) {
+          particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#7ec8f7', 30);
+          particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#ffcb05', 18);
+        }
+      }
+      if (event.type === 'levelUp' && event.isPartner && canvas && particlesRef.current) {
+        particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#a7f3d0', 16);
+      }
+      if (event.type === 'leagueWon') {
+        pushCelebration({
+          title: 'CAMPEÃO DE KANTO!',
+          detail: 'Você venceu a Liga Pokémon! O pós-jogo (aves lendárias, Caverna de Cerulean) e o Rebirth estão desbloqueados.',
+        });
+      }
+    }
+    function pushCelebration(c: Omit<Celebration, 'id'>) {
+      const id = ++floaterId.current;
+      setCelebrations((list) => [...list.slice(-1), { ...c, id }]);
+    }
+  }, [events, showToast, hold]);
+
+  // Hold-to-attack: mouse/toque/teclado na mesma cadência, sem key-repeat.
+  // Limpeza determinística (Marco 2.5): captura, pointerup/cancel/leave,
+  // blur/ocultar a janela e qualquer modal/overlay encerram o hold.
+  const startHold = () => hold.start();
+  const stopHold = () => hold.stop();
+  useEffect(() => {
+    const stop = () => hold.stop();
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+    window.addEventListener('blur', stop);
+    document.addEventListener('visibilitychange', stop);
+    return () => {
+      stop();
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+      window.removeEventListener('blur', stop);
+      document.removeEventListener('visibilitychange', stop);
+    };
+  }, [hold]);
+  // Modal/overlay aberto (inicial, legado, offline) ou troca de aba: sem hold.
+  const modalOpen = !state.started || Boolean(legacyOffer) || Boolean(offlineReport);
+  useEffect(() => {
+    // Modal aberto ou troca de aba/painel: hold nunca sobrevive.
+    hold.stop();
+  }, [modalOpen, tab, hold]);
+
+  // Marco 3.1: failsafe dos overlays não-bloqueantes (captura e
+  // celebrações/eventos de Mega Stone) — deadline duro + Esc.
+  useOverlayFailsafe(captureFx?.id ?? null, 3000, () => setCaptureFx(null));
+  useOverlayFailsafe(
+    celebrations.length > 0 ? celebrations[celebrations.length - 1].id : null,
+    6000,
+    () => setCelebrations([]),
+  );
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' && e.code !== 'Enter') return;
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
+      e.preventDefault();
+      if (!e.repeat) startHold();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code === 'Space' || e.code === 'Enter') stopHold();
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [click]);
+
+  // Fase 4 — teclado consistente: C captura, M Mega, [ ] trocam de aba.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === 'c') {
+        hold.stop();
+        throwBall();
+      } else if (key === 'm') {
+        const s = useGameStore.getState();
+        if (canActivateMega(s.state, Date.now())) {
+          hold.stop();
+          s.activateMega();
+        } else if (!s.state.keyStone) {
+          s.showToast('Mega Evolução: o Sr. Fuji entrega a Key Stone na 4ª insígnia.');
+        } else if (!partnerMegaStone(s.state)) {
+          s.showToast('Mega Evolução: equipe a Mega Stone do parceiro no botão Progresso, no topo.');
+        } else if (s.state.megaUsedBattleId === s.state.battleId) {
+          s.showToast('Mega Evolução já usada nesta batalha.');
+        } else {
+          s.showToast(`Mega Evolução: medidor em ${Math.floor(s.state.megaMeter)}% — clique para carregar.`);
+        }
+      } else if (key === '[' || key === ']') {
+        // Só abas desbloqueadas: cair numa travada deixava o painel vazio.
+        const st = useGameStore.getState().state;
+        const order: Tab[] = ['equipe', 'mochila', 'pokedex'];
+        if (isRouletteUnlocked(st)) order.push('roleta');
+        if (st.maxStageUnlocked >= BALANCE.unlocks.journeyStage) order.push('jornada');
+        if (
+          st.badges.length >= 1 || st.megaStones.length > 0 || st.masterPoints > 0 ||
+          st.talents.length > 0 || st.leagueWins > 0
+        ) order.push('progresso');
+        order.push('menu');
+        setTab((current) => {
+          const idx = order.indexOf(current);
+          const next = key === ']' ? idx + 1 : idx - 1;
+          return order[(next + order.length) % order.length];
+        });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [hold, throwBall]);
+
+  const stage = stageByIndex(state.stage);
+  const enemy = speciesById(state.enemy.speciesId);
+  const partnerMember = partner(state);
+  const partnerSpecies = partnerMember ? speciesById(partnerMember.speciesId) : null;
+  const goal = currentGoal(state);
+  const hint = onboardingHint(state);
+  const megaFormEarly = megaActive(state, now);
+  const matchupTypes = megaFormEarly ? megaFormEarly.megaTypes : partnerSpecies?.types;
+  const matchup = matchupTypes ? typeMatchup(matchupTypes, enemy.types) : 'neutral';
+  const damageNow = clickDamageNow(state, now).damage;
+  const dpsNow = teamDps(state, now);
+  const buffChips = useMemo(() => {
+    const chips: { label: string; seconds: number }[] = [];
+    const kinds = [
+      ['damage', 'Dano'],
+      ['money', '₽'],
+      ['xp', 'XP'],
+      ['shiny', 'Shiny'],
+    ] as const;
+    for (const [kind, label] of kinds) {
+      const mult = activeBuff(state, kind, now);
+      if (mult > 1) {
+        chips.push({
+          label: `${label} ${mult}×`,
+          seconds: Math.max(0, Math.ceil((state.buffs[`${kind}Until`] - now) / 1000)),
+        });
+      }
+    }
+    return chips;
+  }, [state, now]);
+
+  const onBallClick = () => {
+    const next = ballClicks + 1;
+    setBallClicks(next >= 5 ? 0 : next);
+    if (next >= 5) toggleAdm();
+  };
+
+  // Marco 2.5.1: o comando da bola LANÇA a Pokébola (antes só trocava a
+  // bola selecionada, inclusive para bolas sem estoque, e a captura no
+  // KO silenciava). Trocar de bola continua na Mochila. Lançar mata o
+  // hold na hora, sem reintroduzir o auto-clicker do Marco 2.5.
+  const onThrowBall = () => {
+    stopHold();
+    throwBall();
+  };
+
+  const isBossStage = stage.kind === 'gym' || stage.kind === 'elite' || stage.kind === 'champion';
+  const [routeMain, routePlace] = stage.name.split(' & ');
+  const routeSubtitle = routePlace ? `${routePlace} — ${stage.subtitle}` : stage.subtitle;
+  const rouletteUnlocked = isRouletteUnlocked(state);
+  const journeyUnlocked = state.maxStageUnlocked >= BALANCE.unlocks.journeyStage;
+  const progressUnlocked =
+    state.badges.length >= 1 || state.megaStones.length > 0 || state.masterPoints > 0 ||
+    state.talents.length > 0 || state.leagueWins > 0;
+  const rouletteFree = rouletteUnlocked && rouletteFreeReady(state, now);
+  const rouletteCooldownSec = Math.max(0, Math.ceil((state.roulette.freeReadyAt - now) / 1000));
+  const rebirthReady = prestigeAvailable(state);
+  const megaStone = partnerMegaStone(state);
+  const megaForm = megaActive(state, now);
+  const syncOn = synchronyActive(state, now);
+  // Placa do parceiro no ginásio mesmo antes de desafiar: HP cheio que ele
+  // terá ao entrar (mesma fórmula do chefe, sem tocar em balance.ts).
+  const partnerPlateMaxHp = partnerMember && partnerSpecies
+    ? partnerMaxHp(
+        partnerMember.level,
+        partnerSpecies.power,
+        state.improvements.includes('centro-pokemon')
+          ? (BALANCE.improvements['centro-pokemon'].partnerHpBonus ?? 0)
+          : 0,
+      )
+    : 100;
+
+  return (
+    <main className="game-shell">
+      <header className="hud">
+        <button type="button" className="pokeball-button" aria-label="Pokébola" onClick={onBallClick}>
+          <span className="pokeball" aria-hidden="true" />
+        </button>
+        <div className="hud-title title-font">PokéClicker</div>
+        <div className="hud-badges" aria-label={`${state.badges.length} insígnias`}>
+          {Array.from({ length: 8 }, (_, i) => (
+            <span key={i} className={i < state.badges.length ? 'badge-dot is-earned' : 'badge-dot'} />
+          ))}
+        </div>
+        <nav className="hud-features" aria-label="Roleta e Progresso">
+          <button
+            type="button"
+            className={`hud-feature is-roulette ${tab === 'roleta' ? 'is-selected' : ''} ${rouletteFree ? 'is-ready' : ''} ${rouletteUnlocked ? '' : 'is-locked'}`}
+            aria-pressed={tab === 'roleta'}
+            onClick={() => {
+              if (rouletteUnlocked) setTab('roleta');
+              else showToast('A Poké-Roleta desbloqueia ao avançar na jornada — siga a Próxima Meta!');
+            }}
+          >
+            <span className="hud-feature-icon" aria-hidden="true">🎡</span>
+            <span className="hud-feature-text">
+              <strong>Roleta</strong>
+              <small>{rouletteUnlocked ? (rouletteFree ? 'giro grátis pronto!' : `grátis em ${Math.floor(rouletteCooldownSec / 60)}:${String(rouletteCooldownSec % 60).padStart(2, '0')}`) : 'bloqueada'}</small>
+            </span>
+            {rouletteFree && <span className="hud-feature-badge">GRÁTIS</span>}
+          </button>
+          <button
+            type="button"
+            className={`hud-feature is-progress ${tab === 'progresso' ? 'is-selected' : ''} ${rebirthReady ? 'is-ready' : ''} ${progressUnlocked ? '' : 'is-locked'}`}
+            aria-pressed={tab === 'progresso'}
+            onClick={() => {
+              if (progressUnlocked) setTab('progresso');
+              else showToast('Progresso (Mega Stones, talentos e Rebirth) abre com a 1ª insígnia.');
+            }}
+          >
+            <span className="hud-feature-icon" aria-hidden="true">✦</span>
+            <span className="hud-feature-text">
+              <strong>Progresso</strong>
+              <small>{progressUnlocked ? `${state.masterPoints} PM · ${state.badges.length}/8 insígnias` : '1ª insígnia abre'}</small>
+            </span>
+            {rebirthReady && <span className="hud-feature-badge">REBIRTH</span>}
+          </button>
+        </nav>
+        <div className="hud-money tabular" aria-label="Dinheiro">
+          ₽ {formatMoney(state.money)}
+        </div>
+        <button
+          type="button"
+          className="hud-icon-button"
+          aria-label={settings.muted ? 'Ativar som' : 'Silenciar'}
+          onClick={() => {
+            audio.unlock();
+            setMuted(!settings.muted);
+          }}
+        >
+          {settings.muted ? '🔇' : '🔊'}
+        </button>
+        {adm && <div className="adm-badge">ADM</div>}
+      </header>
+
+      <div className="layout">
+        <aside className="team-column" aria-label="Time">
+          <h2 className="title-font column-title">Time</h2>
+          {state.team.map((member, index) => (
+            <div key={index} className={`team-mini ${index === state.partnerIndex ? 'is-partner' : ''} ${index === state.partnerIndex && megaForm ? 'is-mega-partner' : ''}`}>
+              <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={44} alt={speciesById(member.speciesId).name} />
+              <div>
+                <strong>
+                  {speciesById(member.speciesId).name}
+                  {member.shiny && ' ✦'}
+                  {index === state.partnerIndex && megaForm && <span className="mega-partner-tag">MEGA</span>}
+                </strong>
+                <span>
+                  Nv {member.level}
+                  {index === state.partnerIndex && ' · parceiro'}
+                </span>
+                <span className="team-mini-types">
+                  {speciesById(member.speciesId).types.map((t) => (
+                    <TypeChip key={t} type={t} />
+                  ))}
+                </span>
+                <SegmentedBar fraction={member.xp / xpForNextLevel(member.level)} color="var(--blue)" />
+              </div>
+            </div>
+          ))}
+          {state.eggs.length > 0 && (
+            <div className="egg-mini-list">
+              <h3 className="title-font column-title">Ovos</h3>
+              {state.eggs.map((egg, i) => (
+                <div key={i} className="egg-mini">
+                  <span className="item-icon-css item-icon-egg" aria-hidden="true" />
+                  <SegmentedBar fraction={egg.stepsDone / egg.stepsNeeded} color="var(--yellow)" />
+                  <span className="tabular">
+                    {Math.floor(egg.stepsDone)}/{egg.stepsNeeded}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </aside>
+
+        <section className="center-column">
+          <section className={`stage theme-${stage.theme} ${isBossStage ? 'is-boss' : ''} ${syncOn ? 'is-synchrony-active' : ''} ${megaForm ? 'is-mega-active' : ''}`} aria-label={`Batalha em ${stage.name}`}>
+            <div key={stage.index} className="stage-scenery" aria-hidden="true">
+              <span className="scenery-far" />
+              <span className="scenery-mid" />
+              <span className="scenery-near" />
+              <span className="scenery-ground-lines" />
+              <span className="scenery-foreground" />
+              <span className="ambient-motes">
+                {Array.from({ length: 16 }, (_, i) => (
+                  <i key={i} className={`mote mote-${i}`} />
+                ))}
+              </span>
+            </div>
+            <canvas ref={canvasRef} className="fx-canvas" aria-hidden="true" />
+            <div className="stage-route-card">
+              <div className="stage-route title-font">{routeMain}</div>
+              <div className="stage-subtitle">{routeSubtitle}</div>
+            </div>
+            {state.improvements.length > 0 && (
+              <div className="improvement-row" aria-hidden="true">
+                {IMPROVEMENTS.filter((i) => state.improvements.includes(i.id)).map((i) => (
+                  <span key={i.id} className="improvement-building">
+                    {i.sign}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="enemy-plate">
+              <HpPlate
+                name={enemy.name}
+                level={state.enemy.level}
+                hp={state.enemy.hp}
+                maxHp={state.enemy.maxHp}
+                shiny={state.enemy.shiny}
+              />
+              {matchup === 'super' && state.started && (
+                <div className="matchup-tag is-super">Super efetivo!</div>
+              )}
+              {matchup === 'weak' && state.started && (
+                <div className="matchup-tag is-weak">Pouco efetivo…</div>
+              )}
+            </div>
+            {state.boss && (
+              <div className="boss-timer" aria-label="Tempo restante">
+                <span className="tabular">{Math.ceil(state.boss.timerMs / 1000)}s</span>
+                <SegmentedBar
+                  fraction={state.boss.timerMs / state.boss.timerTotalMs}
+                  color={state.boss.timerMs < 8000 ? 'var(--hp-red)' : 'var(--yellow)'}
+                />
+              </div>
+            )}
+            {isBossStage && partnerSpecies && partnerMember && (
+              <div className="partner-plate">
+                <HpPlate
+                  name={megaForm ? megaForm.megaName : partnerSpecies.name}
+                  level={partnerMember.level}
+                  hp={state.boss ? state.boss.partnerHp : partnerPlateMaxHp}
+                  maxHp={state.boss ? state.boss.partnerMaxHp : partnerPlateMaxHp}
+                  visible
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              className="enemy-sprite"
+              aria-label={`Atacar ${enemy.name}`}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                startHold();
+              }}
+              onPointerUp={stopHold}
+              onPointerLeave={stopHold}
+              onPointerCancel={stopHold}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              <span key={shakeKey} className="enemy-shake">
+                <PokemonSprite speciesId={enemy.id} shiny={state.enemy.shiny} size={168} alt={enemy.name} anchored />
+              </span>
+              {state.enemy.shiny && <span className="shiny-sparkle" aria-hidden="true">✦</span>}
+              <span className="enemy-platform" aria-hidden="true" />
+            </button>
+            {partnerSpecies && partnerMember && (
+              <div className={`partner-stand ${megaForm ? 'is-mega' : ''} ${megaScene ? 'is-hidden-by-mega' : ''}`}>
+                <span key={lungeKey} className="partner-lunge">
+                  <PokemonSprite
+                    speciesId={megaForm ? megaForm.megaSpriteId : partnerSpecies.id}
+                    shiny={partnerMember.shiny}
+                    back
+                    anchored
+                    size={156}
+                    className={`partner-sprite partner-back ${megaForm ? 'mega-contour-glow' : ''}`}
+                    alt={megaForm ? megaForm.megaName : partnerSpecies.name}
+                  />
+                </span>
+                <span className="partner-platform" aria-hidden="true" />
+                <span className="partner-label">
+                  {megaForm ? megaForm.megaName : partnerSpecies.name} · Nv {partnerMember.level}
+                </span>
+              </div>
+            )}
+            {floaters.map((floater) => (
+              <span
+                key={floater.id}
+                className={`floating-number ${floater.crit ? 'is-crit' : ''} ${floater.superEffective ? 'is-super' : ''} ${floater.kind === 'money' ? 'is-money' : ''}`}
+                style={{ left: `${floater.x}%`, top: `${floater.y}%` }}
+                aria-hidden="true"
+              >
+                {floater.text}
+                {floater.superEffective && floater.kind === 'damage' && (
+                  <span className="floating-tag">SUPER EFETIVO!</span>
+                )}
+                {floater.crit && floater.kind === 'damage' && (
+                  <span className="floating-tag is-crit-tag">CRÍTICO!</span>
+                )}
+              </span>
+            ))}
+            {captureFx && (
+              <div className="capture-fx" aria-hidden="true">
+                <PokemonSprite speciesId={captureFx.speciesId} shiny={captureFx.shiny} size={120} />
+                <span className={`capture-ball ${captureFx.success ? 'is-success' : 'is-fail'}`}>
+                  <ItemIcon itemId={captureFx.ball} size={44} />
+                </span>
+                <span className={`capture-label ${captureFx.success ? 'is-success' : 'is-fail'}`}>
+                  {captureFx.success
+                    ? `Gotcha! ${speciesById(captureFx.speciesId).name} foi capturado!`
+                    : `${speciesById(captureFx.speciesId).name} escapou da bola!`}
+                </span>
+              </div>
+            )}
+            {(toast || celebrations.length > 0) && (
+              <div className="stage-notices">
+                {toast && (
+                  <div className="toast" role="status">
+                    {toast}
+                  </div>
+                )}
+                {celebrations.length > 0 && (
+        <div className="celebration-stack" aria-live="polite">
+          {celebrations.map((c) => (
+            <div key={c.id} className="celebration">
+              {c.fromId && c.speciesId && (
+                <span className="celebration-sprites">
+                  <PokemonSprite speciesId={c.fromId} size={38} />
+                  <span aria-hidden="true">→</span>
+                  <PokemonSprite speciesId={c.speciesId} size={46} />
+                </span>
+              )}
+              {!c.fromId && c.speciesId && <PokemonSprite speciesId={c.speciesId} size={46} />}
+              <div>
+                <strong className="title-font">{c.title}</strong>
+                <p>{c.detail}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+              </div>
+            )}
+            {buffChips.length > 0 && (
+              <div className="buff-row" aria-label="Buffs ativos">
+                {buffChips.map((chip) => (
+                  <span key={chip.label} className="buff-chip">
+                    {chip.label} · {chip.seconds}s
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <div className="goal-strip">
+            <DialogueBox showCursor>
+              <strong>Próxima Meta:</strong>{' '}
+              {hint ?? (
+                <>
+                  {goal.text}
+                  {goal.reward > 0 && <span className="goal-reward"> (+₽ {formatMoney(goal.reward)})</span>}
+                </>
+              )}
+              <SegmentedBar fraction={goal.target > 0 ? goal.current / goal.target : 0} color="var(--blue)" />
+              <span className="goal-progress tabular">
+                {goal.current}/{goal.target}
+                {!state.boss && stage.kind === 'route' && !state.clearedStages.includes(stage.index) &&
+                  ` · rota ${Math.min(state.stageKos, BALANCE.enemy.kosToAdvance)}/${BALANCE.enemy.kosToAdvance} KOs`}
+              </span>
+            </DialogueBox>
+            {goalSeal && (
+              <div key={goalSeal.id} className="goal-seal" role="status" aria-label={`Meta cumprida: ${goalSeal.text}`}>
+                ✓ Meta cumprida!
+                {goalSeal.reward > 0 && <> +₽ {formatMoney(goalSeal.reward)} resgatado!</>}
+              </div>
+            )}
+          </div>
+
+          {state.started && (
+            <div className="meter-strip" aria-label="Medidores">
+              <div className={`meter-row ${syncOn ? 'is-active' : ''}`}>
+                <span>Sincronia{syncOn ? ' ativa!' : ''}</span>
+                <SegmentedBar
+                  fraction={syncOn ? Math.max(0, (state.synchronyUntil - now) / (BALANCE.synchrony.activeSeconds * 1000)) : state.synchronyMeter / 100}
+                  color="var(--blue)"
+                />
+                <span className="tabular">{syncOn ? `${Math.ceil((state.synchronyUntil - now) / 1000)}s` : `${Math.floor(state.synchronyMeter)}%`}</span>
+              </div>
+              {(state.keyStone || state.megaStones.length > 0) && (
+                <div className={`meter-row ${state.megaMeter >= 100 && megaStone ? 'is-mega-ready' : ''}`}>
+                  <span>Mega{megaForm ? ' ativa!' : megaStone ? ` · ${megaStone.name}` : ' · sem pedra do parceiro'}</span>
+                  <SegmentedBar
+                    fraction={megaForm ? Math.max(0, (state.megaActiveUntil - now) / (BALANCE.mega.durationSeconds * 1000)) : state.megaMeter / 100}
+                    color="var(--red)"
+                  />
+                  <span className="tabular">{megaForm ? `${Math.ceil((state.megaActiveUntil - now) / 1000)}s` : `${Math.floor(state.megaMeter)}%`}</span>
+                </div>
+              )}
+              {state.betweenRuns && (
+                <DialogueBox>
+                  <strong>Entre jornadas:</strong> ajuste talentos/Keystone no botão Progresso, no topo, e
+                  comece quando estiver pronto.
+                </DialogueBox>
+              )}
+            </div>
+          )}
+
+          <div className="command-grid" aria-label="Comandos de batalha">
+            <CommandButton className="command-attack" onClick={click}>
+              Atacar
+              <span className="command-sub tabular">{damageNow.toFixed(1)} de dano</span>
+            </CommandButton>
+            {state.boss ? (
+              <CommandButton onClick={fleeBoss}>
+                Fugir do chefe
+                <span className="command-sub">sem punição</span>
+              </CommandButton>
+            ) : isBossStage ? (
+              <CommandButton onClick={startBoss}>
+                Desafiar {stage.leader}
+                <span className="command-sub">
+                  {stage.badge ?? 'batalha com timer'}
+                  {state.clearedStages.includes(stage.index) ? ' · revanche' : ''}
+                </span>
+              </CommandButton>
+            ) : (
+              <CommandButton
+                disabled={state.stage >= state.maxStageUnlocked}
+                onClick={() => travel(state.stage + 1)}
+              >
+                Próxima etapa
+                <span className="command-sub">
+                  {state.stage < state.maxStageUnlocked
+                    ? stageByIndex(state.stage + 1).name
+                    : 'limpe a rota para abrir'}
+                </span>
+              </CommandButton>
+            )}
+            <CommandButton
+              onClick={onThrowBall}
+              className={`command-capture ${(state.inventory[state.selectedBall] ?? 0) === 0 ? 'is-empty' : ''}`}
+              aria-disabled={(state.inventory[state.selectedBall] ?? 0) === 0}
+            >
+              <span className="command-with-icon">
+                <ItemIcon itemId={state.selectedBall} size={24} />
+                Capturar · {itemById(state.selectedBall).name} ×{state.inventory[state.selectedBall] ?? 0}
+              </span>
+              <span className="command-sub">
+                {state.boss
+                  ? 'chefe não é capturável'
+                  : (state.inventory[state.selectedBall] ?? 0) === 0
+                    ? 'sem bolas — compre na Mochila'
+                    : 'lançar a bola agora'}
+              </span>
+            </CommandButton>
+            {megaStone ? (
+              <CommandButton
+                className={`command-mega ${state.megaMeter >= 100 && !megaForm ? 'is-ready' : ''} ${megaForm ? 'is-active' : ''}`}
+                disabled={!canActivateMega(state, now)}
+                onClick={() => {
+                  stopHold();
+                  activateMegaAction();
+                }}
+              >
+                {megaForm ? `${megaForm.megaName} ativa!` : 'Mega Evoluir!'}
+                <span className="command-sub">
+                  {megaForm
+                    ? 'janela de poder alto'
+                    : state.megaUsedBattleId === state.battleId
+                      ? 'já usada nesta batalha'
+                      : state.megaMeter >= 100
+                        ? `${megaStone.megaName} pronta`
+                        : `medidor ${Math.floor(state.megaMeter)}% — clique para carregar`}
+                </span>
+              </CommandButton>
+            ) : (state.inventory['x-attack'] ?? 0) > 0 ? (
+              <CommandButton onClick={() => applyItem('x-attack')}>
+                X-Attack ×{state.inventory['x-attack']}
+                <span className="command-sub">dano 2× por 60s</span>
+              </CommandButton>
+            ) : (
+              <CommandButton disabled={state.stage <= 1} onClick={() => travel(state.stage - 1)}>
+                Etapa anterior
+                <span className="command-sub">
+                  {state.stage > 1 ? stageByIndex(state.stage - 1).name : 'início da jornada'}
+                </span>
+              </CommandButton>
+            )}
+          </div>
+          <p className="dps-line tabular">
+            Clique {damageNow.toFixed(1)} · Time {dpsNow.toFixed(1)} DPS · Pokédex{' '}
+            {state.dexCaught.filter((id) => id <= 151).length}/151
+          </p>
+        </section>
+
+        <section className="side-column">
+          <nav className="tabs" role="tablist" aria-label="Menus">
+            <AngularTab selected={tab === 'equipe'} onClick={() => setTab('equipe')}>Equipe</AngularTab>
+            <AngularTab selected={tab === 'mochila'} onClick={() => setTab('mochila')}>Mochila</AngularTab>
+            <AngularTab selected={tab === 'pokedex'} onClick={() => setTab('pokedex')}>Pokédex</AngularTab>
+            {journeyUnlocked && (
+              <AngularTab selected={tab === 'jornada'} onClick={() => setTab('jornada')}>Jornada</AngularTab>
+            )}
+            <AngularTab selected={tab === 'menu'} onClick={() => setTab('menu')}>Menu</AngularTab>
+          </nav>
+          <div key={tab} className="panel-wrap">
+            {tab === 'equipe' && <TeamPanel state={state} />}
+            {tab === 'mochila' && <BagPanel state={state} />}
+            {tab === 'pokedex' && <DexPanel state={state} />}
+            {tab === 'roleta' && rouletteUnlocked && <RoulettePanel state={state} />}
+            {tab === 'jornada' && journeyUnlocked && <JourneyPanel state={state} />}
+            {tab === 'progresso' && progressUnlocked && (
+              <ProgressPanel state={state} onRebirthRequest={() => setRebirthConfirm(true)} />
+            )}
+            {tab === 'batalha' && <TeamPanel state={state} />}
+            {tab === 'menu' && <MenuPanel state={state} />}
+          </div>
+        </section>
+      </div>
+
+      <nav className="bottom-nav" aria-label="Navegação">
+        <button type="button" className={tab === 'batalha' ? 'is-selected' : ''} onClick={() => setTab('batalha')}>
+          Batalha
+        </button>
+        <button type="button" className={tab === 'equipe' ? 'is-selected' : ''} onClick={() => setTab('equipe')}>
+          Equipe
+        </button>
+        <button type="button" className={tab === 'mochila' ? 'is-selected' : ''} onClick={() => setTab('mochila')}>
+          Mochila
+        </button>
+        <button type="button" className={tab === 'pokedex' ? 'is-selected' : ''} onClick={() => setTab('pokedex')}>
+          Pokédex
+        </button>
+        {journeyUnlocked && (
+          <button type="button" className={tab === 'jornada' ? 'is-selected' : ''} onClick={() => setTab('jornada')}>
+            Jornada
+          </button>
+        )}
+        <button type="button" className={tab === 'menu' ? 'is-selected' : ''} onClick={() => setTab('menu')}>
+          Menu
+        </button>
+      </nav>
+
+      {!state.started && (
+        <Modal label="Escolha seu Pokémon inicial">
+          <DialogueBox>
+            <p>
+              <strong>Professor Carvalho:</strong> Bem-vindo a Kanto, treinador! Sua jornada
+              até a Liga Pokémon começa agora. Escolha seu parceiro:
+            </p>
+            <div className="starter-row">
+              {STARTER_IDS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="starter-choice"
+                  onClick={() => chooseStarter(id)}
+                >
+                  <PokemonSprite speciesId={id} size={96} alt={speciesById(id).name} />
+                  <strong>{speciesById(id).name}</strong>
+                  <span>{speciesById(id).types.join(' / ')}</span>
+                </button>
+              ))}
+            </div>
+          </DialogueBox>
+        </Modal>
+      )}
+
+      {state.started && legacyOffer && (
+        <Modal label="Pacote de legado">
+          <DialogueBox>
+            <p>
+              <strong>Pacote de legado:</strong> encontramos seu save do PokéClicker antigo
+              ({legacyOffer.badges} insígnias, {legacyOffer.seenIds.length} espécies).
+              Quer começar a nova jornada reconhecido como <strong>Veterano de Kanto</strong>,
+              com a Pokédex antiga marcada como vista e ₽ {formatMoney(legacyOffer.welcomeMoney)}{' '}
+              de boas-vindas?
+            </p>
+            <div className="modal-actions">
+              <CommandButton onClick={declineLegacy}>Começar do zero</CommandButton>
+              <CommandButton onClick={acceptLegacy}>Aceitar legado</CommandButton>
+            </div>
+          </DialogueBox>
+        </Modal>
+      )}
+
+      {offlineReport && (
+        <Modal label="Bem-vindo de volta" onClose={dismissOffline}>
+          <DialogueBox>
+            <p>
+              <strong>Bem-vindo de volta!</strong> Enquanto você estava fora, seu time
+              derrotou {formatMoney(offlineReport.kills)} Pokémon, juntou ₽{' '}
+              {formatMoney(offlineReport.money)} e ganhou {formatMoney(offlineReport.xp)} XP.
+              {offlineReport.captures.length > 0 &&
+                ` Capturou ${offlineReport.captures.length}: ${offlineReport.captures
+                  .map((c) => speciesById(c.speciesId).name + (c.shiny ? ' ✦' : ''))
+                  .join(', ')}.`}
+              {offlineReport.hatched > 0 && ` ${offlineReport.hatched} ovo(s) chocaram!`}
+              {offlineReport.sonho &&
+                ' Sonho Compartilhado: Sincronia cheia, giro grátis pronto e dano ampliado por 2 min!'}
+            </p>
+            <div className="modal-actions">
+              <CommandButton onClick={dismissOffline}>Continuar</CommandButton>
+            </div>
+          </DialogueBox>
+        </Modal>
+      )}
+
+      {megaScene && (
+        <MegaCinematic
+          speciesId={megaScene.speciesId}
+          megaSpriteId={megaScene.megaSpriteId}
+          megaName={megaScene.megaName}
+          skippable={state.seenMegaAnimation}
+          onDone={() => {
+            markAnimationSeen('mega');
+            setMegaScene(null);
+          }}
+        />
+      )}
+
+      {rebirthConfirm && !rebirthScene && (
+        <Modal label="Confirmar Rebirth" onClose={() => setRebirthConfirm(false)}>
+          <DialogueBox>
+            <p>
+              <strong>Renascer por {prestigeReward(state)} PM?</strong>
+            </p>
+            <p>
+              <strong>Reseta:</strong> ₽, rota (volta à Rota 1), níveis do time e itens.
+              <br />
+              <strong>Fica:</strong> Pokédex ({state.dexCaught.filter((id) => id <= 151).length}/151),
+              shinies ({state.dexShiny.length}), insígnias ({state.badges.length}/8), Mega
+              Stones ({state.megaStones.length}/17), Key Stone, PM e talentos.
+            </p>
+            <div className="modal-actions">
+              <CommandButton onClick={() => setRebirthConfirm(false)}>Ainda não</CommandButton>
+              <CommandButton
+                onClick={() => {
+                  setRebirthConfirm(false);
+                  setRebirthScene({ pmGained: prestigeReward(state), runNumber: state.runNumber });
+                }}
+              >
+                Renascer
+              </CommandButton>
+            </div>
+          </DialogueBox>
+        </Modal>
+      )}
+
+      {rebirthScene && (
+        <RebirthScene
+          pmGained={rebirthScene.pmGained}
+          runNumber={rebirthScene.runNumber}
+          skippable={state.seenRebirthAnimation}
+          onMidpoint={() => rebirthAction()}
+          onDone={() => {
+            markAnimationSeen('rebirth');
+            setRebirthScene(null);
+            setTab('progresso');
+          }}
+        />
+      )}
+
+      <footer className="fan-note">
+        Projeto de fã, sem fins lucrativos. Pokémon © Nintendo/Game Freak. Dados via PokéAPI
+        (snapshot local, sem chamada em runtime).
+      </footer>
+    </main>
+  );
+}

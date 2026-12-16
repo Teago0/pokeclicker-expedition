@@ -1,0 +1,237 @@
+# Changelog
+
+## [0.5.1] — Direção de arte: console portátil premium (2026-12-16)
+
+Rodada só visual/identidade/game feel a partir do veredito do Thiago sobre
+os prints da Fase 5 ("cara de site rascunho, sem identidade; bola da Mega
+meh"). Referências, diagnóstico e critérios em `docs/direcao-arte.md`.
+Balanceamento e motor intocados.
+
+- **Moldura de console**: carcaça única texturizada unindo HUD (barra
+  Pokédex vermelha), palco e painéis — fim das caixinhas creme soltas com
+  valas escuras. Fundo de página em camadas (glow, grade de pontos).
+- **Arena protagonista**: palco emoldurado maior (medido no QA visual),
+  comandos em uma linha, meta/medidores compactos. Cenário rico por bioma
+  (sol/lua, montanhas, dossel com speckle foliar, raios de luz, cristais,
+  banners de ginásio, vitral da Liga), chão texturizado, primeiro plano
+  desfocado e partículas ambientais (pétalas/poeira de dia, vaga-lumes no
+  escuro). Sprites integrados ao solo com plataformas de monte/terra.
+- **Bola preta da Mega refeita**: esfera densa com volume e rim
+  magenta/ciano, núcleo de energia vazando por fissuras ramificadas
+  incandescentes (branco + magenta/ciano), partículas convergindo,
+  tremor crescente, clarão e estilhaços com borda luminosa. A Mega fica
+  oculta até a revelação (parceiro some do palco; fundo quase opaco).
+  Zero anel externo; brilho continua no contorno do sprite.
+- **Botões e painel**: relevo 3D com especular e ícones nos comandos,
+  painel lateral escuro tipo inventário/cartucho com cards creme, chips
+  de tipo glossy (inclusive na coluna do time), barras com brilho, roleta
+  com aro de luzes e cubo Pokébola, árvore como mapa noturno de
+  acampamento, modais/toasts/celebrações na mesma identidade.
+- **QA**: `scripts/qa-visual.mjs` gera os prints da rodada e mede arena
+  (% do viewport) e FPS em combate, validando o standalone via file://.
+
+## [0.5.0] — Fase 5: Balanceamento, QA, legado e vida na arena (2026-12-16)
+
+- **Ajustes dos prints 4.5**: meta cumprida vira selo transitório no card
+  Próxima Meta (fim do banner duplo; toast é aviso compacto no canto
+  inferior esquerdo); placa do ginásio com margem direita e fora do timer;
+  Floresta de Viridian com copas orgânicas e troncos sem X de andaime.
+- **Boot direto na batalha**: painel direito abre na Equipe, nunca no
+  Menu/configuração.
+- **Parceiro de costas + vida**: sprites back locais 170/170 (normal e
+  shiny: 151 + Steelix/Scizor + 17 Megas, vendorizados de PokeAPI/sprites,
+  sem hotlink), idle de respiração em parceiro e inimigo, lunge do parceiro
+  ao atacar, transição de aba, barras animadas, medidores pulsando e
+  moldura da arena destacando em Sincronia/Mega.
+- **Auditoria de balanceamento**: bot instrumentado por etapa (tempo, ₽/min,
+  KOs, capturas, gasto) e varredura de farm no mesmo poder. Revanche do
+  Campeão rendia 2,00× a melhor rota; `rematchPrizeFraction` 0,25 → 0,15
+  (só `config/balance.ts`) leva a ~1,60×. Faixas travadas em teste: Liga
+  40–45 min sem Rebirth/Mega, 1ª renascença ~21 PM e +18–25%, árvore
+  completa +30–40%.
+- **QA final**: teclado `[ ]` só entre abas desbloqueadas, tecla M com
+  feedback, troca com a caixa e "Equipar melhor time" sem silêncio,
+  Pokédex vazia com mensagem, nenhuma label cortada com ellipsis; fluxos
+  críticos por cliques reais (PokéMart, ginásio, Liga, parceiro, cadeia
+  Rebirth → roleta).
+- **Save robusto**: entre dois slots válidos carrega o mais novo (fim do
+  rollback silencioso), sanitize corta absurdos sem apagar a coleção e
+  falha de escrita (quota/privado) não derruba a sessão.
+- **Legado/virada**: roteiro de publicação em `/v2/` sem tocar no v1 em
+  `docs/legado-virada-v2.md`. Nada publicado; tudo local na branch `v2`.
+
+## [0.4.5] — Fase 4.5: Alma do v1 + Limpeza do v2 (2026-12-15)
+
+- **Bugs do playtest**: Poké-Roleta permanece desbloqueada após o
+  Rebirth (insígnias/Liga/run preservam o acesso na Rota 1) com teste
+  de regressão de UI que abre e gira; placa de rota mostra nome e
+  subtítulo completos sem corte; celebrações compactas no canto
+  inferior, máximo de duas e fora dos sprites; sete abas numa linha
+  com coluna mais larga e rótulos de pelo menos 12 px.
+- **Hierarquia**: Atacar vermelho/laranja, Capturar azul Pokébola
+  (apagado em ×0) e Mega roxo/dourado pulsante a 100%, todos com
+  sombra arcade e `active: translateY`; parceiro protagonista,
+  destaque Mega no card e palco/medidores reagindo a Sincronia/Mega.
+- **Palco vivo e juice**: biomas com céu atmosférico, silhuetas
+  orgânicas, luz/detalhes e sombras de base; dano flutuante maior,
+  contornado e em arco, com CRÍTICO!/SUPER EFETIVO!; inimigo recua,
+  inclina e pisca via transform/opacity.
+- **Mega “uau”**: anéis/círculo azul removidos do DOM e do CSS;
+  impacto vem da bola preta rachando, raios de luz, estilhaços,
+  flash e brilho forte em camadas preso ao contorno do sprite em
+  revelação e campo.
+- Sem sistemas/moedas do v1 e sem mudança de balanceamento:
+  simulação em 40,5 min/21 PM, +21,0% e +33,4%.
+
+## [0.4.0] — Fase 4: Polish final (2026-12-15)
+
+- **Animações-estrela finais**: Mega cinematográfica completa (anéis
+  de carga, faíscas convergindo, bola preta com 4 rachaduras e
+  brilho interno, estilhaços, flash, revelação com estrelas e brilho
+  no contorno); Rebirth com noite estrelada, resumo e amanhecer na
+  Rota 1; árvore com fogueira viva (brilho, troncos), linhas
+  acendendo e faíscas ao desbloquear. Tudo pulável após a 1ª vez,
+  imune a re-render e sob o failsafe global do Marco 3.1.
+- **Juice de batalha**: números flutuantes com destaque SUPER!/CRÍTICO!,
+  anel de impacto no crítico, partículas em estrela (Sincronia,
+  captura, evolução, level up) em Canvas 2D próprio com object
+  pooling (pool fixo de 320, zero alocação por frame, zero re-render
+  de React por frame). Medição em `npm run perf`.
+- **Fundos por bioma**: cenário em camadas CSS por tema (trilha,
+  floresta, caverna, água, cidade, ginásio, Torre Pokémon, Liga) com
+  transição suave ao trocar de rota.
+- **Áudio WebAudio próprio**: sons de Mega (carga/quebra/revelação),
+  Rebirth, compra, talento, vitória de ginásio e Sincronia; throttle
+  por família + teto de vozes + compressor (clique rápido e
+  multi-spin não estouram); mute/volume respeitados e WebAudio
+  indisponível vira silêncio seguro.
+- **Onboarding/teclado/acessibilidade**: dicas contextuais mais
+  cedo, atalhos C (capturar), M (Mega), [ ] (abas), foco visível em
+  tudo e `prefers-reduced-motion` total.
+- Balanceamento intocado: simulação nas mesmas faixas da Fase 3.
+
+## [0.3.1] — Marco 3.1: blindagem de overlays + UI + auditoria (2026-12-15)
+
+- **Soft-lock da Mega corrigido**: o timer da cinemática vivia num
+  efeito dependente do callback inline `onDone`; cada render do jogo
+  reiniciava os 2,6s e o overlay nunca fechava. Novo
+  `AnimationOverlay` único (Mega, Rebirth) com callbacks em ref,
+  deadline duro, botão de emergência + Esc após o tempo esperado e
+  término idempotente mesmo se o fechamento normal falhar. Captura e
+  celebrações/eventos de Mega Stone ganharam failsafe equivalente.
+  Menu/ADM aberto cede prioridade ao disparar a Mega.
+- **UI do playtest**: abas da direita sempre numa linha só (desktop e
+  mobile); Mochila com sub-abas Loja/PokéMart | Itens | Mega Stones
+  (loja acessível de imediato, itens zerados fora da lista); botão
+  Capturar apagado/`aria-disabled` com estoque ×0 e aviso de compra.
+- **Auditoria QA**: câmera da árvore com limites, zoom por roda e
+  teclado (setas/+/-/0), botão Centralizar na Fogueira; contadores
+  Lenda Viva/pity blindados contra NaN/negativo; teste automatizado
+  das 17 fontes de Mega Stone e das invariantes (fontes, ≥12px,
+  números só em `config/balance.ts`). ADM rotulado como ferramenta
+  de teste. Balanceamento intocado (simulação idêntica).
+
+## [0.3.0] — Fase 3: Progressão, Mega, Rebirth e Talentos (2026-12-15)
+
+- **Sincronia**: medidor único (fusão COMBO+FEVER) enche clicando, ativa
+  sozinho com dano/₽ ampliados e decai no silêncio.
+- **Mega Evolução + 17 Mega Stones de Kanto** conforme gate aprovado:
+  Sr. Fuji na 4ª insígnia (Key Stone + pedra do inicial, Charmander
+  escolhe X/Y), Beedrillite/Pidgeotite misteriosas antes da Key Stone,
+  desafios leves no motor de chefe, Metal Coat com Steelixite/Scizorite,
+  vitrine cara de Celadon só para iniciais não escolhidos após a 7ª
+  insígnia + 1 grátis na revanche do Blue, Mewtwonite Y na captura e X
+  na Liga com Mewtwo parceiro. Batalha: medidor por clique, janela de
+  poder alto, 1 Mega por batalha, troca nunca transfere forma ativa.
+  Protótipo da animação Legends: Arceus (bola preta → rachadura → quebra
+  → flash → revelação), brilho no contorno via drop-shadow em camadas,
+  pulável após a 1ª vez, reduced-motion.
+- **Rebirth pós-Liga** com pré-confirmação (PM, o que reseta, o que fica)
+  e cena jogável pulável; coleção sagrada (Pokédex, shinies, insígnias,
+  pedras, Key Stone, PM, talentos nunca resetam). Sem farmar PM sem
+  revencer a Liga na run.
+- **Árvore de Talentos completa**: 16 nós, 4 ramos, 60 PM, mapa de
+  jornada com fogueira central, zoom/pan, tooltip clássico, partículas
+  ao desbloquear; 1 Keystone ativo por run, respec grátis entre runs,
+  pity de shiny e contador da Lenda Viva visíveis, automação conquistada
+  (presets, Piloto, Mart Expresso com teto/reserva, auto-captura com teto).
+- **Como Jogar** atualizado com o botão manual Capturar. Save schema 3
+  com migração. Steelix/Scizor jogáveis via Metal Coat (Pokédex segue 151).
+- **Simulação**: bot sem Rebirth/Mega zera a Liga em ~40,5 min (21 PM na
+  1ª renascença); 1ª renascença com talentos/Mega 21,0% mais rápida;
+  árvore completa 33,4% mais rápida. 52 testes, incluindo interação real
+  de UI de Mega/Rebirth/talentos.
+
+## Marco 2.5.1 — Hotfix da regressão de captura (2026-12-15)
+
+- Causa raiz: o comando da bola só trocava a bola selecionada (inclusive
+  para bolas sem estoque) e a captura automática no KO silenciava sem
+  bola — clicar para capturar não lançava Pokébola nenhuma.
+- Fix: comando **Capturar** lança a bola de verdade (`throwBall` no core,
+  mesma chance; chefe não é capturável), captura cai para a primeira bola
+  com estoque, lançar mata o hold sem reintroduzir o auto-clicker e
+  trocar de aba também para o hold.
+- Testes de interação real de UI (jsdom + Testing Library) em
+  `tests/ui/captureHold.test.tsx`: capturar sem hold, hold+captura e
+  paradas do hold. 40/40 testes; simulação preservada (50,7 min, 21 PM).
+
+## Marco 2.5 — Correções + Layout/Visual Clássico (2026-12-15)
+
+- Fix: hold-to-attack morre deterministicamente na captura (Pokébola lançada),
+  pointerup/cancel/leave, blur/ocultar janela, modal/overlay e troca de aba —
+  sem auto-clicker travado. Teste de regressão em `tests/ui/holdAttack.test.ts`.
+- Layout: HUD/coluna do time como caixas de diálogo creme, palco com horizonte
+  e moldura dupla, placa de rota sem competir com o inimigo, objetivo único
+  (Próxima Meta), rótulos mínimos de 12px, overflow contido nos painéis e
+  ajustes mobile (placas, timer, comandos).
+- Sem Fase 3, sem mecânicas novas, sem mexer no balanceamento
+  (bot casual sem Rebirth/Mega: Liga em ~51 min, 21 PM).
+
+## [0.2.0] — Fase 2: Loop principal de Kanto (15/12/2026)
+
+- **Correção prévia**: Rebirth só após vencer a Liga (era 4ª insígnia);
+  âncora da 1ª renascença de run completa em 20–28 PM; gate da Fase 3
+  registrado em `docs/decisoes-e-gates.md`.
+- **Dados**: snapshot completo de Kanto (151 espécies com tipos/evoluções,
+  jornada de 27 etapas com líderes/Elite/campeão) gerado por script do
+  clone de referência; sprites locais no bundle (sem hotlink), origem e
+  limitações em `docs/assets.md` (shiny/costas ficam para curadoria).
+- **Loop jogável de ponta a ponta**: inicial, batalha clique/hold + DPS do
+  time com vantagem de tipo, captura visual com bola escolhida e Pokédex
+  visto/capturado/shiny, equipe com slots/caixa/parceiro, evolução por
+  nível/pedra, ginásios e Liga com timer como pressão (placa do parceiro
+  só em chefe, à direita), marcos leves (Ponte Nugget, Safari, Silph Co.).
+- **Economia em ₽**: PokéMart, treino de clique, slots, itens, ovos por
+  passos, 4 melhorias visuais do mapa — sem ajudantes, sem QP/BP.
+- **Roleta**: giro grátis com cooldown + extras em ₽, multi-spin 1–100 com
+  progresso e resumo agrupado, buffs somando duração, sem Rayquaza/Mega.
+- **Próxima Meta** com cadeia autoral recompensada, onboarding contextual,
+  offline com capturas e boas-vindas, pacote de legado, ADM isolado do
+  save, sons WebAudio com mute/volume, layout responsivo com navegação
+  inferior no mobile.
+- **Balanceamento por simulação**: bot casual sem Rebirth/Mega zera a Liga
+  em ~51 min de jogo ativo perfeito, 1ª insígnia ~6,5 min, PM 21; cenário
+  vira teste (`tests/sim/campaign.test.ts`). 34 testes no total.
+- E2E Playwright atualizado (inicial → batalha → menus → save/reload +
+  screenshots); não executou neste ambiente (Chromium sem acesso ao
+  servidor local) — limitação registrada no README.
+
+## [0.1.0] — Fase 1: Fundação (15/12/2026)
+
+- Setup React 19 + TypeScript strict + Vite + Zustand; fontes auto-hospedadas
+  (Silkscreen só títulos, Chakra Petch no resto).
+- Arquitetura em camadas: `core/` puro (tick de 100 ms, RNG injetado, eventos),
+  `data/` snapshot, `config/balance.ts` com todas as fórmulas-semente,
+  `platform/` (save/áudio), `store/` Zustand, `ui/` + `fx/`.
+- Balanceamento **sem escada de ajudantes** (decisão do Thiago): economia
+  fecha com batalha/captura/ginásios/roleta/ovos e DPS do time capturado.
+- Save v2: dois slots alternados, checksum, migração versionada,
+  export/import com prévia, leitura do pacote de legado (save antigo).
+- Offline analítico (60%, teto 8 h) com tela "Bem-vindo de volta".
+- Design system implementado: caixa de diálogo creme de borda dupla, botão
+  de comando com cursor ▶, aba angular, barra segmentada, placa de HP
+  clássica (parceiro só em chefe/ginásio, à direita).
+- Tela de fundação jogável: palco aberto, clique de ataque, Próxima Meta,
+  partículas com pooling, modo ADM secreto isolado do save.
+- Testes: Vitest (fórmulas, motor, save) + Playwright (boot/clique/save/reload)
+  + esqueleto do simulador de balanceamento (`npm run sim`).
