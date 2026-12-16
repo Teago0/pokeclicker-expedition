@@ -1,5 +1,21 @@
 # Changelog
 
+## [Não lançado] — Assets, mobile, acessibilidade e performance (2026-12-16)
+
+- **Testes de assets em clone limpo**: os 6 testes que procuravam
+  `public/sprites/...` ou caminho `.gif` agora validam o manifesto
+  embutido `SPRITE_DATA` e os pixels do databox decodificados do data
+  URI. Cobertura mantida: 170 costas + 170 shiny, plataformas e databox.
+- **Mobile/acessibilidade**: `viewport-fit=cover` para safe-area iOS,
+  navegação inferior com `aria-current`, tabs ligadas ao `tabpanel`,
+  modal com foco inicial, trap de Tab, Esc e retorno de foco.
+- **Reduced-motion**: Mega levitando também para de animar.
+- **Performance**: fontes Fontsource só latin/latin-ext; CSS do build
+  caiu de 493,85 kB para 387,81 kB (gzip 285,13 → 207,62 kB). JS segue
+  grande por sprites embutidos; code-splitting fica para decisão futura
+  porque o standalone atual espera um JS/CSS.
+- Selo do Menu: revisão 16.
+
 ## [Não lançado] — Reteste da revisão 14 (2026-12-16)
 
 - **Offline seguro**: voltar durante chefe troca o Pokémon do treinador

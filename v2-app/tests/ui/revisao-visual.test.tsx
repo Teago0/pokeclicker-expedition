@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App';
 import { useGameStore } from '../../src/store/gameStore';
 import type { GameState } from '../../src/core/types';
+import { SPRITE_DATA } from '../../src/data/spriteData';
 
 function seed(overrides: Partial<GameState>) {
   const base = useGameStore.getState().state;
@@ -63,7 +64,7 @@ describe('grande revisão visual — feedback do Thiago', () => {
     expect(revisao).toMatch(/\.stage-scenery \.scenery-far,[\s\S]*?display: none;/);
     for (const theme of ['grass', 'forest', 'cave', 'water', 'city', 'gym', 'tower', 'elite']) {
       expect(revisao).toContain('data:image/png;base64,'); // deploy /v2/: plataformas embutidas
-      expect(existsSync(`public/sprites/battle/platform-${theme}.png`)).toBe(true);
+      expect(SPRITE_DATA[`sprites/battle/platform-${theme}.png`]).toMatch(/^data:image\/png;base64,/);
     }
   });
 

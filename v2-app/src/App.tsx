@@ -977,15 +977,15 @@ export default function App() {
 
         <section className="side-column">
           <nav className="tabs" role="tablist" aria-label="Menus">
-            <AngularTab selected={tab === 'equipe'} onClick={() => setTab('equipe')}>Equipe</AngularTab>
-            <AngularTab selected={tab === 'mochila'} onClick={() => setTab('mochila')}>Mochila</AngularTab>
-            <AngularTab selected={tab === 'pokedex'} onClick={() => setTab('pokedex')}>Pokédex</AngularTab>
+            <AngularTab id="tab-equipe" controls="panel-equipe" selected={tab === 'equipe'} onClick={() => setTab('equipe')}>Equipe</AngularTab>
+            <AngularTab id="tab-mochila" controls="panel-mochila" selected={tab === 'mochila'} onClick={() => setTab('mochila')}>Mochila</AngularTab>
+            <AngularTab id="tab-pokedex" controls="panel-pokedex" selected={tab === 'pokedex'} onClick={() => setTab('pokedex')}>Pokédex</AngularTab>
             {journeyUnlocked && (
-              <AngularTab selected={tab === 'jornada'} onClick={() => setTab('jornada')}>Jornada</AngularTab>
+              <AngularTab id="tab-jornada" controls="panel-jornada" selected={tab === 'jornada'} onClick={() => setTab('jornada')}>Jornada</AngularTab>
             )}
-            <AngularTab selected={tab === 'menu'} onClick={() => setTab('menu')}>Menu</AngularTab>
+            <AngularTab id="tab-menu" controls="panel-menu" selected={tab === 'menu'} onClick={() => setTab('menu')}>Menu</AngularTab>
           </nav>
-          <div key={tab} className="panel-wrap">
+          <div key={tab} id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="panel-wrap">
             {tab === 'equipe' && <TeamPanel state={state} />}
             {tab === 'mochila' && <BagPanel state={state} />}
             {tab === 'pokedex' && (
@@ -1016,29 +1016,29 @@ export default function App() {
       </div>
 
       <nav className="bottom-nav" aria-label="Navegação">
-        <button type="button" data-label="Batalha" className={tab === 'batalha' ? 'is-selected' : ''} onClick={() => setTab('batalha')}>
+        <button type="button" data-label="Batalha" className={tab === 'batalha' ? 'is-selected' : ''} aria-current={tab === 'batalha' ? 'page' : undefined} onClick={() => setTab('batalha')}>
           <TabIcon label="Batalha" />
           <span className="tab-label">Batalha</span>
         </button>
-        <button type="button" data-label="Equipe" className={tab === 'equipe' ? 'is-selected' : ''} onClick={() => setTab('equipe')}>
+        <button type="button" data-label="Equipe" className={tab === 'equipe' ? 'is-selected' : ''} aria-current={tab === 'equipe' ? 'page' : undefined} onClick={() => setTab('equipe')}>
           <TabIcon label="Equipe" />
           <span className="tab-label">Equipe</span>
         </button>
-        <button type="button" data-label="Mochila" className={tab === 'mochila' ? 'is-selected' : ''} onClick={() => setTab('mochila')}>
+        <button type="button" data-label="Mochila" className={tab === 'mochila' ? 'is-selected' : ''} aria-current={tab === 'mochila' ? 'page' : undefined} onClick={() => setTab('mochila')}>
           <TabIcon label="Mochila" />
           <span className="tab-label">Mochila</span>
         </button>
-        <button type="button" data-label="Pokédex" className={tab === 'pokedex' ? 'is-selected' : ''} onClick={() => setTab('pokedex')}>
+        <button type="button" data-label="Pokédex" className={tab === 'pokedex' ? 'is-selected' : ''} aria-current={tab === 'pokedex' ? 'page' : undefined} onClick={() => setTab('pokedex')}>
           <TabIcon label="Pokédex" />
           <span className="tab-label">Pokédex</span>
         </button>
         {journeyUnlocked && (
-          <button type="button" data-label="Jornada" className={tab === 'jornada' ? 'is-selected' : ''} onClick={() => setTab('jornada')}>
+          <button type="button" data-label="Jornada" className={tab === 'jornada' ? 'is-selected' : ''} aria-current={tab === 'jornada' ? 'page' : undefined} onClick={() => setTab('jornada')}>
             <TabIcon label="Jornada" />
             <span className="tab-label">Jornada</span>
           </button>
         )}
-        <button type="button" data-label="Menu" className={tab === 'menu' ? 'is-selected' : ''} onClick={() => setTab('menu')}>
+        <button type="button" data-label="Menu" className={tab === 'menu' ? 'is-selected' : ''} aria-current={tab === 'menu' ? 'page' : undefined} onClick={() => setTab('menu')}>
           <TabIcon label="Menu" />
           <span className="tab-label">Menu</span>
         </button>
