@@ -1,5 +1,17 @@
 # Changelog
 
+## [Não lançado] — Revisão 21: Fatia 1 enxuta mobile/UI
+
+- **Zona de Perigo**: apagar save saiu da seção Save, mostra backup
+  copiável antes e só libera com `REINICIAR` digitado.
+- **Pokédex mobile**: filtros em uma linha rolável, grade de 2 colunas
+  em telas estreitas e `content-visibility` nas células.
+- **Mochila sem bolas comuns**: aviso direto com atalho para a PokéMart,
+  reforçando que a Master Ball continua guardada.
+- **Arena mobile**: placa de rota menor e sprite inimigo mais baixo para
+  reduzir sobreposição. Balanceamento intocado.
+- Selo do Menu: revisão 21.
+
 ## [Não lançado] — Revisão 20: PR #15 do Renan (assets, mobile, a11y, performance)
 
 - **Mobile/acessibilidade** (PR #15, draikameta): `viewport-fit=cover`
