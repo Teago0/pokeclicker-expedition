@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App';
 import { useGameStore } from '../../src/store/gameStore';
 import type { GameState } from '../../src/core/types';
 import { SPRITE_DATA } from '../../src/data/spriteData';
+import { EMBEDDED_SPRITES } from '../../src/data/embeddedSprites';
+
+function pngDataUri(path: string) {
+  return `data:image/png;base64,${readFileSync(path).toString('base64')}`;
+}
 
 function seed(overrides: Partial<GameState>) {
   const base = useGameStore.getState().state;
@@ -63,9 +68,23 @@ describe('grande revisão visual — feedback do Thiago', () => {
     const revisao = css.slice(css.indexOf('Grande revisão visual'));
     expect(revisao).toMatch(/\.stage-scenery \.scenery-far,[\s\S]*?display: none;/);
     for (const theme of ['grass', 'forest', 'cave', 'water', 'city', 'gym', 'tower', 'elite']) {
-      expect(revisao).toContain('data:image/png;base64,'); // deploy /v2/: plataformas embutidas
-      expect(SPRITE_DATA[`sprites/battle/platform-${theme}.png`]).toMatch(/^data:image\/png;base64,/);
+      // O CSS-fonte referencia o arquivo; o Vite embute como data URI no
+      // build (assetsInlineLimit), então o arquivo precisa estar versionado
+      // em src/assets/ — sem ele, clone limpo gera url() não resolvida (404).
+      expect(revisao).toContain(`url('../assets/battle/platform-${theme}.png')`);
+      expect(existsSync(`src/assets/battle/platform-${theme}.png`)).toBe(true);
+      // Igualdade de bytes, não só formato: trocar/corromper o PNG
+      // versionado sem atualizar o SPRITE_DATA tem que quebrar o teste.
+      expect(
+        SPRITE_DATA[`sprites/battle/platform-${theme}.png`],
+        `platform-${theme}.png`,
+      ).toBe(pngDataUri(`src/assets/battle/platform-${theme}.png`));
     }
+    expect(css).toContain("url('../assets/ui/window-frame.png')");
+    expect(existsSync('src/assets/ui/window-frame.png')).toBe(true);
+    const windowFrame = pngDataUri('src/assets/ui/window-frame.png');
+    expect(SPRITE_DATA['sprites/ui/window-frame.png']).toBe(windowFrame);
+    expect(EMBEDDED_SPRITES['ui/window-frame.png']).toBe(windowFrame);
   });
 
   it('Pokébola cai reta e balança (wobble), sem girar torta', () => {
