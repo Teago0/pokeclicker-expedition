@@ -109,7 +109,8 @@ export default function App() {
   const rebirthAction = useGameStore((s) => s.rebirth);
   const markAnimationSeen = useGameStore((s) => s.markAnimationSeen);
   const tutorialOpen = useGameStore((s) => s.tutorialOpen);
-  const setUiPaused = useGameStore((s) => s.setUiPaused);
+  const acquireUiPause = useGameStore((s) => s.acquireUiPause);
+  const releaseUiPause = useGameStore((s) => s.releaseUiPause);
   const markTutorialSeen = useGameStore((s) => s.markTutorialSeen);
   const [tutorialStep, setTutorialStep] = useState(0);
 
@@ -157,9 +158,17 @@ export default function App() {
 
   // Detalhe da Pokédex é leitura: pausa DPS/consumo de bolas atrás dele.
   useEffect(() => {
-    setUiPaused(dexDetailId !== null);
-    return () => setUiPaused(false);
-  }, [dexDetailId, setUiPaused]);
+    if (dexDetailId === null) return;
+    acquireUiPause('pokedex-detail');
+    return () => releaseUiPause('pokedex-detail');
+  }, [dexDetailId, acquireUiPause, releaseUiPause]);
+
+  // Comprou/repôs bola comum: o próximo “sem bolas” pode avisar na hora,
+  // sem ficar preso no throttle do aviso anterior já resolvido.
+  const commonBalls = (state.inventory['poke-ball'] ?? 0) + (state.inventory['great-ball'] ?? 0) + (state.inventory['ultra-ball'] ?? 0);
+  useEffect(() => {
+    if (commonBalls > 0) lastNoBallsToast.current = 0;
+  }, [commonBalls]);
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -821,36 +830,6 @@ export default function App() {
                 )}
               </div>
             )}
-            {(toast || celebrations.length > 0) && (
-              <div className="stage-notices">
-                {toast && (
-                  <div className="toast" role="status">
-                    {toast}
-                  </div>
-                )}
-                {celebrations.length > 0 && (
-        <div className="celebration-stack" aria-live="polite">
-          {celebrations.map((c) => (
-            <div key={c.id} className="celebration">
-              {c.fromId && c.speciesId && (
-                <span className="celebration-sprites">
-                  <PokemonSprite speciesId={c.fromId} size={38} />
-                  <span aria-hidden="true">→</span>
-                  <PokemonSprite speciesId={c.speciesId} size={46} />
-                </span>
-              )}
-              {!c.fromId && c.speciesId && <PokemonSprite speciesId={c.speciesId} size={46} />}
-              <div>
-                <strong className="title-font">{c.title}</strong>
-                <p>{c.detail}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-              </div>
-            )}
             {buffChips.length > 0 && (
               <div className="buff-row" aria-label="Buffs ativos">
                 {buffChips.map((chip) => (
@@ -1251,6 +1230,37 @@ export default function App() {
             selectTab('progresso');
           }}
         />
+      )}
+
+      {(toast || celebrations.length > 0) && (
+        <div className="stage-notices">
+          {toast && (
+            <div className="toast" role="status">
+              {toast}
+            </div>
+          )}
+          {celebrations.length > 0 && (
+            <div className="celebration-stack" aria-live="polite">
+              {celebrations.map((c) => (
+                <div key={c.id} className="celebration">
+                  {c.fromId && c.speciesId && (
+                    <span className="celebration-sprites">
+                      <PokemonSprite speciesId={c.fromId} size={38} />
+                      <span aria-hidden="true">→</span>
+                      <PokemonSprite speciesId={c.speciesId} size={46} />
+                    </span>
+                  )}
+                  {!c.fromId && c.speciesId && <PokemonSprite speciesId={c.speciesId} size={46} />}
+                  <div>
+                    <strong className="title-font">{c.title}</strong>
+                    <p>{c.detail}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+        </div>
       )}
 
     </main>
