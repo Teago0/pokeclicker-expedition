@@ -5267,3 +5267,53 @@ body {
 }
 .bottom-nav button { min-height: 58px; touch-action: manipulation; }
 .modal-card:focus-visible { outline: 4px solid var(--yellow); outline-offset: 3px; }
+
+/* ===== Revisão 21 — Fatia 1 enxuta mobile/UI (16/12/2026) =====
+   Pokédex mais leve no celular, filtros sem quebrar em duas linhas,
+   Zona de Perigo isolada e placa de rota menor fora da cabeça do sprite. */
+.dex-cell {
+  content-visibility: auto;
+  contain-intrinsic-size: 104px;
+}
+.filter-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+.filter-chip { flex: 0 0 auto; }
+.bag-no-balls { margin: 10px 0; }
+.danger-zone {
+  border: 3px solid #b91c1c;
+  border-radius: 14px;
+  padding: 12px;
+  background: rgb(185 28 28 / 0.08);
+}
+.danger-zone .panel-subtitle { color: #991b1b; }
+.danger-action { border-color: #991b1b; }
+.danger-zone input[type='text'] {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 2px solid #991b1b;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px;
+  text-transform: uppercase;
+}
+@media (max-width: 760px) {
+  .stage-route-card {
+    top: 8px;
+    right: 8px;
+    max-width: 34%;
+    padding: 4px 7px;
+  }
+  .stage-route-card .stage-route { font-size: 12px; }
+  .enemy-sprite { top: 34%; }
+  .dex-controls { gap: 8px; }
+}
+@media (max-width: 420px) {
+  .dex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dex-cell { contain-intrinsic-size: 118px; }
+}

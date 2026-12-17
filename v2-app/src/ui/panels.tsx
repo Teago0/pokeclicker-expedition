@@ -167,6 +167,9 @@ export function BagPanel({ state }: { state: GameState }) {
   const [bagTab, setBagTab] = useState<'loja' | 'itens' | 'pedras'>('loja');
   const upgradeCost = clickUpgradeCost(state.clickUpgradeLevel);
   const partnerMember = state.team[state.partnerIndex];
+  const commonBallCount = BALL_IDS
+    .filter((ball) => ball !== 'master-ball')
+    .reduce((total, ball) => total + (state.inventory[ball] ?? 0), 0);
 
   return (
     <div className="panel">
@@ -213,8 +216,20 @@ export function BagPanel({ state }: { state: GameState }) {
         consumida). A Master Ball NUNCA sai sozinha: só no botão Capturar,
         com ela selecionada de propósito. Guarde para um lendário.
       </p>
+      {commonBallCount === 0 && shopOpen && (
+        <div className="panel-empty bag-no-balls" role="status">
+          <p>Sem bolas comuns: a captura automática fica parada e a Master Ball continua guardada.</p>
+          <button
+            type="button"
+            className="filter-chip"
+            onClick={() => document.getElementById('bag-shop')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          >
+            Comprar bolas na PokéMart ↓
+          </button>
+        </div>
+      )}
 
-      <h3 className="title-font panel-subtitle">PokéMart</h3>
+      <h3 id="bag-shop" className="title-font panel-subtitle">PokéMart</h3>
       {!shopOpen ? (
         <DialogueBox>
           A loja abre ao chegar em {stageByIndex(BALANCE.unlocks.shopStage).name}. Junte ₽ derrotando selvagens!
@@ -1054,6 +1069,8 @@ export function MenuPanel({ state }: { state: GameState }) {
   const admGrant = useGameStore((s) => s.admGrant);
   const [importCode, setImportCode] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [resetWord, setResetWord] = useState('');
+  const [resetBackupCode, setResetBackupCode] = useState('');
   const [confirmImport, setConfirmImport] = useState(false);
   const [backupCode, setBackupCode] = useState('');
   const preview = importCode.trim() ? previewImport(importCode) : null;
@@ -1179,17 +1196,66 @@ export function MenuPanel({ state }: { state: GameState }) {
           ) : (
             <p className="panel-hint">Código inválido.</p>
           ))}
+      </div>
+      <div className="menu-section danger-zone">
+        <h3 className="title-font panel-subtitle">Zona de Perigo</h3>
+        <p className="panel-hint">
+          Apagar o save é irreversível neste navegador. A coleção é sagrada:
+          guarde o backup antes e confirme digitando REINICIAR.
+        </p>
         {!confirmReset ? (
-          <CommandButton className="menu-action" onClick={() => setConfirmReset(true)}>Apagar save e recomeçar</CommandButton>
+          <CommandButton
+            className="menu-action danger-action"
+            onClick={() => {
+              setResetBackupCode(exportCode);
+              setResetWord('');
+              setConfirmReset(true);
+            }}
+          >
+            Apagar save e recomeçar…
+          </CommandButton>
         ) : (
           <DialogueBox>
-            Tem certeza? Isso apaga o progresso deste navegador.
+            <p>
+              Tem certeza? Isso apaga o progresso deste navegador. Guarde o
+              backup abaixo se quiser voltar atrás.
+            </p>
+            <label>
+              Backup do save atual
+              <textarea readOnly rows={3} value={resetBackupCode} onFocus={(e) => e.target.select()} />
+            </label>
             <div className="modal-actions">
-              <CommandButton onClick={() => setConfirmReset(false)}>Cancelar</CommandButton>
+              <CommandButton onClick={() => void copyCode(resetBackupCode, 'Backup do save atual copiado!')}>
+                Copiar backup
+              </CommandButton>
+            </div>
+            <label>
+              Digite REINICIAR para confirmar
+              <input
+                type="text"
+                value={resetWord}
+                onChange={(e) => setResetWord(e.target.value)}
+                autoComplete="off"
+                aria-label="Digite REINICIAR para confirmar"
+              />
+            </label>
+            <div className="modal-actions">
               <CommandButton
+                onClick={() => {
+                  setConfirmReset(false);
+                  setResetWord('');
+                  setResetBackupCode('');
+                }}
+              >
+                Cancelar
+              </CommandButton>
+              <CommandButton
+                disabled={resetWord.trim().toUpperCase() !== 'REINICIAR'}
                 onClick={() => {
                   resetGame();
                   setConfirmReset(false);
+                  setResetWord('');
+                  setResetBackupCode('');
                 }}
               >
                 Apagar tudo
