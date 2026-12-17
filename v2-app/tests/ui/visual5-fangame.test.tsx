@@ -42,9 +42,9 @@ describe('rodada visual 5 — fan game', () => {
     expect(plates[1].textContent).toContain('Charizard');
     expect(plates[1].querySelector('.plate-exp-bar')).not.toBeNull();
     // Sprites reais Gen III vendorizados (pret/pokeemerald), sem skew/itálico.
-    expect(plates[0].querySelector('img.databox-sprite')?.getAttribute('src')).toContain('data:image/png;base64,');
-    expect(plates[1].querySelector('img.databox-sprite')?.getAttribute('src')).toContain('data:image/png;base64,');
-    expect(plates[0].querySelector('img.plate-hp-fill-img')?.getAttribute('src')).toContain('data:image/png;base64,');
+    expect(plates[0].querySelector('img.databox-sprite')?.getAttribute('src')).toBe('/sprites/ui/databox-foe.png');
+    expect(plates[1].querySelector('img.databox-sprite')?.getAttribute('src')).toBe('/sprites/ui/databox-partner.png');
+    expect(plates[0].querySelector('img.plate-hp-fill-img')?.getAttribute('src')).toBe('/sprites/ui/hp-bar.png');
     const css = readFileSync('src/styles/app.css', 'utf8');
     expect(css).toMatch(/\.hp-plate\.databox \{[^}]*transform: none;/s);
   });

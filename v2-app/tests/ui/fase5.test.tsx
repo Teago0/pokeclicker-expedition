@@ -311,7 +311,8 @@ describe('Fase 5 — boot na batalha e parceiro de costas', () => {
     const { container } = render(<App />);
     const back = container.querySelector('.partner-back') as HTMLImageElement;
     expect(back).toBeTruthy();
-    expect(back.getAttribute('src')).toBe(SPRITE_DATA['sprites/pokemon/back/6.png']);
+    // Revisão 22: sprite vem da raiz do site (SPRITE_BASE sem sufixo v2/).
+    expect(back.getAttribute('src')).toBe('/sprites/pokemon/animated/back/6.gif');
     fireEvent.click(screen.getByRole('button', { name: /Atacar.*de dano/ }));
     expect(container.querySelector('.partner-lunge')).toBeTruthy();
     expect(container.querySelector('.enemy-shake')).toBeTruthy();

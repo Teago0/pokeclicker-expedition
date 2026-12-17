@@ -1,6 +1,6 @@
 # Changelog
 
-## [Não lançado] — Revisão 22: bugs mobile da revisão 21
+## [Não lançado] — Revisão 23: bugs mobile da revisão 21
 
 - **Painel mobile**: painel vira tela rolável da página, sem caixa baixa
   com scroll interno cortando cards da Pokédex.
@@ -13,6 +13,13 @@
 - **Zona de Perigo**: confirmação pausa o loop e o backup exibido é o
   save atual; `REINICIAR` aceita maiúsculas ou minúsculas de propósito,
   documentado na tela. Balanceamento intocado.
+- Selo do Menu: revisão 23.
+
+## [Não lançado] — Revisão 22: sprites voltam (PR #25 do Thiago)
+
+- **Sprites**: base dos sprites remove o sufixo `v2/` do `BASE_URL`,
+  apontando para os sprites publicados na raiz do site — sem isso,
+  todo sprite dava 404 na publicação `/v2/` (regressão da revisão 21).
 - Selo do Menu: revisão 22.
 
 ## [Não lançado] — Revisão 21: Fatia 1 enxuta mobile/UI

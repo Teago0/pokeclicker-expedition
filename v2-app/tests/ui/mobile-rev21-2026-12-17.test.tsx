@@ -41,7 +41,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('Bugs mobile da revisão 21 — revisão 22', () => {
+describe('Bugs mobile da revisão 21 — revisão 23', () => {
   it('comprar bola limpa o toast residual de sem bolas', () => {
     seed();
     useGameStore.setState({ toast: 'Sem Pokébolas para capturar! Compre na Mochila.' });
@@ -88,17 +88,17 @@ describe('Bugs mobile da revisão 21 — revisão 22', () => {
 
   it('CSS mobile: HUD em grade, painel sem scroll interno e avisos fora do parceiro', () => {
     const css = readFileSync('src/styles/app.css', 'utf8');
-    const rev22 = css.slice(css.lastIndexOf('Revisão 22 — bugs mobile'));
-    expect(rev22).toContain('grid-template-areas:');
-    expect(rev22).toContain('"features features features features"');
-    expect(rev22).toContain('.side-column .panel');
-    expect(rev22).toContain('max-height: none;');
-    expect(rev22).toContain('overflow: visible;');
-    expect(rev22).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
-    expect(rev22).toContain('bottom: calc(92px + env(safe-area-inset-bottom, 0px))');
-    expect(rev22).toContain('.partner-stand { bottom: 8%; }');
-    expect(rev22).toContain('white-space: normal;');
-    expect(rev22).toContain('overflow-wrap: anywhere;');
-    expect(rev22).toContain('pointer-events: none;');
+    const rev23 = css.slice(css.lastIndexOf('Revisão 23 — bugs mobile'));
+    expect(rev23).toContain('grid-template-areas:');
+    expect(rev23).toContain('"features features features features"');
+    expect(rev23).toContain('.side-column .panel');
+    expect(rev23).toContain('max-height: none;');
+    expect(rev23).toContain('overflow: visible;');
+    expect(rev23).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
+    expect(rev23).toContain('bottom: calc(92px + env(safe-area-inset-bottom, 0px))');
+    expect(rev23).toContain('.partner-stand { bottom: 8%; }');
+    expect(rev23).toContain('white-space: normal;');
+    expect(rev23).toContain('overflow-wrap: anywhere;');
+    expect(rev23).toContain('pointer-events: none;');
   });
 });

@@ -5318,7 +5318,7 @@ body {
   .dex-cell { contain-intrinsic-size: 118px; }
 }
 
-/* ===== Revisão 22 — bugs mobile da revisão 21 (17/12/2026) =====
+/* ===== Revisão 23 — bugs mobile da revisão 21 (17/12/2026) =====
    Painel vira tela rolável da página (sem caixa baixa com scroll
    interno), HUD em duas linhas sem truncar, avisos acima da arena
    sem cobrir o parceiro e parceiro dentro da borda inferior. */
