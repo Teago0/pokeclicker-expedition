@@ -27,10 +27,11 @@ describe('revisão 5 — databox sem notch e topo descolado', () => {
 import { inflateSync } from 'node:zlib';
 
 const app = readFileSync(new URL('../../src/App.tsx', import.meta.url), 'utf8');
+import { SPRITE_DATA } from '../../src/data/spriteData';
 
 /** Decodificador PNG mínimo (RGBA 8-bit, sem interlace) p/ pixels reais. */
-function readPngPixels(path: URL): { width: number; height: number; pixel: (x: number, y: number) => number[] } {
-  const buf = readFileSync(path);
+function readPngPixels(dataUri: string): { width: number; height: number; pixel: (x: number, y: number) => number[] } {
+  const buf = Buffer.from(dataUri.split(',')[1], 'base64');
   expect(buf.subarray(1, 4).toString()).toBe('PNG');
   let width = 0;
   let height = 0;
@@ -77,7 +78,7 @@ function readPngPixels(path: URL): { width: number; height: number; pixel: (x: n
 
 describe('revisão 5 — pixels do databox, rail e floater', () => {
   it.each(['databox-foe.png', 'databox-partner.png'])('%s: sem pixel verde solto no interior direito', (file) => {
-    const png = readPngPixels(new URL(`../../public/sprites/ui/${file}`, import.meta.url));
+    const png = readPngPixels(SPRITE_DATA[`sprites/ui/${file}`]);
     expect(png.width).toBe(92);
     // Ponta da cunha que lia como ")" em miniatura: agora é o creme.
     for (const [x, y] of [[87, 16], [88, 17], [88, 18], [87, 19]] as const) {

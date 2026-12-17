@@ -1,5 +1,17 @@
 # Changelog
 
+## [Não lançado] — Revisão 20: PR #15 do Renan (assets, mobile, a11y, performance)
+
+- **Mobile/acessibilidade** (PR #15, draikameta): `viewport-fit=cover`
+  para safe-area iOS, navegação inferior com `aria-current`, tabs com
+  `id`/`aria-controls` ligadas ao `tabpanel`, modal com foco inicial,
+  trap de Tab, Esc e retorno de foco.
+- **Reduced-motion**: Mega levitando também para de animar.
+- **Performance**: fontes Fontsource só latin/latin-ext.
+- **Testes de assets em clone limpo** (árvore publicada): validação via
+  manifesto embutido `SPRITE_DATA`; no canônico, via `public/sprites`.
+- Selo do Menu: revisão 20.
+
 ## [Não lançado] — Auditoria 16/12: Lotes 1+2 (2026-12-16)
 
 - **Master Ball protegida**: captura automática nunca usa Master (nem
