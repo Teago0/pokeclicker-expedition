@@ -3,7 +3,41 @@ import { TYPE_COLORS, type PokemonType } from '../../data/pokemon';
 import { itemById } from '../../data/items';
 import { spriteAnchorOffset } from '../../data/spriteBounds';
 import { ANIMATED_DIMS_BACK, ANIMATED_DIMS_FRONT } from '../../data/animatedSprites';
-import { SPRITE_BASE, spriteUrl } from '../../config/spriteBase';
+import { spriteUrl } from '../../config/spriteBase';
+
+/**
+ * GIFs animados como antes da revisão 21 (loader restaurado do PR #26
+ * do Renan): publicados como texto base64 em anim/*.txt sob /v2/ (o
+ * conector do GitHub só versiona texto), buscados sob demanda — só
+ * inimigo/parceiro/detalhe atuais — e virando blob URL em cache.
+ * Sem anim/ acessível (standalone file://, dev sem a pasta), o PNG
+ * estático embutido assume — nunca imagem quebrada.
+ */
+const animCache = new Map<string, string>();
+function useAnimatedGif(url: string | null): string | null {
+  const [loaded, setLoaded] = useState<{ url: string; src: string } | null>(null);
+  useEffect(() => {
+    if (!url || animCache.has(url)) return;
+    let alive = true;
+    fetch(url)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .then((b64) => {
+        const bin = atob(b64.trim());
+        // Fallback SPA/dev pode devolver HTML com 200: só aceita GIF de verdade.
+        if (!bin.startsWith('GIF8')) throw new Error('anim não é GIF');
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'image/gif' }));
+        animCache.set(url, blobUrl);
+        if (alive) setLoaded({ url, src: blobUrl });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+  return url ? (animCache.get(url) ?? (loaded?.url === url ? loaded.src : null)) : null;
+}
 
 /** prefers-reduced-motion ao vivo: GIF animado vira sprite estático. */
 function usePrefersReducedMotion(): boolean {
@@ -228,7 +262,7 @@ export function PokemonSprite({
   /** GIF animado Gen V em batalha (inimigo/parceiro/captura/Mega). */
   animated?: boolean;
 }) {
-  const base = SPRITE_BASE;
+  const base = import.meta.env.BASE_URL ?? '/';
   const reducedMotion = usePrefersReducedMotion();
   const gifKey = `${speciesId}-${back}-${shiny}`;
   const [failedGifKey, setFailedGifKey] = useState<string | null>(null);
@@ -239,9 +273,11 @@ export function PokemonSprite({
     : front;
   const dims = (back ? ANIMATED_DIMS_BACK : ANIMATED_DIMS_FRONT)[speciesId];
   const useAnimated = animated && !silhouette && !reducedMotion && !gifFailed && dims !== undefined;
-  const src = useAnimated
-    ? `${base}sprites/pokemon/animated/${back ? 'back/' : ''}${shiny ? 'shiny/' : ''}${speciesId}.gif`
-    : staticSrc;
+  const gifSrc = useAnimatedGif(
+    useAnimated ? `${base}anim/${back ? 'back/' : ''}${shiny ? 'shiny/' : ''}${speciesId}.txt` : null,
+  );
+  const showingAnimated = useAnimated && gifSrc !== null;
+  const src = showingAnimated ? gifSrc : staticSrc;
   // O GIF Gen V já vem recortado no conteúdo: dentro da caixa quadrada
   // responsiva, object-fit: contain + padding proporcional a
   // max(largura,altura)/96 mantém o tamanho relativo entre espécies
@@ -262,7 +298,7 @@ export function PokemonSprite({
       height={size}
       loading="lazy"
       draggable={false}
-      data-animated={useAnimated || undefined}
+      data-animated={showingAnimated || undefined}
       style={
         useAnimated || glowPad
           ? {
@@ -272,7 +308,7 @@ export function PokemonSprite({
           : undefined
       }
       onError={(e) => {
-        if (useAnimated) {
+        if (showingAnimated) {
           // GIF indisponível: volta ao PNG estático, sem hotlink.
           setFailedGifKey(gifKey);
         } else if (back && e.currentTarget.src !== front) {
@@ -280,12 +316,12 @@ export function PokemonSprite({
           e.currentTarget.src = front;
         }
       }}
-      className={`pokemon-sprite ${useAnimated ? 'is-animated' : ''} ${shiny && !back && !useAnimated ? 'is-shiny' : ''} ${silhouette ? 'is-silhouette' : ''} ${className}`}
+      className={`pokemon-sprite ${showingAnimated ? 'is-animated' : ''} ${shiny && !back && !showingAnimated ? 'is-shiny' : ''} ${silhouette ? 'is-silhouette' : ''} ${className}`}
     />
   );
   if (!anchored) return img;
   // GIF recortado: pés já na base da caixa, sem deslocamento do PNG.
-  const { dxPercent, dyPercent } = useAnimated
+  const { dxPercent, dyPercent } = showingAnimated
     ? { dxPercent: 0, dyPercent: 0 }
     : spriteAnchorOffset(speciesId, back);
   return (

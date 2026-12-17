@@ -1,5 +1,16 @@
 # Changelog
 
+## [Não lançado] — Revisão 24: animações de volta (loader do PR #26 do Renan)
+
+- **GIFs animados restaurados** exatamente como antes da revisão 21:
+  frente/costas/shiny/Mega buscados sob demanda em `anim/*.txt`
+  (base64 sob `/v2/`) e virando blob URL em cache; sem `anim/`
+  acessível, o PNG estático embutido assume — nunca imagem quebrada.
+- **Fontes sem 404**: `assetsInlineLimit` no Vite embute as fontes
+  Fontsource no CSS publicado (antes 16 referências `.woff/.woff2`
+  para arquivos nunca enviados).
+- Selo do Menu: revisão 24.
+
 ## [Não lançado] — Revisão 23: bugs mobile da revisão 21 (PR #24 do Renan)
 
 - **Painel mobile**: painel vira tela rolável da página, sem caixa baixa

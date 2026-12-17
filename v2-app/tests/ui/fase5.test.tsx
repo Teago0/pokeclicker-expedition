@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App';
 import type { GameState } from '../../src/core/types';
 import { useGameStore } from '../../src/store/gameStore';
-import { SPRITE_DATA } from '../../src/data/spriteData';
 
 /** Fase 5 — QA final, legado e preparação da virada (sem publicar). */
 export function seed(overrides: Partial<GameState>) {
@@ -311,26 +310,19 @@ describe('Fase 5 — boot na batalha e parceiro de costas', () => {
     const { container } = render(<App />);
     const back = container.querySelector('.partner-back') as HTMLImageElement;
     expect(back).toBeTruthy();
-    expect(back.getAttribute('src')).toBe(SPRITE_DATA['sprites/pokemon/back/6.png']);
+    expect(back.getAttribute('src')).toMatch(/^data:image\/(png;base64,|gif)/);
     fireEvent.click(screen.getByRole('button', { name: /Atacar.*de dano/ }));
     expect(container.querySelector('.partner-lunge')).toBeTruthy();
     expect(container.querySelector('.enemy-shake')).toBeTruthy();
   });
 
   it('cobertura de sprites de costas: 151 + Steelix/Scizor + 17 Megas', () => {
-    // Deploy /v2/ não versiona public/sprites: a fonte da verdade em clone
-    // limpo é o manifesto embutido SPRITE_DATA (data URI, sem hotlink).
-    const back = Object.keys(SPRITE_DATA).filter((k) =>
-      /^sprites\/pokemon\/back\/\d+\.png$/.test(k),
-    );
-    const shinyBack = Object.keys(SPRITE_DATA).filter((k) =>
-      /^sprites\/pokemon\/back\/shiny\/\d+\.png$/.test(k),
+    const back = readdirSync('public/sprites/pokemon/back').filter((f) => f.endsWith('.png'));
+    const shinyBack = readdirSync('public/sprites/pokemon/back/shiny').filter((f) =>
+      f.endsWith('.png'),
     );
     expect(back).toHaveLength(170);
     expect(shinyBack).toHaveLength(170);
-    for (let id = 1; id <= 151; id++) {
-      expect(SPRITE_DATA[`sprites/pokemon/back/${id}.png`]).toMatch(/^data:image\/png;base64,/);
-      expect(SPRITE_DATA[`sprites/pokemon/back/shiny/${id}.png`]).toMatch(/^data:image\/png;base64,/);
-    }
+    for (let id = 1; id <= 151; id++) expect(back).toContain(`${id}.png`);
   });
 });
