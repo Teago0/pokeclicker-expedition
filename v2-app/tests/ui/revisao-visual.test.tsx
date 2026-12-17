@@ -6,6 +6,11 @@ import App from '../../src/App';
 import { useGameStore } from '../../src/store/gameStore';
 import type { GameState } from '../../src/core/types';
 import { SPRITE_DATA } from '../../src/data/spriteData';
+import { EMBEDDED_SPRITES } from '../../src/data/embeddedSprites';
+
+function pngDataUri(path: string) {
+  return `data:image/png;base64,${readFileSync(path).toString('base64')}`;
+}
 
 function seed(overrides: Partial<GameState>) {
   const base = useGameStore.getState().state;
@@ -68,10 +73,18 @@ describe('grande revisão visual — feedback do Thiago', () => {
       // em src/assets/ — sem ele, clone limpo gera url() não resolvida (404).
       expect(revisao).toContain(`url('../assets/battle/platform-${theme}.png')`);
       expect(existsSync(`src/assets/battle/platform-${theme}.png`)).toBe(true);
-      expect(SPRITE_DATA[`sprites/battle/platform-${theme}.png`]).toMatch(/^data:image\/png;base64,/);
+      // Igualdade de bytes, não só formato: trocar/corromper o PNG
+      // versionado sem atualizar o SPRITE_DATA tem que quebrar o teste.
+      expect(
+        SPRITE_DATA[`sprites/battle/platform-${theme}.png`],
+        `platform-${theme}.png`,
+      ).toBe(pngDataUri(`src/assets/battle/platform-${theme}.png`));
     }
     expect(css).toContain("url('../assets/ui/window-frame.png')");
     expect(existsSync('src/assets/ui/window-frame.png')).toBe(true);
+    const windowFrame = pngDataUri('src/assets/ui/window-frame.png');
+    expect(SPRITE_DATA['sprites/ui/window-frame.png']).toBe(windowFrame);
+    expect(EMBEDDED_SPRITES['ui/window-frame.png']).toBe(windowFrame);
   });
 
   it('Pokébola cai reta e balança (wobble), sem girar torta', () => {
