@@ -279,6 +279,7 @@ export function PokemonSprite({
   const animPad = useAnimated
     ? Math.max(0, (1 - Math.max(dims[0], dims[1]) / 96) / 2) * 100
     : 0;
+  const glowPad = className.includes('mega-contour-glow') ? 9 : 0;
   const img = (
     <img
       src={src}
@@ -289,8 +290,8 @@ export function PokemonSprite({
       draggable={false}
       data-animated={showingAnimated || undefined}
       style={
-        useAnimated
-          ? { padding: `${animPad * 2}% ${animPad}% 0`, boxSizing: 'border-box' }
+        useAnimated || glowPad
+          ? { padding: `${animPad * 2 + glowPad}% ${animPad + glowPad}% ${glowPad}%`, boxSizing: 'border-box' }
           : undefined
       }
       onError={(e) => {
