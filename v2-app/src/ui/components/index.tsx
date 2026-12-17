@@ -1,4 +1,4 @@
-import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { TYPE_COLORS, type PokemonType } from '../../data/pokemon';
 import { itemById } from '../../data/items';
 import { spriteAnchorOffset } from '../../data/spriteBounds';
@@ -95,14 +95,18 @@ export function AngularTab({
   selected,
   children,
   onClick,
+  id,
+  controls,
 }: {
   selected: boolean;
   children: ReactNode;
   onClick: () => void;
+  id?: string;
+  controls?: string;
 }) {
   const label = typeof children === 'string' ? children : undefined;
   return (
-    <button type="button" role="tab" aria-selected={selected} className="angular-tab" data-label={label} onClick={onClick}>
+    <button type="button" role="tab" id={id} aria-controls={controls} aria-selected={selected} className="angular-tab" data-label={label} onClick={onClick}>
       {label && <TabIcon label={label} />}
       <span className="tab-label">{children}</span>
     </button>
@@ -367,6 +371,42 @@ export function Modal({
   children: ReactNode;
   onClose?: () => void;
 }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  // Acessibilidade: foco entra no modal, Esc fecha quando há onClose e o
+  // foco volta para quem abriu. Sem prender o jogador: overlay continua
+  // com failsafe próprio nas animações.
+  useEffect(() => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const card = cardRef.current;
+    const first = card?.querySelector<HTMLElement>(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    (first ?? card)?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && onClose) onClose();
+      if (e.key !== 'Tab' || !card) return;
+      const focusable = [...card.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )].filter((el) => el.offsetParent !== null);
+      if (focusable.length === 0) return;
+      const firstEl = focusable[0];
+      const lastEl = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === firstEl) {
+        e.preventDefault();
+        lastEl.focus();
+      } else if (!e.shiftKey && document.activeElement === lastEl) {
+        e.preventDefault();
+        firstEl.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      previouslyFocused?.focus?.();
+    };
+  }, [onClose]);
+
   return (
     <div
       className="modal-veil"
@@ -375,7 +415,7 @@ export function Modal({
       aria-label={label}
       onClick={onClose}
     >
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+      <div ref={cardRef} tabIndex={-1} className="modal-card" onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
     </div>

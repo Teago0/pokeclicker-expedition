@@ -5252,3 +5252,18 @@ body {
   .stage.is-boss .stage-notices { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
   .stage.is-boss .enemy-sprite { top: 17%; }
 }
+
+
+/* ===== Assets/mobile/a11y (16/12/2026) =====
+   Reduced-motion também na Mega levitando (a regra da revisão 14 tinha
+   especificidade maior que o desligamento genérico). Alvos de toque da
+   navegação inferior e foco visível do card modal. */
+@media (prefers-reduced-motion: reduce) {
+  .partner-stand.is-mega .partner-sprite.is-levitating,
+  .enemy-sprite .pokemon-sprite.is-levitating {
+    animation: none !important;
+    transform: translateY(-13px);
+  }
+}
+.bottom-nav button { min-height: 58px; touch-action: manipulation; }
+.modal-card:focus-visible { outline: 4px solid var(--yellow); outline-offset: 3px; }
