@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { BALANCE, memberDps, partnerMaxHp, xpForNextLevel } from './config/balance';
 import { currentGoal } from './core/goals';
 import { activeBuff, clickDamageNow, partner, teamAutoDamageUnlocked, teamDps } from './core/engine';
@@ -12,6 +12,15 @@ import { IMPROVEMENTS } from './data/improvements';
 import { STARTER_IDS, speciesById, typeMatchup } from './data/pokemon';
 import { stageByIndex } from './data/routes';
 import { ParticleEngine } from './fx/particles';
+import {
+  animateCaptureTada,
+  animateEnemyImpact,
+  animatePartnerLunge,
+  celebrateWithConfetti,
+  floaterSlotForSequence,
+  prefersReducedMotion,
+  shouldConfettiCapture,
+} from './fx/juice';
 import { audio } from './platform/audio';
 import { startLoop, useGameStore } from './store/gameStore';
 import {
@@ -27,6 +36,7 @@ import {
   TypeChip,
 } from './ui/components';
 import { formatMoney } from './ui/format';
+import { RollingMoney } from './ui/rollingMoney';
 import { useOverlayFailsafe } from './ui/useOverlayFailsafe';
 import { HoldAttackController } from './ui/holdAttack';
 import { useNowMs } from './ui/useNow';
@@ -38,11 +48,13 @@ type Tab = 'batalha' | 'equipe' | 'mochila' | 'pokedex' | 'roleta' | 'jornada' |
 
 interface FloatingNumber {
   id: number;
+  slot: number;
   text: string;
   crit: boolean;
   superEffective: boolean;
   x: number;
   y: number;
+  drift: number;
   kind: 'damage' | 'money';
 }
 
@@ -136,8 +148,12 @@ export default function App() {
   };
   const [ballClicks, setBallClicks] = useState(0);
   const [floaters, setFloaters] = useState<FloatingNumber[]>([]);
-  const [shakeKey, setShakeKey] = useState(0);
-  const [lungeKey, setLungeKey] = useState(0);
+  const [impact, setImpact] = useState<{ id: number; crit: boolean; superEffective: boolean } | null>(null);
+  const enemyImpactRef = useRef<HTMLSpanElement>(null);
+  const partnerLungeRef = useRef<HTMLSpanElement>(null);
+  const captureLabelRef = useRef<HTMLSpanElement>(null);
+  const floaterTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  const confettiCaptureId = useRef<number | null>(null);
   const [captureFx, setCaptureFx] = useState<{ id: number; speciesId: number; ball: string; success: boolean; shiny: boolean; revealed: boolean } | null>(null);
   const lastNoBallsToast = useRef(0);
   const [celebrations, setCelebrations] = useState<Celebration[]>([]);
@@ -154,7 +170,32 @@ export default function App() {
   const lastEventSeq = useRef(0);
   const floaterId = useRef(0);
 
+  // Pool fixo de nós: rajada de cliques reutiliza 14 slots em rodízio,
+  // sem crescer a árvore nem acumular timers órfãos.
+  const pushFloater = useCallback(
+    (input: Omit<FloatingNumber, 'id' | 'slot'>, durationMs: number) => {
+      const id = ++floaterId.current;
+      const slot = floaterSlotForSequence(id);
+      const previousTimer = floaterTimers.current.get(slot);
+      if (previousTimer) clearTimeout(previousTimer);
+      setFloaters((current) => [
+        ...current.filter((floater) => floater.slot !== slot),
+        { ...input, id, slot },
+      ]);
+      const timer = setTimeout(() => {
+        floaterTimers.current.delete(slot);
+        setFloaters((current) => current.filter((floater) => floater.id !== id));
+      }, durationMs);
+      floaterTimers.current.set(slot, timer);
+    },
+    [],
+  );
+
   useEffect(() => startLoop(), []);
+  useEffect(() => () => {
+    for (const timer of floaterTimers.current.values()) clearTimeout(timer);
+    floaterTimers.current.clear();
+  }, []);
 
   // Detalhe da Pokédex é leitura: pausa DPS/consumo de bolas atrás dele.
   useEffect(() => {
@@ -193,6 +234,27 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [goalSeal]);
 
+  // Tada da captura só quando o resultado revela; confetti apenas para
+  // shiny/lendário, uma vez por tentativa.
+  useEffect(() => {
+    if (!captureFx?.revealed || !captureFx.success) return;
+    const frame = requestAnimationFrame(() => {
+      animateCaptureTada(captureLabelRef.current, prefersReducedMotion());
+    });
+    if (
+      confettiCaptureId.current !== captureFx.id
+      && shouldConfettiCapture({
+        success: captureFx.success,
+        shiny: captureFx.shiny,
+        legendary: Boolean(speciesById(captureFx.speciesId).legendary),
+      })
+    ) {
+      confettiCaptureId.current = captureFx.id;
+      void celebrateWithConfetti('capture');
+    }
+    return () => cancelAnimationFrame(frame);
+  }, [captureFx]);
+
   // FX a partir dos eventos do core (números flutuantes, shake, captura, festa).
   useEffect(() => {
     const fresh = events.filter((e) => e.seq > lastEventSeq.current);
@@ -204,25 +266,27 @@ export default function App() {
     }
     function handleFx(event: GameEvent) {
       if (event.type === 'enemyHit') {
-        setShakeKey((k) => k + 1);
-        setLungeKey((k) => k + 1);
-        const id = ++floaterId.current;
         const superEffective = event.matchup === 'super';
-        setFloaters((f) =>
-          [
-            ...f.slice(-13),
-            {
-              id,
-              text: `${Math.max(1, Math.round(event.damage))}${event.crit ? '!' : ''}`,
-              crit: event.crit,
-              superEffective,
-              x: 62 + Math.random() * 14,
-              y: 26 + Math.random() * 10,
-              kind: 'damage' as const,
-            },
-          ],
+        const reducedMotion = prefersReducedMotion();
+        setImpact({ id: ++floaterId.current, crit: event.crit, superEffective });
+        animateEnemyImpact(enemyImpactRef.current, {
+          crit: event.crit,
+          superEffective,
+          reducedMotion,
+        });
+        animatePartnerLunge(partnerLungeRef.current, reducedMotion);
+        pushFloater(
+          {
+            text: `${Math.max(1, Math.round(event.damage))}${event.crit ? '!' : ''}`,
+            crit: event.crit,
+            superEffective,
+            x: 62 + Math.random() * 14,
+            y: 26 + Math.random() * 10,
+            drift: Math.round((Math.random() - 0.5) * 34),
+            kind: 'damage',
+          },
+          780,
         );
-        setTimeout(() => setFloaters((f) => f.filter((n) => n.id !== id)), 780);
         if (canvas && particlesRef.current) {
           const px = canvas.clientWidth * 0.69;
           const py = canvas.clientHeight * 0.42;
@@ -237,14 +301,18 @@ export default function App() {
         }
       }
       if (event.type === 'enemyDefeated') {
-        const id = ++floaterId.current;
-        setFloaters((f) => [
-          ...f.slice(-13),
-          // Revisão 5: sobre o sprite do inimigo, longe das placas de HP
-          // (em x66/y20 o +₽ nascia sobre os números do databox no mobile).
-          { id, text: `+₽ ${formatMoney(event.money)}`, crit: false, superEffective: false, x: 74, y: 44, kind: 'money' as const },
-        ]);
-        setTimeout(() => setFloaters((f) => f.filter((n) => n.id !== id)), 950);
+        // Revisão 5: sobre o sprite do inimigo, longe das placas de HP
+        // (em x66/y20 o +₽ nascia sobre os números do databox no mobile).
+        pushFloater(
+          {
+            text: `+₽ ${formatMoney(event.money)}`,
+            crit: false,
+            superEffective: false,
+            drift: -18,
+            x: 74, y: 44, kind: 'money',
+          },
+          950,
+        );
       }
       if (event.type === 'captureAttempt') {
         // Marco 2.5: a Pokébola lançada mata o hold na hora — o overlay
@@ -309,6 +377,7 @@ export default function App() {
         });
       }
       if (event.type === 'bossWon') {
+        void celebrateWithConfetti('boss');
         pushCelebration({
           title: event.badge ? `Insígnia conquistada!` : `${event.leader} derrotado!`,
           detail: `${event.badge ? `${event.badge} · ` : ''}Prêmio de ₽ ${formatMoney(event.prize)}.`,
@@ -344,6 +413,7 @@ export default function App() {
         pushCelebration({ title: stageByIndex(event.stage).name, detail: event.eventText });
       }
       if (event.type === 'eggHatched') {
+        if (event.shiny) void celebrateWithConfetti('capture');
         pushCelebration({
           title: 'O ovo chocou!',
           detail: `Nasceu um ${speciesById(event.speciesId).name}${event.shiny ? ' SHINY ✦' : ''}!`,
@@ -383,6 +453,7 @@ export default function App() {
         particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#a7f3d0', 16);
       }
       if (event.type === 'leagueWon') {
+        void celebrateWithConfetti('league');
         pushCelebration({
           title: 'CAMPEÃO DE KANTO!',
           detail: 'Você venceu a Liga Pokémon! O pós-jogo (aves lendárias, Caverna de Cerulean) e o Rebirth estão desbloqueados.',
@@ -393,7 +464,7 @@ export default function App() {
       const id = ++floaterId.current;
       setCelebrations((list) => [...list.slice(-1), { ...c, id }]);
     }
-  }, [events, showToast, hold]);
+  }, [events, showToast, hold, pushFloater]);
 
   // Hold-to-attack: mouse/toque/teclado na mesma cadência, sem key-repeat.
   // Limpeza determinística (Marco 2.5): captura, pointerup/cancel/leave,
@@ -624,8 +695,8 @@ export default function App() {
             {rebirthReady && <span className="hud-feature-badge">REBIRTH</span>}
           </button>
         </nav>
-        <div className="hud-money tabular" aria-label="Dinheiro">
-          ₽ {formatMoney(state.money)}
+        <div className="hud-money tabular">
+          <RollingMoney value={state.money} />
         </div>
         <button
           type="button"
@@ -772,8 +843,15 @@ export default function App() {
               onPointerCancel={stopHold}
               onContextMenu={(e) => e.preventDefault()}
             >
-              <span key={shakeKey} className="enemy-shake">
+              <span ref={enemyImpactRef} className="enemy-shake">
                 <PokemonSprite speciesId={enemy.id} shiny={state.enemy.shiny} size={168} alt={enemy.name} anchored animated className={isLevitating(enemy.id) ? 'is-levitating' : 'is-grounded'} />
+                {impact && (
+                  <span
+                    key={impact.id}
+                    className={`enemy-impact-flash ${impact.crit ? 'is-crit' : ''} ${impact.superEffective ? 'is-super' : ''}`}
+                    aria-hidden="true"
+                  />
+                )}
               </span>
               {state.enemy.shiny && <span className="shiny-sparkle" aria-hidden="true">✦</span>}
               <span className="enemy-platform" aria-hidden="true" />
@@ -781,7 +859,7 @@ export default function App() {
             )}
             {partnerSpecies && partnerMember && (
               <div className={`partner-stand ${megaForm ? 'is-mega' : ''} ${megaScene ? 'is-hidden-by-mega' : ''}`}>
-                <span key={lungeKey} className="partner-lunge">
+                <span ref={partnerLungeRef} className="partner-lunge">
                   <PokemonSprite
                     speciesId={megaForm ? megaForm.megaSpriteId : partnerSpecies.id}
                     shiny={partnerMember.shiny}
@@ -803,7 +881,11 @@ export default function App() {
               <span
                 key={floater.id}
                 className={`floating-number ${floater.crit ? 'is-crit' : ''} ${floater.superEffective ? 'is-super' : ''} ${floater.kind === 'money' ? 'is-money' : ''}`}
-                style={{ left: `${floater.x}%`, top: `${floater.y}%` }}
+                style={{
+                  left: `${floater.x}%`,
+                  top: `${floater.y}%`,
+                  '--floater-drift': `${floater.drift}px`,
+                } as CSSProperties}
                 aria-hidden="true"
               >
                 {floater.text}
@@ -822,7 +904,7 @@ export default function App() {
                   <ItemIcon itemId={captureFx.ball} size={44} />
                 </span>
                 {captureFx.revealed && (
-                <span className={`capture-label ${captureFx.success ? 'is-success' : 'is-fail'}`}>
+                <span ref={captureLabelRef} className={`capture-label ${captureFx.success ? 'is-success is-tada' : 'is-fail'}`}>
                   {captureFx.success
                     ? `Gotcha! ${speciesById(captureFx.speciesId).name} foi capturado!`
                     : `${speciesById(captureFx.speciesId).name} escapou da bola!`}
@@ -1228,6 +1310,7 @@ export default function App() {
             markAnimationSeen('rebirth');
             setRebirthScene(null);
             selectTab('progresso');
+            void celebrateWithConfetti('rebirth');
           }}
         />
       )}

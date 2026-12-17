@@ -12,6 +12,7 @@ import { isLevitating } from '../data/levitation';
 import { MEGA_STONES, stonesForSpecies } from '../data/mega';
 import { SPECIES, speciesById } from '../data/pokemon';
 import { GYM_STAGES, STAGES, stageByIndex } from '../data/routes';
+import { celebrateWithConfetti, isRareRoulettePrize } from '../fx/juice';
 import { exportSave, previewImport } from '../platform/savefile';
 import { useGameStore } from '../store/gameStore';
 import { formatMoney } from './format';
@@ -828,6 +829,7 @@ export function RoulettePanel({ state }: { state: GameState }) {
       setSpinning(false);
       setWonIds(won);
       setSummary(result.summary);
+      if (won.some(isRareRoulettePrize)) void celebrateWithConfetti('roulette');
     }, totalMs + 60);
   };
 
@@ -1061,6 +1063,7 @@ export function MenuPanel({ state }: { state: GameState }) {
   const settings = useGameStore((s) => s.settings);
   const setMuted = useGameStore((s) => s.setMuted);
   const setVolume = useGameStore((s) => s.setVolume);
+  const setZzfxEnabled = useGameStore((s) => s.setZzfxEnabled);
   const importState = useGameStore((s) => s.importState);
   const resetGame = useGameStore((s) => s.resetGame);
   const showToast = useGameStore((s) => s.showToast);
@@ -1104,6 +1107,15 @@ export function MenuPanel({ state }: { state: GameState }) {
         <label className="toggle-row">
           <input type="checkbox" checked={settings.muted} onChange={(e) => setMuted(e.target.checked)} />
           Silenciar efeitos
+        </label>
+        <label className="toggle-row">
+          <input
+            type="checkbox"
+            checked={settings.zzfxEnabled}
+            disabled={settings.muted}
+            onChange={(e) => setZzfxEnabled(e.target.checked)}
+          />
+          Efeitos retrô ZzFX (opcional)
         </label>
         <label className="toggle-row">
           Volume

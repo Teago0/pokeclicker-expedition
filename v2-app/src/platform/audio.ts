@@ -3,6 +3,8 @@
  * mute/volume persistidos pela store de settings. Desbloqueio no primeiro
  * gesto do jogador. Nenhum arquivo de áudio de terceiros.
  */
+import { playZzfx, preloadZzfx, type ZzfxCue } from './zzfxLayer';
+
 const MAX_VOICES = 14;
 const THROTTLE_MS: Record<string, number> = {
   hit: 45, crit: 90, ui: 40, tick: 55, purchase: 70, shake: 90,
@@ -18,6 +20,8 @@ export class AudioEngine {
   voicesDropped = 0;
   muted = false;
   volume = 0.7;
+  /** ZzFX é camada retrô opcional: nasce desligada e só carrega no toggle. */
+  zzfxEnabled = false;
 
   get voicesActive(): number {
     return this.activeVoices;
@@ -67,6 +71,16 @@ export class AudioEngine {
   setVolume(volume: number): void {
     this.volume = Math.min(1, Math.max(0, volume));
     this.applyGain();
+    if (this.zzfxEnabled && !this.muted) preloadZzfx(this.volume);
+  }
+
+  setZzfxEnabled(enabled: boolean): void {
+    this.zzfxEnabled = enabled;
+    if (enabled && !this.muted) preloadZzfx(this.volume);
+  }
+
+  private zzfx(cue: ZzfxCue): boolean {
+    return this.zzfxEnabled && !this.muted && playZzfx(cue, this.volume);
   }
 
   private applyGain(): void {
@@ -130,6 +144,7 @@ export class AudioEngine {
 
   hit(crit = false): void {
     if (!this.gate(crit ? 'crit' : 'hit')) return;
+    if (this.zzfx(crit ? 'crit' : 'hit')) return;
     this.blip(crit ? 880 : 420 + Math.random() * 80, crit ? 150 : 70);
     if (crit) {
       this.blip(1320, 120, 'square', 40);
@@ -138,6 +153,7 @@ export class AudioEngine {
   }
 
   ko(): void {
+    if (this.zzfx('coin')) return;
     this.blip(300, 90, 'triangle');
     this.blip(180, 140, 'triangle', 70);
   }
@@ -153,10 +169,12 @@ export class AudioEngine {
   }
 
   captureSuccess(): void {
+    if (this.zzfx('capture')) return;
     this.arpeggio([660, 880, 990, 1320], 110);
   }
 
   captureFail(): void {
+    if (this.zzfx('fail')) return;
     this.blip(400, 100, 'triangle');
     this.blip(260, 160, 'triangle', 90);
   }
@@ -170,6 +188,7 @@ export class AudioEngine {
   }
 
   badge(): void {
+    if (this.zzfx('win')) return;
     this.arpeggio([523, 659, 784, 1047, 784, 1047], 120);
   }
 
@@ -183,6 +202,7 @@ export class AudioEngine {
   }
 
   rouletteWin(): void {
+    if (this.zzfx('roulette')) return;
     this.arpeggio([659, 784, 988, 1319], 90);
   }
 
@@ -230,6 +250,7 @@ export class AudioEngine {
   }
 
   gymWin(): void {
+    if (this.zzfx('win')) return;
     this.arpeggio([523, 659, 784, 1047, 784, 1047, 1319], 115);
   }
 
