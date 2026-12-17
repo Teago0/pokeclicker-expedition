@@ -130,7 +130,7 @@ describe('issues do teste de 16/12/2026', () => {
       team: [{ speciesId: 7, level: 20, xp: 0, shiny: false }],
     });
     render(<App />);
-    expect(screen.getByText(/Clique para encher a Sincronia/)).toBeTruthy();
+    expect(screen.getByText(/Segure Atacar.*para encher a Sincronia/)).toBeTruthy();
     expect(screen.getByText(new RegExp(`dano ${BALANCE.synchrony.damageMultiplier}×`))).toBeTruthy();
     expect(screen.getByText(/DPS \(base .* \+ tipo\/buffs\)/)).toBeTruthy();
   });

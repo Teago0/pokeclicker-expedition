@@ -62,6 +62,9 @@ describe('captura + hold (regressão Marco 2.5.1)', () => {
     expect(
       useGameStore.getState().events.some((e) => e.event.type === 'captureAttempt'),
     ).toBe(true);
+    // Resultado só após a bola pousar (auditoria Lote 2).
+    expect(screen.queryByText(/Gotcha!|escapou da bola/)).toBeNull();
+    act(() => vi.advanceTimersByTime(1000));
     expect(screen.getAllByText(/Gotcha!|escapou da bola/).length).toBeGreaterThan(0);
   });
 

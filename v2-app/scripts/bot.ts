@@ -31,6 +31,7 @@ import {
   estimatedDps,
   newGame,
   startBoss,
+  throwBall,
   tick,
   travelToStage,
 } from '../src/core/engine';
@@ -144,6 +145,12 @@ export function runSimulation(maxHours = 12, seed = 20261215, options: SimOption
     const wantGreat = !state.dexCaught.includes(enemy.id) && (state.inventory['great-ball'] ?? 0) > 0;
     const ball = wantMaster ? 'master-ball' : wantGreat ? 'great-ball' : 'poke-ball';
     if (state.selectedBall !== ball) state = { ...state, selectedBall: ball };
+    // Master só sai no lançamento manual (auditoria 16/12): o bot joga
+    // como o jogador — seleciona e arremessa no lendário/shiny.
+    if (wantMaster && !state.boss) {
+      state = throwBall(state, rng, now).state;
+      state = { ...state, selectedBall: 'poke-ball' };
+    }
 
     // Compras razoáveis (reserva para bolas).
     const before = state.money;

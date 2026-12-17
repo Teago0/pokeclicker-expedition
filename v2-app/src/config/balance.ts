@@ -169,6 +169,14 @@ export const BALANCE = {
     // transformar giro pago em farm de caixa; giro grátis segue tempero.
     extraCostKills: 12,
     extraCostGrowth: 1.03,
+    /**
+     * Auditoria 16/12: custo/prêmio em ₽ precificados pela PROGRESSÃO
+     * (maior etapa liberada ou piso por insígnias permanentes), nunca
+     * pela rota atual — voltar à Rota 1 não barateia o giro pago nem
+     * transforma a roleta em farm de itens planos (candy/ovo/Master).
+     * Índice = nº de insígnias; valor = etapa de referência do custo.
+     */
+    badgeCostStage: [1, 4, 6, 8, 10, 12, 14, 17, 20] as readonly number[],
     maxBatch: 100,
     /** Prêmio em ₽ = moneyReward(enemyHp(etapa)) * isto (jackpot multiplica). */
     moneyPrizeKills: 25,

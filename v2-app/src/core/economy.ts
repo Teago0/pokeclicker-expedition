@@ -6,6 +6,7 @@ import {
   moneyReward,
   rouletteBatchCost,
 } from '../config/balance';
+import { ITEMS } from '../data/items';
 import { EGG_POOL, speciesById } from '../data/pokemon';
 import { applyBuff, maybeEvolve } from './engine';
 import { checkGoals } from './goals';
@@ -159,7 +160,11 @@ export function useItem(
     const boss = { ...state.boss, partnerHp: Math.min(state.boss.partnerMaxHp, state.boss.partnerHp + heal) };
     return { state: consume({ ...state, boss }), events, ok: true };
   }
-  if (itemId === 'rare-candy' || BALANCE.items[itemId] !== undefined) {
+  // Pedras de evolução incluem o Metal Coat (sem preço = não vendido,
+  // mas usável): antes ele caía no "não se usa assim" e Steelix/Scizor
+  // e suas Megas eram inalcançáveis.
+  const isEvolutionItem = ITEMS.find((i) => i.id === itemId)?.kind === 'stone';
+  if (itemId === 'rare-candy' || isEvolutionItem) {
     const index = teamIndex ?? state.partnerIndex;
     const member = state.team[index];
     if (!member) return { state, events, ok: false, message: 'Escolha um Pokémon do time.' };
@@ -226,6 +231,20 @@ export function rouletteDayKey(now: number): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+/** Etapa de referência do custo/prêmio da roleta: progressão, não rota. */
+export function rouletteCostStage(state: GameState): number {
+  const badgeFloor =
+    BALANCE.roulette.badgeCostStage[
+      Math.min(state.badges.length, BALANCE.roulette.badgeCostStage.length - 1)
+    ];
+  return Math.max(
+    state.stage,
+    state.maxStageUnlocked,
+    badgeFloor,
+    state.leagueWins > 0 ? 25 : 1,
+  );
+}
+
 export function rouletteFreeReady(state: GameState, now: number): boolean {
   return now >= state.roulette.freeReadyAt;
 }
@@ -263,7 +282,8 @@ export function spinRoulette(
   const today = rouletteDayKey(now);
   const extrasToday = state.roulette.extrasDay === today ? state.roulette.extrasToday : 0;
   const useFree = count === 1 && rouletteFreeReady(state, now);
-  const cost = useFree ? 0 : rouletteBatchCost(count, extrasToday, state.stage);
+  const costStage = rouletteCostStage(state);
+  const cost = useFree ? 0 : rouletteBatchCost(count, extrasToday, costStage);
   if (state.money < cost) {
     return { state, events, summary: [], cost, freeUsed: false, ok: false, message: '₽ insuficiente para esse lote.' };
   }
@@ -278,6 +298,8 @@ export function spinRoulette(
   const prizes = BALANCE.roulette.prizes;
   const totalWeight = prizes.reduce((a, p) => a + p.weight, 0);
   const counts = new Map<string, number>();
+  // Prêmio em ₽ pela rota atual (renda de agora); só o CUSTO é pela
+  // progressão — senão o giro grátis pós-Rebirth pagava prêmio de Liga na Rota 1.
   const moneyPrize = moneyReward(enemyHp(state.stage)) * BALANCE.roulette.moneyPrizeKills;
 
   for (let i = 0; i < count; i++) {

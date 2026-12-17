@@ -4541,3 +4541,62 @@ body {
     animation: none !important; transform: translateY(-13px);
   }
 }
+
+/* ===== Revisão 16 (2026-12-16): auditoria Lotes 1+2 — UI que quebrava a jogada =====
+   Placas/rota nunca bloqueiam o sprite de segurar; ginásio sem placa de
+   rota cobrindo o inimigo; mobile com timer/placas compactos e comandos
+   acima da nav; altura baixa encolhe o palco em vez de cortar comandos. */
+.enemy-plate, .partner-plate, .stage-route-card, .boss-timer { pointer-events: none; }
+.stage.is-boss .stage-route-card { display: none; }
+.stage.is-boss .partner-label { display: none; }
+.next-stage-button { width: 100%; }
+.dex-detail-paused {
+  font-size: 12.5px; font-weight: 800; color: #14532d;
+  background: #bbf7d0; border: 2px solid #060b16; border-radius: 999px;
+  padding: 3px 10px;
+}
+@media (max-height: 700px) and (min-width: 761px) {
+  .center-column > .stage { min-height: 220px; }
+  .goal-strip .dialogue-box { font-size: 13px; padding: 6px 12px 7px; }
+  .meter-hint { display: none; }
+  .command-grid .command-button { min-height: 42px; }
+}
+@media (max-width: 760px) {
+  .stage-route-card {
+    top: 8px; right: 8px; max-width: 44%; padding: 4px 8px;
+  }
+  .stage-route-card .stage-route { font-size: 13px; }
+  .stage-route-card .stage-subtitle { display: none; }
+  .enemy-plate { top: 8px; left: 8px; }
+  .hp-plate.databox { width: min(218px, 56vw); }
+  .hp-plate.databox.is-partner { width: min(218px, 56vw); }
+  .boss-timer {
+    top: 8px; bottom: auto; left: auto; right: 8px; transform: none;
+    width: 92px; padding: 2px 8px 5px; font-size: 14px;
+  }
+  .partner-plate { right: 8px; bottom: 8px; }
+  .stage.is-boss .enemy-sprite { top: 30%; right: 2%; }
+  .stage.is-boss .enemy-sprite .pokemon-sprite { width: 118px; height: 118px; }
+  .stage.is-boss .partner-stand { left: 1%; bottom: 2%; }
+  .stage.is-boss .partner-sprite.partner-back { width: 112px; height: 112px; }
+  .stage-notices { top: auto; bottom: 8px; left: 8px; max-width: calc(100% - 16px); }
+  .command-grid .command-button { font-size: 14px; padding-left: 22px; }
+  .command-with-icon { flex-wrap: wrap; justify-content: center; }
+  .side-column { scroll-margin-top: 8px; }
+  .stage { scroll-margin-top: 8px; }
+}
+/* Revisão 16b: no ginásio o inimigo (ancorado na base da caixa) ficava
+   atrás da placa do parceiro — sobe e encolhe só no palco de chefe. */
+.stage.is-boss .enemy-sprite { top: 4%; right: 4%; }
+.stage.is-boss .enemy-sprite .pokemon-sprite { width: 172px; height: 172px; }
+@media (max-width: 760px) {
+  .stage.is-boss .enemy-sprite { top: 15%; right: 2%; }
+  .stage.is-boss .enemy-sprite .pokemon-sprite { width: 104px; height: 104px; }
+  .command-grid .command-sub { font-size: 11px; }
+}
+.stage.is-boss .enemy-sprite { top: 8%; }
+.stage.is-boss .enemy-sprite .pokemon-sprite { width: 190px; height: 190px; }
+@media (max-width: 760px) {
+  .stage.is-boss .enemy-sprite { top: 12%; }
+  .stage.is-boss .enemy-sprite .pokemon-sprite { width: 124px; height: 124px; }
+}
