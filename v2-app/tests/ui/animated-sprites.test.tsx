@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PokemonSprite } from '../../src/ui/components';
 import {
@@ -15,6 +15,15 @@ function mockReducedMotion(reduced: boolean) {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }));
+}
+
+// GIF animado vem de anim/*.txt (base64) sob demanda, como antes da
+// revisão 21: fetch mockado devolve um GIF mínimo e o blob URL carrega
+// o caminho pedido para a asserção.
+const GIF_B64 = 'R0lGODlhAQABAAAAADs=';
+function mockAnimFetch() {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, text: async () => GIF_B64, url })));
+  URL.createObjectURL = vi.fn(() => 'blob:anim-gif');
 }
 
 afterEach(() => {
@@ -33,30 +42,35 @@ describe('sprites animados Gen V', () => {
     expect(hasAnimatedSprite(99999, false)).toBe(false);
   });
 
-  it('inimigo usa GIF frontal; parceiro usa GIF de costas; shiny usa GIF shiny', () => {
+  it('inimigo usa GIF frontal; parceiro usa GIF de costas; shiny usa GIF shiny', async () => {
     mockReducedMotion(false);
+    mockAnimFetch();
     const { container, rerender } = render(
       <PokemonSprite speciesId={25} size={168} alt="Pikachu" anchored animated />,
     );
     let img = container.querySelector('img');
-    expect(img?.getAttribute('src')).toContain('sprites/pokemon/animated/25.gif');
+    await waitFor(() => expect(img?.getAttribute('data-animated')).toBe('true'));
+    expect(img?.getAttribute('src')).toContain('blob:');
     expect(img?.className).toContain('is-animated');
-    expect(img?.getAttribute('data-animated')).toBe('true');
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('anim/25.txt'));
 
     rerender(<PokemonSprite speciesId={6} back size={156} alt="Charizard" anchored animated />);
     img = container.querySelector('img');
-    expect(img?.getAttribute('src')).toContain('sprites/pokemon/animated/back/6.gif');
+    await waitFor(() => expect(img?.getAttribute('data-animated')).toBe('true'));
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('anim/back/6.txt'));
 
     rerender(<PokemonSprite speciesId={25} shiny size={168} alt="Pikachu" anchored animated />);
     img = container.querySelector('img');
-    expect(img?.getAttribute('src')).toContain('sprites/pokemon/animated/shiny/25.gif');
+    await waitFor(() => expect(img?.getAttribute('data-animated')).toBe('true'));
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('anim/shiny/25.txt'));
     // Shiny animado é a cor real: sem filtro hue-rotate do estático.
     expect(img?.className).not.toContain('is-shiny');
 
     rerender(<PokemonSprite speciesId={6} back shiny size={156} alt="Charizard" anchored animated />);
-    expect(container.querySelector('img')?.getAttribute('src')).toContain(
-      'sprites/pokemon/animated/back/shiny/6.gif',
+    await waitFor(() =>
+      expect(container.querySelector('img')?.getAttribute('data-animated')).toBe('true'),
     );
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('anim/back/shiny/6.txt'));
   });
 
   it('sem a prop animated continua estático (painéis/Pokédex leves)', () => {
@@ -75,8 +89,9 @@ describe('sprites animados Gen V', () => {
     expect(img?.className).not.toContain('is-animated');
   });
 
-  it('forma sem GIF cai para o estático; GIF que falha também', () => {
+  it('forma sem GIF cai para o estático; GIF que falha também', async () => {
     mockReducedMotion(false);
+    mockAnimFetch();
     const { container, rerender } = render(
       <PokemonSprite speciesId={99999} size={168} alt="?" anchored animated />,
     );
@@ -86,7 +101,7 @@ describe('sprites animados Gen V', () => {
 
     rerender(<PokemonSprite speciesId={25} size={168} alt="Pikachu" anchored animated />);
     const img = container.querySelector('img') as HTMLImageElement;
-    expect(img.getAttribute('src')).toContain('animated/25.gif');
+    await waitFor(() => expect(img.getAttribute('data-animated')).toBe('true'));
     fireEvent.error(img);
     expect(container.querySelector('img')?.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
   });
