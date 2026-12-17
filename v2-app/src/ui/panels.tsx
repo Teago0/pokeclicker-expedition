@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { APP_VERSION } from '../config/version';
 import { BALANCE, clickDamage, clickUpgradeCost, memberDps, rouletteBatchCost, xpForNextLevel } from '../config/balance';
 import { nextSlotCost, priceOf, rouletteCostStage, rouletteDayKey, rouletteFreeReady } from '../core/economy';
@@ -761,6 +761,10 @@ export function RoulettePanel({ state }: { state: GameState }) {
   const [rotation, setRotation] = useState(0);
   const [spinMs, setSpinMs] = useState(0);
   const [wonIds, setWonIds] = useState<string[]>([]);
+  const spinTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (spinTimer.current !== null) window.clearTimeout(spinTimer.current);
+  }, []);
 
   const freeReady = rouletteFreeReady(state, now);
   const cooldownLeft = Math.max(0, Math.ceil((state.roulette.freeReadyAt - now) / 1000));
@@ -788,7 +792,10 @@ export function RoulettePanel({ state }: { state: GameState }) {
       .map((entry) => BALANCE.roulette.prizes.find((prize) => prize.label === entry.label)?.id)
       .filter((id): id is string => Boolean(id));
     const landing = slices.find((slice) => slice.prize.id === won[0]) ?? slices[0];
-    const totalMs = Math.min(2600, 1500 + spins * 12);
+    // Giro contínuo com ease-out longo (CSS) até a fatia do prêmio: sem
+    // loop na roda inteira e sem salto no fim. Lote gira um pouco mais.
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const totalMs = reducedMotion ? 60 : Math.min(4200, 3200 + spins * 10);
     setSummary(null);
     setWonIds([]);
     setLastCost(result.cost);
@@ -798,9 +805,11 @@ export function RoulettePanel({ state }: { state: GameState }) {
       const normalized = ((current % 360) + 360) % 360;
       const target = (360 - landing.mid) % 360;
       const delta = (target - normalized + 360) % 360;
-      return current + 360 * 4 + delta;
+      return current + 360 * 5 + delta;
     });
-    window.setTimeout(() => {
+    if (spinTimer.current !== null) window.clearTimeout(spinTimer.current);
+    spinTimer.current = window.setTimeout(() => {
+      spinTimer.current = null;
       setSpinning(false);
       setWonIds(won);
       setSummary(result.summary);
