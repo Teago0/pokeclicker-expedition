@@ -1066,7 +1066,8 @@ export function MenuPanel({ state }: { state: GameState }) {
   const resetGame = useGameStore((s) => s.resetGame);
   const showToast = useGameStore((s) => s.showToast);
   const setTutorialOpen = useGameStore((s) => s.setTutorialOpen);
-  const setUiPaused = useGameStore((s) => s.setUiPaused);
+  const acquireUiPause = useGameStore((s) => s.acquireUiPause);
+  const releaseUiPause = useGameStore((s) => s.releaseUiPause);
   const adm = useGameStore((s) => s.adm);
   const admGrant = useGameStore((s) => s.admGrant);
   const [importCode, setImportCode] = useState('');
@@ -1080,9 +1081,9 @@ export function MenuPanel({ state }: { state: GameState }) {
   // e nenhum progresso automático fica fora dele enquanto confirma.
   useEffect(() => {
     if (!confirmReset) return;
-    setUiPaused(true);
-    return () => setUiPaused(false);
-  }, [confirmReset, setUiPaused]);
+    acquireUiPause('danger-zone');
+    return () => releaseUiPause('danger-zone');
+  }, [confirmReset, acquireUiPause, releaseUiPause]);
   const copyCode = async (code: string, okText: string) => {
     try {
       await navigator.clipboard.writeText(code);

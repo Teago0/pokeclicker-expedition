@@ -79,8 +79,10 @@ interface GameStore {
   legacyOffer: LegacyPackage | null;
   settings: Settings;
   tutorialOpen: boolean;
-  /** Pausa de leitura (detalhe da Pokédex): loop não consome bolas atrás. */
+  /** Pausa de leitura (Pokédex/Zona de Perigo): loop não consome bolas atrás. */
   uiPaused: boolean;
+  /** Donos nomeados da pausa, com contador por dono (efeitos podem remontar). */
+  uiPauseOwners: Record<string, number>;
   /** Modo ADM secreto: isolado do save real, nunca persistido. */
   adm: boolean;
   toast: string | null;
@@ -107,7 +109,8 @@ interface GameStore {
   declineLegacy: () => void;
   setMuted: (muted: boolean) => void;
   setTutorialOpen: (open: boolean) => void;
-  setUiPaused: (paused: boolean) => void;
+  acquireUiPause: (owner: string) => void;
+  releaseUiPause: (owner: string) => void;
   markTutorialSeen: () => void;
   setVolume: (volume: number) => void;
   toggleAdm: () => void;
@@ -242,6 +245,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     settings,
     tutorialOpen: false,
     uiPaused: false,
+    uiPauseOwners: {},
     adm: false,
     toast: null,
 
@@ -313,7 +317,7 @@ export const useGameStore = create<GameStore>((set, get) => {
         audio.purchase();
         // Comprar bola limpa o aviso antigo de “sem bolas” da tela e da
         // árvore de acessibilidade; ele não pode sobreviver ao estoque.
-        if ((BALL_IDS as readonly string[]).includes(itemId) && /sem (bolas|pokébolas)/i.test(get().toast ?? '')) {
+        if ((BALL_IDS as readonly string[]).includes(itemId) && /sem (bolas|pokébolas|estoque dessa bola)|master ball (ficou guardada|nunca sai)|só restou a master/i.test(get().toast ?? '')) {
           get().showToast(null);
         }
       }
@@ -388,7 +392,19 @@ export const useGameStore = create<GameStore>((set, get) => {
       set({ settings: next });
     },
     setTutorialOpen: (open) => set({ tutorialOpen: open }),
-    setUiPaused: (paused) => set({ uiPaused: paused }),
+    acquireUiPause: (owner) =>
+      set((s) => {
+        const uiPauseOwners = { ...s.uiPauseOwners, [owner]: (s.uiPauseOwners[owner] ?? 0) + 1 };
+        return { uiPauseOwners, uiPaused: true };
+      }),
+    releaseUiPause: (owner) =>
+      set((s) => {
+        const nextCount = (s.uiPauseOwners[owner] ?? 0) - 1;
+        const uiPauseOwners = { ...s.uiPauseOwners };
+        if (nextCount > 0) uiPauseOwners[owner] = nextCount;
+        else delete uiPauseOwners[owner];
+        return { uiPauseOwners, uiPaused: Object.keys(uiPauseOwners).length > 0 };
+      }),
     markTutorialSeen: () => {
       const next = { ...get().settings, tutorialSeen: true };
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch { /* sem persistência */ }

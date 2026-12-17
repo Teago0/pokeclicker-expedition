@@ -23,7 +23,7 @@ function seed(overrides: Partial<GameState> = {}) {
     selectedBall: 'master-ball',
     ...overrides,
   };
-  useGameStore.setState({ adm: false, events: [], offlineReport: null, legacyOffer: null, toast: null, uiPaused: false, state });
+  useGameStore.setState({ adm: false, events: [], offlineReport: null, legacyOffer: null, toast: null, uiPaused: false, uiPauseOwners: {}, state });
   return state;
 }
 
@@ -61,6 +61,31 @@ describe('Bugs mobile da revisão 21 — revisão 22', () => {
     expect(useGameStore.getState().uiPaused).toBe(false);
   });
 
+  it('uiPaused tem donos com contador: Pokédex não despausa a Zona de Perigo', () => {
+    seed();
+    const store = useGameStore.getState();
+    store.acquireUiPause('pokedex-detail');
+    store.acquireUiPause('danger-zone');
+    store.acquireUiPause('danger-zone');
+    store.releaseUiPause('pokedex-detail');
+    expect(useGameStore.getState().uiPaused).toBe(true);
+    store.releaseUiPause('danger-zone');
+    expect(useGameStore.getState().uiPaused).toBe(true);
+    store.releaseUiPause('danger-zone');
+    expect(useGameStore.getState().uiPaused).toBe(false);
+    expect(useGameStore.getState().uiPauseOwners).toEqual({});
+  });
+
+  it('comprar bola também limpa avisos de Master guardada/sem estoque', () => {
+    seed();
+    useGameStore.setState({ toast: 'Sem bolas comuns: a Master Ball ficou guardada (ela nunca sai sozinha). Compre bolas na Mochila.' });
+    useGameStore.getState().buyItem('poke-ball', 1);
+    expect(useGameStore.getState().toast).toBeNull();
+    useGameStore.setState({ toast: 'Sem estoque dessa bola — compre na PokéMart para selecionar.' });
+    useGameStore.getState().buyItem('great-ball', 1);
+    expect(useGameStore.getState().toast).toBeNull();
+  });
+
   it('CSS mobile: HUD em grade, painel sem scroll interno e avisos fora do parceiro', () => {
     const css = readFileSync('src/styles/app.css', 'utf8');
     const rev22 = css.slice(css.lastIndexOf('Revisão 22 — bugs mobile'));
@@ -72,5 +97,8 @@ describe('Bugs mobile da revisão 21 — revisão 22', () => {
     expect(rev22).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
     expect(rev22).toContain('bottom: calc(92px + env(safe-area-inset-bottom, 0px))');
     expect(rev22).toContain('.partner-stand { bottom: 8%; }');
+    expect(rev22).toContain('white-space: normal;');
+    expect(rev22).toContain('overflow-wrap: anywhere;');
+    expect(rev22).toContain('pointer-events: none;');
   });
 });
