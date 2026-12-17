@@ -4995,6 +4995,12 @@ body {
   content-visibility: auto;
   contain-intrinsic-size: 104px;
 }
+/* Box grande (autocapture): fora da tela não pinta nem decodifica de novo
+   a cada tick; o botão continua no DOM/teclado, sem virtualização. */
+.box-member {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
+}
 .filter-row {
   flex-wrap: nowrap;
   overflow-x: auto;
