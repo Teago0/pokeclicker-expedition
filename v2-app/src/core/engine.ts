@@ -134,7 +134,11 @@ export function newGame(now: number): GameState {
     autoCaptureSpentThisRun: 0,
     lastSeenAt: now,
   };
-  return spawnEnemy(state, { next: () => 0 }, now);
+  // Encontro de fundo pré-inicial SEM shiny e SEM marcar a Pokédex:
+  // RNG zero gerava Pidgey shiny falso atrás da escolha do inicial.
+  // A UI nem desenha o inimigo antes de started; chooseStarter sorteia
+  // o primeiro selvagem de verdade.
+  return { ...spawnEnemy(state, { next: () => 0.5 }, now), dexSeen: [] };
 }
 
 export function partner(state: GameState): MemberState | undefined {
@@ -435,14 +439,27 @@ function gainMoney(state: GameState, amount: number, now: number): GameState {
 }
 
 /** Tenta capturar o selvagem derrotado com a bola escolhida (consome a bola). */
-function attemptCapture(state: GameState, rng: Rng, events: GameEvent[]): GameState {
-  // Marco 2.5.1: bola selecionada sem estoque não silencia a captura —
-  // cai para a primeira bola com estoque e a torna a selecionada.
+function attemptCapture(
+  state: GameState,
+  rng: Rng,
+  events: GameEvent[],
+  manual = false,
+): GameState {
+  // Auditoria 16/12: a captura AUTOMÁTICA (KO) nunca gasta Master Ball —
+  // nem como fallback, nem se ela estiver selecionada. Master só sai no
+  // lançamento manual (Capturar/tecla C) com ela selecionada de propósito.
+  // Fallback entre bolas comuns mantém a captura viva sem punir o jogador.
+  const commonBalls = BALL_IDS.filter((id) => id !== 'master-ball');
   const ball =
-    (state.inventory[state.selectedBall] ?? 0) > 0
-      ? state.selectedBall
-      : BALL_IDS.find((id) => (state.inventory[id] ?? 0) > 0);
-  if (!ball) return state;
+    manual && state.selectedBall === 'master-ball' && (state.inventory['master-ball'] ?? 0) > 0
+      ? 'master-ball'
+      : state.selectedBall !== 'master-ball' && (state.inventory[state.selectedBall] ?? 0) > 0
+        ? state.selectedBall
+        : commonBalls.find((id) => (state.inventory[id] ?? 0) > 0);
+  if (!ball) {
+    events.push({ type: 'captureSkipped', masterOnly: (state.inventory['master-ball'] ?? 0) > 0 });
+    return state;
+  }
   const count = state.inventory[ball] ?? 0;
   const species = speciesById(state.enemy.speciesId);
   const multiplier = BALANCE.balls[ball].multiplier;
@@ -521,7 +538,7 @@ export function throwBall(
 ): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
   if (!state.started || state.boss || state.enemy.boss) return { state, events };
-  const next = attemptCapture(state, rng, events);
+  const next = attemptCapture(state, rng, events, true);
   if (next === state) return { state, events };
   const event = events.find((e) => e.type === 'captureAttempt');
   const resolved =
@@ -697,6 +714,10 @@ function defeatBossMember(state: GameState, rng: Rng, now: number, events: GameE
     kind: boss.kind === 'event' ? 'gym' : boss.kind,
   });
   if (firstWin && boss.kind !== 'event') next = clearStage(next, now, events);
+  if (boss.kind === 'event' && boss.returnStage) {
+    // Evento não prende o jogador na etapa do evento: volta à origem.
+    next = { ...next, stage: boss.returnStage, stageKos: boss.returnStageKos ?? 0 };
+  }
   return spawnEnemy(next, rng, now);
 }
 
@@ -877,9 +898,14 @@ export function estimatedDps(state: GameState, now: number, clicksPerSecond = 2.
 }
 
 function loseBoss(state: GameState, rng: Rng, now: number, events: GameEvent[], reason: 'timer' | 'partnerFainted'): GameState {
-  const stage = stageByIndex(state.boss!.stageIndex);
+  const boss = state.boss!;
+  const stage = stageByIndex(boss.stageIndex);
   events.push({ type: 'bossLost', leader: stage.leader ?? stage.name, reason });
-  return spawnEnemy({ ...state, boss: null }, rng, now);
+  const back =
+    boss.kind === 'event' && boss.returnStage
+      ? { ...state, boss: null, stage: boss.returnStage, stageKos: boss.returnStageKos ?? 0 }
+      : { ...state, boss: null };
+  return spawnEnemy(back, rng, now);
 }
 
 /**
@@ -1036,6 +1062,9 @@ export function startStoneChallenge(
     return { state, events };
   }
   if (state.badges.length < stone.badgesNeeded) return { state, events };
+  // Insígnias são permanentes, mas a etapa do desafio precisa estar
+  // liberada na run atual — sem teleporte pós-Rebirth para etapa bloqueada.
+  if (stone.stage && stone.stage > state.maxStageUnlocked) return { state, events };
   const stage = stageByIndex(stone.stage ?? state.stage);
   const totalHp = enemyHp(stage.index) * BALANCE.mega.challengeHpMultiplier;
   const hps = stone.challengeTeam.map(() => totalHp / stone.challengeTeam!.length);
@@ -1060,6 +1089,8 @@ export function startStoneChallenge(
       timerTotalMs: BALANCE.mega.challengeTimerSeconds * 1000,
       partnerHp: maxHp,
       partnerMaxHp: maxHp,
+      returnStage: state.stage,
+      returnStageKos: state.stageKos,
     },
     enemy: { speciesId: firstId, hp: firstHp, maxHp: firstHp, shiny: false, level: stage.level, boss: true },
   };
@@ -1111,7 +1142,12 @@ export function startBoss(state: GameState, rng: Rng, now: number): { state: Gam
 /** Desiste do chefe e volta ao selvagem da etapa (sem punição). */
 export function fleeBoss(state: GameState, rng: Rng, now: number): GameState {
   if (!state.boss) return state;
-  return spawnEnemy({ ...state, boss: null }, rng, now);
+  const boss = state.boss;
+  const back =
+    boss.kind === 'event' && boss.returnStage
+      ? { ...state, boss: null, stage: boss.returnStage, stageKos: boss.returnStageKos ?? 0 }
+      : { ...state, boss: null };
+  return spawnEnemy(back, rng, now);
 }
 
 /** Viaja para uma etapa já desbloqueada (farm/captura sem anti-farm). */

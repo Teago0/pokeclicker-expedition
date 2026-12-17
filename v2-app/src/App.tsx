@@ -75,10 +75,10 @@ function onboardingHint(state: GameState): string | null {
 
 
 const TUTORIAL_STEPS = [
-  { icon: '⚔️', title: 'Clique para atacar', text: 'Clique ou segure no Pokémon selvagem (ou segure Espaço) para atacar. Seu parceiro avança a cada golpe!' },
+  { icon: '⚔️', title: 'Clique para atacar', text: 'Segure o botão Atacar, o Pokémon selvagem ou Espaço — tudo ataca na mesma cadência e enche a Sincronia.' },
   { icon: '◎', title: 'Capture manualmente', text: 'Use o botão Capturar (tecla C) a qualquer momento. A bola também é arremessada ao derrotar um selvagem.' },
   { icon: '👥', title: 'Seu time ataca sozinho', text: 'A primeira captura desbloqueia o dano automático do time. Monte a equipe dos seus favoritos!' },
-  { icon: '✦', title: 'Sincronia e Mega', text: `Clicar enche a Sincronia; cheia, ela ativa sozinha por ${BALANCE.synchrony.activeSeconds}s com dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}×. Com a Key Stone do Sr. Fuji (4ª insígnia), o medidor Mega em 100% libera a Mega Evolução.` },
+  { icon: '✦', title: 'Sincronia e Mega', text: `Segurar o ataque enche a Sincronia; cheia, ela ativa sozinha por ${BALANCE.synchrony.activeSeconds}s com dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}×. Com a Key Stone do Sr. Fuji (4ª insígnia), o medidor Mega em 100% libera a Mega Evolução.` },
   { icon: '⏱️', title: 'Ginásio tem timer', text: 'Ginásio e Liga têm tempo: se estourar, farme a rota e tente de novo, sem punição.' },
   { icon: '🔥', title: 'Rebirth pós-Liga', text: 'Após vencer a Liga, o Rebirth opcional rende PM para talentos — sua coleção nunca é apagada.' },
   { icon: '💾', title: 'Save e offline', text: 'O jogo salva sozinho e rende ₽, XP e capturas enquanto você está fora. Boa jornada!' },
@@ -114,15 +114,31 @@ export default function App() {
   const [tutorialStep, setTutorialStep] = useState(0);
 
   // Boot direto na batalha com o painel na Equipe — nunca no Menu/configuração.
-  const [tab, setTab] = useState<Tab>('equipe');
-  // Detalhe da Pokédex ocupa a área principal (palco/comandos); a lista
+  const [tab, setTab] = useState<Tab>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 761 ? 'batalha' : 'equipe',
+  );
   // continua montada ao lado, preservando o scroll dela.
   const [dexDetailId, setDexDetailId] = useState<number | null>(null);
+  // Navegação única: sair da Pokédex fecha o detalhe (ele não pode prender
+  // o palco atrás de outro painel) e, no mobile, leva a tela ao destino.
+  const selectTab = (next: Tab) => {
+    if (next !== 'pokedex') setDexDetailId(null);
+    setTab(next);
+    if (typeof window !== 'undefined' && window.innerWidth <= 760) {
+      requestAnimationFrame(() => {
+        const target = next === 'batalha'
+          ? document.querySelector('.center-column')
+          : document.querySelector('.side-column');
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  };
   const [ballClicks, setBallClicks] = useState(0);
   const [floaters, setFloaters] = useState<FloatingNumber[]>([]);
   const [shakeKey, setShakeKey] = useState(0);
   const [lungeKey, setLungeKey] = useState(0);
-  const [captureFx, setCaptureFx] = useState<{ id: number; speciesId: number; ball: string; success: boolean; shiny: boolean } | null>(null);
+  const [captureFx, setCaptureFx] = useState<{ id: number; speciesId: number; ball: string; success: boolean; shiny: boolean; revealed: boolean } | null>(null);
+  const lastNoBallsToast = useRef(0);
   const [celebrations, setCelebrations] = useState<Celebration[]>([]);
   const [megaScene, setMegaScene] = useState<{ speciesId: number; megaSpriteId: number; megaName: string } | null>(null);
   const [goalSeal, setGoalSeal] = useState<{ id: number; text: string; reward: number } | null>(null);
@@ -225,13 +241,20 @@ export default function App() {
         // Marco 2.5: a Pokébola lançada mata o hold na hora — o overlay
         // de captura cobre o palco e o pointerup pode nunca chegar.
         hold.stop();
+        const fxId = ++floaterId.current;
         setCaptureFx({
-          id: ++floaterId.current,
+          id: fxId,
           speciesId: event.speciesId,
           ball: event.ball,
           success: event.success,
           shiny: event.shiny,
+          revealed: false,
         });
+        // Resultado só depois que a bola pousa e balança (~950ms).
+        setTimeout(
+          () => setCaptureFx((fx) => (fx?.id === fxId ? { ...fx, revealed: true } : fx)),
+          950,
+        );
         if (canvas && particlesRef.current) {
           const px = canvas.clientWidth * 0.5;
           const py = canvas.clientHeight * 0.52;
@@ -247,19 +270,22 @@ export default function App() {
             );
           }
         }
-        if (!event.success) {
-          showToast(`${speciesById(event.speciesId).name} escapou da bola!`);
-        }
-        if (event.success && useGameStore.getState().state.totalCaptures === 1) {
-          showToast('Dano automático do time desbloqueado! Agora seus Pokémon atacam junto.');
-        }
-        if (event.success && event.isNew) {
-          pushCelebration({
-            title: 'Nova espécie!',
-            detail: `${speciesById(event.speciesId).name} entrou para a Pokédex${event.toBox ? ' (foi para a Caixa)' : ' e para o time'}!${useGameStore.getState().state.totalCaptures === 1 ? ' Dano automático do time desbloqueado!' : ''}`,
-            speciesId: event.speciesId,
-          });
-        }
+        // Toast/celebração esperam a animação: nada de spoiler com a bola no ar.
+        setTimeout(() => {
+          if (!event.success) {
+            showToast(`${speciesById(event.speciesId).name} escapou da bola!`);
+          }
+          if (event.success && useGameStore.getState().state.totalCaptures === 1) {
+            showToast('Dano automático do time desbloqueado! Agora seus Pokémon atacam junto.');
+          }
+          if (event.success && event.isNew) {
+            pushCelebration({
+              title: 'Nova espécie!',
+              detail: `${speciesById(event.speciesId).name} entrou para a Pokédex${event.toBox ? ' (foi para a Caixa)' : ' e para o time'}!${useGameStore.getState().state.totalCaptures === 1 ? ' Dano automático do time desbloqueado!' : ''}`,
+              speciesId: event.speciesId,
+            });
+          }
+        }, 950);
       }
       if (event.type === 'evolved') {
         if (canvas && particlesRef.current) {
@@ -285,11 +311,25 @@ export default function App() {
         }
       }
       if (event.type === 'bossLost') {
-        showToast(
-          event.reason === 'timer'
-            ? `O tempo acabou contra ${event.leader}. Farme a rota, melhore o time e tente de novo!`
-            : `Seu parceiro caiu contra ${event.leader}. Cure, farme e tente de novo!`,
-        );
+        // Derrota nunca silenciosa: diálogo visível com a dica, sem punição.
+        pushCelebration({
+          title: event.reason === 'timer' ? 'Tempo esgotado!' : 'Seu parceiro caiu!',
+          detail:
+            event.reason === 'timer'
+              ? `O tempo acabou contra ${event.leader}. Farme a rota, melhore o time e tente de novo — sem punição.`
+              : `${event.leader} venceu desta vez. Cure, farme um pouco e tente de novo — sem punição.`,
+        });
+      }
+      if (event.type === 'captureSkipped') {
+        const nowMs = Date.now();
+        if (nowMs - lastNoBallsToast.current > 30000) {
+          lastNoBallsToast.current = nowMs;
+          showToast(
+            event.masterOnly
+              ? 'Sem bolas comuns: a Master Ball ficou guardada (ela nunca sai sozinha). Compre bolas na Mochila.'
+              : 'Sem Pokébolas para capturar! Compre na Mochila.',
+          );
+        }
       }
       if (event.type === 'stageCleared' && event.eventText) {
         pushCelebration({ title: stageByIndex(event.stage).name, detail: event.eventText });
@@ -307,7 +347,7 @@ export default function App() {
       if (event.type === 'megaActivated') {
         hold.stop();
         // Marco 3.1: Menu/ADM aberto cede prioridade à cinemática.
-        setTab('batalha');
+        selectTab('batalha');
         const stone = partnerMegaStone(useGameStore.getState().state);
         setMegaScene({
           speciesId: event.speciesId,
@@ -374,7 +414,7 @@ export default function App() {
 
   // Marco 3.1: failsafe dos overlays não-bloqueantes (captura e
   // celebrações/eventos de Mega Stone) — deadline duro + Esc.
-  useOverlayFailsafe(captureFx?.id ?? null, 1900, () => setCaptureFx(null));
+  useOverlayFailsafe(captureFx?.id ?? null, 2400, () => setCaptureFx(null));
   useOverlayFailsafe(
     celebrations.length > 0 ? celebrations[celebrations.length - 1].id : null,
     6000,
@@ -436,16 +476,14 @@ export default function App() {
           st.talents.length > 0 || st.leagueWins > 0
         ) order.push('progresso');
         order.push('menu');
-        setTab((current) => {
-          const idx = order.indexOf(current);
-          const next = key === ']' ? idx + 1 : idx - 1;
-          return order[(next + order.length) % order.length];
-        });
+        const idx = order.indexOf(tab);
+        const next = key === ']' ? idx + 1 : idx - 1;
+        selectTab(order[(next + order.length) % order.length]);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [hold, throwBall]);
+  }, [hold, throwBall, tab]);
 
   const stage = stageByIndex(state.stage);
   const enemy = speciesById(state.enemy.speciesId);
@@ -526,7 +564,7 @@ export default function App() {
     : 100;
 
   return (
-    <main className="game-shell">
+    <main className="game-shell" data-tab={tab}>
       <header className="hud">
         <button
           type="button"
@@ -549,7 +587,7 @@ export default function App() {
             className={`hud-feature is-roulette ${tab === 'roleta' ? 'is-selected' : ''} ${rouletteFree ? 'is-ready' : ''} ${rouletteUnlocked ? '' : 'is-locked'}`}
             aria-pressed={tab === 'roleta'}
             onClick={() => {
-              if (rouletteUnlocked) setTab('roleta');
+              if (rouletteUnlocked) selectTab('roleta');
               else showToast(`A Poké-Roleta desbloqueia ao chegar em ${stageByIndex(BALANCE.unlocks.rouletteStage).name} — siga a Próxima Meta!`);
             }}
           >
@@ -565,7 +603,7 @@ export default function App() {
             className={`hud-feature is-progress ${tab === 'progresso' ? 'is-selected' : ''} ${rebirthReady ? 'is-ready' : ''} ${progressUnlocked ? '' : 'is-locked'}`}
             aria-pressed={tab === 'progresso'}
             onClick={() => {
-              if (progressUnlocked) setTab('progresso');
+              if (progressUnlocked) selectTab('progresso');
               else showToast('Progresso (Mega Stones, talentos e Rebirth) abre com a 1ª insígnia.');
             }}
           >
@@ -711,6 +749,7 @@ export default function App() {
                 />
               </div>
             )}
+            {state.started && (
             <button
               type="button"
               className="enemy-sprite"
@@ -730,6 +769,7 @@ export default function App() {
               {state.enemy.shiny && <span className="shiny-sparkle" aria-hidden="true">✦</span>}
               <span className="enemy-platform" aria-hidden="true" />
             </button>
+            )}
             {partnerSpecies && partnerMember && (
               <div className={`partner-stand ${megaForm ? 'is-mega' : ''} ${megaScene ? 'is-hidden-by-mega' : ''}`}>
                 <span key={lungeKey} className="partner-lunge">
@@ -772,11 +812,13 @@ export default function App() {
                 <span className={`capture-ball ${captureFx.success ? 'is-success' : 'is-fail'}`}>
                   <ItemIcon itemId={captureFx.ball} size={44} />
                 </span>
+                {captureFx.revealed && (
                 <span className={`capture-label ${captureFx.success ? 'is-success' : 'is-fail'}`}>
                   {captureFx.success
                     ? `Gotcha! ${speciesById(captureFx.speciesId).name} foi capturado!`
                     : `${speciesById(captureFx.speciesId).name} escapou da bola!`}
                 </span>
+                )}
               </div>
             )}
             {(toast || celebrations.length > 0) && (
@@ -860,7 +902,7 @@ export default function App() {
               <p className="meter-hint">
                 {syncOn
                   ? `Sincronia ativa: dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}×!`
-                  : `Clique para encher a Sincronia: cheia, dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}× por ${BALANCE.synchrony.activeSeconds}s.`}
+                  : `Segure Atacar, o selvagem ou Espaço para encher a Sincronia: cheia, dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}× por ${BALANCE.synchrony.activeSeconds}s.`}
               </p>
               {(state.keyStone || state.megaStones.length > 0) && (
                 <div className={`meter-row ${state.megaMeter >= 100 && megaStone ? 'is-mega-ready' : ''}`}>
@@ -882,9 +924,17 @@ export default function App() {
           )}
 
           <div className="command-grid" aria-label="Comandos de batalha">
-            <CommandButton className="command-attack" onClick={click}>
+            <CommandButton
+              className="command-attack"
+              onClick={(e) => { if (e.detail === 0) click(); }}
+              onPointerDown={(e) => { e.preventDefault(); startHold(); }}
+              onPointerUp={stopHold}
+              onPointerLeave={stopHold}
+              onPointerCancel={stopHold}
+              onContextMenu={(e) => e.preventDefault()}
+            >
               Atacar
-              <span className="command-sub tabular">{damageNow.toFixed(1)} de dano</span>
+              <span className="command-sub tabular">{damageNow.toFixed(1)} de dano · segure</span>
             </CommandButton>
             {state.boss ? (
               <CommandButton onClick={fleeBoss}>
@@ -963,6 +1013,12 @@ export default function App() {
               </CommandButton>
             )}
           </div>
+          {isBossStage && !state.boss && state.clearedStages.includes(stage.index) &&
+            state.stage < state.maxStageUnlocked && (
+              <CommandButton className="next-stage-button" onClick={() => travel(state.stage + 1)}>
+                Próxima etapa: {stageByIndex(state.stage + 1).name} →
+              </CommandButton>
+            )}
           <p className="dps-line tabular">
             Clique {damageNow.toFixed(1)} ·{' '}
             {teamAutoDamageUnlocked(state)
@@ -977,13 +1033,13 @@ export default function App() {
 
         <section className="side-column">
           <nav className="tabs" role="tablist" aria-label="Menus">
-            <AngularTab id="tab-equipe" controls="panel-equipe" selected={tab === 'equipe'} onClick={() => setTab('equipe')}>Equipe</AngularTab>
-            <AngularTab id="tab-mochila" controls="panel-mochila" selected={tab === 'mochila'} onClick={() => setTab('mochila')}>Mochila</AngularTab>
-            <AngularTab id="tab-pokedex" controls="panel-pokedex" selected={tab === 'pokedex'} onClick={() => setTab('pokedex')}>Pokédex</AngularTab>
+            <AngularTab id="tab-equipe" controls="panel-equipe" selected={tab === 'equipe'} onClick={() => selectTab('equipe')}>Equipe</AngularTab>
+            <AngularTab id="tab-mochila" controls="panel-mochila" selected={tab === 'mochila'} onClick={() => selectTab('mochila')}>Mochila</AngularTab>
+            <AngularTab id="tab-pokedex" controls="panel-pokedex" selected={tab === 'pokedex'} onClick={() => selectTab('pokedex')}>Pokédex</AngularTab>
             {journeyUnlocked && (
-              <AngularTab id="tab-jornada" controls="panel-jornada" selected={tab === 'jornada'} onClick={() => setTab('jornada')}>Jornada</AngularTab>
+              <AngularTab id="tab-jornada" controls="panel-jornada" selected={tab === 'jornada'} onClick={() => selectTab('jornada')}>Jornada</AngularTab>
             )}
-            <AngularTab id="tab-menu" controls="panel-menu" selected={tab === 'menu'} onClick={() => setTab('menu')}>Menu</AngularTab>
+            <AngularTab id="tab-menu" controls="panel-menu" selected={tab === 'menu'} onClick={() => selectTab('menu')}>Menu</AngularTab>
           </nav>
           <div key={tab} id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="panel-wrap">
             {tab === 'equipe' && <TeamPanel state={state} />}
@@ -1005,7 +1061,14 @@ export default function App() {
               />
             )}
             {tab === 'roleta' && rouletteUnlocked && <RoulettePanel state={state} />}
-            {tab === 'jornada' && journeyUnlocked && <JourneyPanel state={state} />}
+            {tab === 'jornada' && journeyUnlocked && (
+              <JourneyPanel
+                state={state}
+                onTravel={() => {
+                  if (window.innerWidth <= 760) selectTab('batalha');
+                }}
+              />
+            )}
             {tab === 'progresso' && progressUnlocked && (
               <ProgressPanel state={state} onRebirthRequest={() => setRebirthConfirm(true)} />
             )}
@@ -1016,29 +1079,29 @@ export default function App() {
       </div>
 
       <nav className="bottom-nav" aria-label="Navegação">
-        <button type="button" data-label="Batalha" className={tab === 'batalha' ? 'is-selected' : ''} aria-current={tab === 'batalha' ? 'page' : undefined} onClick={() => setTab('batalha')}>
+        <button type="button" data-label="Batalha" className={tab === 'batalha' ? 'is-selected' : ''} aria-current={tab === 'batalha' ? 'page' : undefined} onClick={() => selectTab('batalha')}>
           <TabIcon label="Batalha" />
           <span className="tab-label">Batalha</span>
         </button>
-        <button type="button" data-label="Equipe" className={tab === 'equipe' ? 'is-selected' : ''} aria-current={tab === 'equipe' ? 'page' : undefined} onClick={() => setTab('equipe')}>
+        <button type="button" data-label="Equipe" className={tab === 'equipe' ? 'is-selected' : ''} aria-current={tab === 'equipe' ? 'page' : undefined} onClick={() => selectTab('equipe')}>
           <TabIcon label="Equipe" />
           <span className="tab-label">Equipe</span>
         </button>
-        <button type="button" data-label="Mochila" className={tab === 'mochila' ? 'is-selected' : ''} aria-current={tab === 'mochila' ? 'page' : undefined} onClick={() => setTab('mochila')}>
+        <button type="button" data-label="Mochila" className={tab === 'mochila' ? 'is-selected' : ''} aria-current={tab === 'mochila' ? 'page' : undefined} onClick={() => selectTab('mochila')}>
           <TabIcon label="Mochila" />
           <span className="tab-label">Mochila</span>
         </button>
-        <button type="button" data-label="Pokédex" className={tab === 'pokedex' ? 'is-selected' : ''} aria-current={tab === 'pokedex' ? 'page' : undefined} onClick={() => setTab('pokedex')}>
+        <button type="button" data-label="Pokédex" className={tab === 'pokedex' ? 'is-selected' : ''} aria-current={tab === 'pokedex' ? 'page' : undefined} onClick={() => selectTab('pokedex')}>
           <TabIcon label="Pokédex" />
           <span className="tab-label">Pokédex</span>
         </button>
         {journeyUnlocked && (
-          <button type="button" data-label="Jornada" className={tab === 'jornada' ? 'is-selected' : ''} aria-current={tab === 'jornada' ? 'page' : undefined} onClick={() => setTab('jornada')}>
+          <button type="button" data-label="Jornada" className={tab === 'jornada' ? 'is-selected' : ''} aria-current={tab === 'jornada' ? 'page' : undefined} onClick={() => selectTab('jornada')}>
             <TabIcon label="Jornada" />
             <span className="tab-label">Jornada</span>
           </button>
         )}
-        <button type="button" data-label="Menu" className={tab === 'menu' ? 'is-selected' : ''} aria-current={tab === 'menu' ? 'page' : undefined} onClick={() => setTab('menu')}>
+        <button type="button" data-label="Menu" className={tab === 'menu' ? 'is-selected' : ''} aria-current={tab === 'menu' ? 'page' : undefined} onClick={() => selectTab('menu')}>
           <TabIcon label="Menu" />
           <span className="tab-label">Menu</span>
         </button>
@@ -1185,7 +1248,7 @@ export default function App() {
           onDone={() => {
             markAnimationSeen('rebirth');
             setRebirthScene(null);
-            setTab('progresso');
+            selectTab('progresso');
           }}
         />
       )}

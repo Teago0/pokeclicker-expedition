@@ -361,8 +361,9 @@
   border: 5px solid var(--ink); position: relative;
   box-shadow: inset 0 0 0 4px var(--cream);
 }
-.roulette-wheel.is-spinning { animation: wheel-spin 0.55s linear infinite; }
-@keyframes wheel-spin { to { transform: rotate(360deg); } }
+/* Sem animação na roda inteira: quem gira é só o rotor (transição com
+   ease-out até a fatia do prêmio); ponteiro e aro ficam fixos. Girar a
+   roda toda em loop e remover a classe causava o "TP" no fim do giro. */
 .roulette-hub {
   position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
   width: 44px; height: 44px; border-radius: 50%;
@@ -4540,6 +4541,716 @@ body {
   .dex-detail-sprite .pokemon-sprite.is-levitating {
     animation: none !important; transform: translateY(-13px);
   }
+}
+
+/* ===== Revisão 16 (2026-12-16): auditoria Lotes 1+2 — UI que quebrava a jogada =====
+   Placas/rota nunca bloqueiam o sprite de segurar; ginásio sem placa de
+   rota cobrindo o inimigo; mobile com timer/placas compactos e comandos
+   acima da nav; altura baixa encolhe o palco em vez de cortar comandos. */
+.enemy-plate, .partner-plate, .stage-route-card, .boss-timer { pointer-events: none; }
+.stage.is-boss .stage-route-card { display: none; }
+.stage.is-boss .partner-label { display: none; }
+.next-stage-button { width: 100%; }
+.dex-detail-paused {
+  font-size: 12.5px; font-weight: 800; color: #14532d;
+  background: #bbf7d0; border: 2px solid #060b16; border-radius: 999px;
+  padding: 3px 10px;
+}
+@media (max-height: 700px) and (min-width: 761px) {
+  .center-column > .stage { min-height: 220px; }
+  .goal-strip .dialogue-box { font-size: 13px; padding: 6px 12px 7px; }
+  .meter-hint { display: none; }
+  .command-grid .command-button { min-height: 42px; }
+}
+@media (max-width: 760px) {
+  .stage-route-card {
+    top: 8px; right: 8px; max-width: 44%; padding: 4px 8px;
+  }
+  .stage-route-card .stage-route { font-size: 13px; }
+  .stage-route-card .stage-subtitle { display: none; }
+  .enemy-plate { top: 8px; left: 8px; }
+  .hp-plate.databox { width: min(218px, 56vw); }
+  .hp-plate.databox.is-partner { width: min(218px, 56vw); }
+  .boss-timer {
+    top: 8px; bottom: auto; left: auto; right: 8px; transform: none;
+    width: 92px; padding: 2px 8px 5px; font-size: 14px;
+  }
+  .partner-plate { right: 8px; bottom: 8px; }
+  .stage.is-boss .enemy-sprite { top: 30%; right: 2%; }
+  .stage.is-boss .enemy-sprite .pokemon-sprite { width: 118px; height: 118px; }
+  .stage.is-boss .partner-stand { left: 1%; bottom: 2%; }
+  .stage.is-boss .partner-sprite.partner-back { width: 112px; height: 112px; }
+  .stage-notices { top: auto; bottom: 8px; left: 8px; max-width: calc(100% - 16px); }
+  .command-grid .command-button { font-size: 14px; padding-left: 22px; }
+  .command-with-icon { flex-wrap: wrap; justify-content: center; }
+  .side-column { scroll-margin-top: 8px; }
+  .stage { scroll-margin-top: 8px; }
+}
+/* Revisão 16b: no ginásio o inimigo (ancorado na base da caixa) ficava
+   atrás da placa do parceiro — sobe e encolhe só no palco de chefe. */
+.stage.is-boss .enemy-sprite { top: 4%; right: 4%; }
+.stage.is-boss .enemy-sprite .pokemon-sprite { width: 172px; height: 172px; }
+@media (max-width: 760px) {
+  .stage.is-boss .enemy-sprite { top: 15%; right: 2%; }
+  .stage.is-boss .enemy-sprite .pokemon-sprite { width: 104px; height: 104px; }
+  .command-grid .command-sub { font-size: 12px; }
+}
+.stage.is-boss .enemy-sprite { top: 8%; }
+.stage.is-boss .enemy-sprite .pokemon-sprite { width: 190px; height: 190px; }
+@media (max-width: 760px) {
+  .stage.is-boss .enemy-sprite { top: 12%; }
+  .stage.is-boss .enemy-sprite .pokemon-sprite { width: 124px; height: 124px; }
+}
+
+/* ===== Revisão 17 (2026-12-16): cabeçalho de painel não cobre cards =====
+   Print do Thiago: "EQUIPE 5/5 slots" flutuava sobre o 1º card (Beedrill,
+   selo PARCEIRO cortado) ao rolar o painel. Causa: .panel-head sticky
+   (reteste rev. 14) com top:-1px dentro do .panel rolável — o conteúdo
+   passava por baixo e aparecia acima do cabeçalho. Cabeçalho volta a
+   rolar junto com o painel, em todos os painéis (Equipe/Mochila/
+   Pokédex/Jornada/Menu) e nos subtítulos de seção do Menu. */
+.panel-head { position: static; }
+.menu-section > .panel-subtitle { position: static; }
+.panel { scrollbar-gutter: stable; }
+
+/* Revisão 17b: moldura do painel por cima do conteúdo rolado (antes o
+   box-shadow inset ficava sob os cards, que atravessavam a borda em
+   cima/embaixo) + scrollbar própria estilo caixa de diálogo Pokémon
+   (creme/dourado), sem o scrollzinho padrão do navegador. */
+.panel-wrap { position: relative; }
+.panel-wrap::after {
+  content: ''; position: absolute; inset: 0; z-index: 7;
+  pointer-events: none; border-radius: 14px;
+  border: 3px solid #2b2b3a;
+  box-shadow: inset 0 0 0 2px #fffdf4, inset 0 0 0 4px #8a7a52;
+}
+.panel, .team-column, .modal-card {
+  scrollbar-width: thin;
+  scrollbar-color: #c9a227 #f1e5c6;
+}
+.panel::-webkit-scrollbar, .team-column::-webkit-scrollbar,
+.modal-card::-webkit-scrollbar { width: 12px; height: 12px; }
+.panel::-webkit-scrollbar-track, .team-column::-webkit-scrollbar-track,
+.modal-card::-webkit-scrollbar-track {
+  background: #f1e5c6; border-radius: 999px;
+  box-shadow: inset 0 0 0 2px #8a7a52;
+}
+.panel::-webkit-scrollbar-thumb, .team-column::-webkit-scrollbar-thumb,
+.modal-card::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #ffcb05, #c9a227);
+  border: 2px solid #2b2b3a; border-radius: 999px;
+}
+.panel::-webkit-scrollbar-thumb:hover,
+.team-column::-webkit-scrollbar-thumb:hover,
+.modal-card::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #ffd94d, #e0b62e);
+}
+
+/* Revisão 17c: quadrado roxo na revelação Mega + plataforma repetida.
+   Causa do quadrado: .mega-flash era position:fixed dentro de
+   .mega-stage (que tem transform) — fixed dentro de ancestral com
+   transform fica preso à caixa de 260px do palco, e o gradiente
+   radial do flash era cortado nas bordas retas dessa caixa.
+   Flash vira absoluto maior que o palco, com borda 100% transparente;
+   glow só no contorno do sprite, contido. Plataforma: uma imagem só,
+   sem tiling, preenchendo a elipse. */
+.mega-stage .mega-flash {
+  position: absolute; inset: -140px;
+  background: radial-gradient(circle at 50% 50%, #fff 0 22%, rgb(240 171 252 / 0.75) 42%, transparent 68%);
+}
+.mega-stage, .mega-reveal, .mega-reveal .pokemon-sprite { background: transparent; }
+.mega-reveal .mega-contour-glow {
+  filter:
+    drop-shadow(0 0 2px rgb(255 255 255 / 0.95))
+    drop-shadow(0 0 5px rgb(103 232 249 / 0.85))
+    drop-shadow(0 0 9px rgb(168 85 247 / 0.65))
+    drop-shadow(0 0 13px rgb(59 130 246 / 0.4));
+}
+.stage .enemy-platform, .stage .partner-platform {
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: 100% 100%;
+}
+/* ===== Revisão 18 (2026-12-16): quadrado do Mega em batalha + prédios
+   atrás da plataforma. Prints do Thiago: glow do Mega Beedrill parceiro
+   cortado em caixa retangular e os prédios de melhoria (CENTRO/MART)
+   vazando atrás da plataforma do parceiro. Glow: respiro interno no
+   sprite (components/index.tsx) + camadas contidas. Prédios: saem de
+   trás da plataforma e viram fileira central inferior do palco, acima
+   das plataformas (z-index 3), sem cruzar sprite nenhum. */
+.partner-stand.is-mega .partner-sprite.mega-contour-glow {
+  background: transparent;
+  filter:
+    drop-shadow(0 0 2px rgb(255 255 255 / 0.95))
+    drop-shadow(0 0 5px rgb(103 232 249 / 0.85))
+    drop-shadow(0 0 9px rgb(168 85 247 / 0.65))
+    drop-shadow(0 0 13px rgb(59 130 246 / 0.4));
+}
+.stage .improvement-row {
+  left: 50%; right: auto; bottom: 8px; transform: translateX(-50%);
+  z-index: 3; pointer-events: none;
+}
+.stage.is-boss .improvement-row { display: none; }
+/* ===== Polimento UI + Roleta Game Corner (branch local, 16/12/2026) =====
+   Correções pontuais dos piores atravessamentos sem reescrever o palco:
+   timer de chefe que esticava (top+bottom), rota sobre o inimigo,
+   notices sobre o parceiro, glow Mega cortado em linha reta e roleta
+   só-cores. A consolidação estrutural do app.css fica recomendada no
+   relatório; aqui cada regra é escopada e reversível. */
+
+/* Timer: compacto no topo-centro; bottom:auto mata o cartão esticado. */
+.boss-timer {
+  top: 18px; bottom: auto; height: auto; width: 132px;
+  padding: 5px 10px 7px; z-index: 6; line-height: 1.1;
+}
+.boss-timer .segmented-bar { height: 8px; margin-top: 4px; }
+
+/* Rota: no ginásio/chefe ela só disputava o canto com placa do parceiro
+   e escondia o inimigo. Fora do chefe, faixa menor no topo direito. */
+.stage.is-boss .stage-route-card { display: none; }
+.stage-route-card {
+  top: 18px; right: 18px; z-index: 3;
+  max-width: min(250px, 42%); padding: 7px 12px;
+}
+.stage-route-card .stage-subtitle {
+  display: block; margin-top: 2px; font-size: 12px; line-height: 1.25;
+}
+
+/* Avisos: centro inferior do palco, fora das placas e dos sprites;
+   transitórios, sem capturar clique/hold. */
+.stage-notices {
+  top: auto; left: 50%; bottom: 12px; transform: translateX(-50%);
+  width: min(380px, calc(100% - 28px)); z-index: 8;
+  display: grid; gap: 6px; pointer-events: none;
+}
+.stage.is-boss .stage-notices { top: auto; bottom: 12px; }
+.stage-notices .toast,
+.stage-notices .celebration {
+  width: 100%; margin: 0; padding: 7px 11px; font-size: 13px; line-height: 1.3;
+}
+.stage-notices .celebration-stack { display: grid; gap: 6px; }
+.stage-notices .celebration-stack .celebration:nth-child(2) { display: none; }
+
+/* Mega em batalha: mesmo glow contido da cinemática/Pokédex (≤16px),
+   sem moldura retangular do palco e sem sombra dupla sob o sprite. */
+.partner-sprite.mega-contour-glow,
+.enemy-sprite .mega-contour-glow {
+  filter:
+    drop-shadow(0 0 2px rgb(255 255 255 / 0.95))
+    drop-shadow(0 0 5px rgb(103 232 249 / 0.9))
+    drop-shadow(0 0 10px rgb(168 85 247 / 0.75))
+    drop-shadow(0 0 16px rgb(59 130 246 / 0.45));
+}
+.stage.is-mega-active::after,
+.stage.is-synchrony-active::after {
+  box-shadow: none;
+  background: radial-gradient(ellipse at 50% 58%, transparent 52%, rgb(168 85 247 / 0.16) 100%);
+}
+.stage.is-synchrony-active::after {
+  background: radial-gradient(ellipse at 50% 58%, transparent 52%, rgb(42 117 187 / 0.16) 100%);
+}
+.enemy-sprite .pokemon-sprite,
+.partner-sprite { filter: none; }
+.partner-sprite.mega-contour-glow { filter:
+  drop-shadow(0 0 2px rgb(255 255 255 / 0.95))
+  drop-shadow(0 0 5px rgb(103 232 249 / 0.9))
+  drop-shadow(0 0 10px rgb(168 85 247 / 0.75))
+  drop-shadow(0 0 16px rgb(59 130 246 / 0.45));
+}
+.partner-stand { left: 7%; bottom: 6%; }
+.partner-label { display: none; }
+.shiny-sparkle {
+  font-size: 24px; top: 2px; right: 8px;
+  text-shadow: 0 0 8px rgb(255 203 5 / 0.95), 0 2px 0 rgb(6 11 22 / 0.55);
+  animation: shiny-twinkle 900ms ease-in-out infinite alternate;
+}
+@keyframes shiny-twinkle {
+  from { opacity: 0.45; transform: scale(0.82) rotate(-8deg); }
+  to { opacity: 1; transform: scale(1.08) rotate(8deg); }
+}
+
+/* HUD: selo não cobre o nome do botão. */
+.hud-feature { padding-right: 34px; }
+.hud-feature-badge { top: -9px; right: 4px; }
+
+/* Roleta Game Corner: SVG com ícone+rótulo por fatia, ponteiro fixo,
+   luzes no aro, hub Pokébola e legenda na mesma cor da fatia. */
+.roulette-panel { overflow-x: hidden; }
+.roulette-stage {
+  display: grid; justify-items: center; gap: 14px;
+  padding: 14px 10px 12px; border: 3px solid #060b16; border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% 34%, rgb(255 203 5 / 0.30), transparent 58%),
+    linear-gradient(180deg, #312e81 0%, #581c87 58%, #7f1d1d 100%);
+  box-shadow: inset 0 0 0 2px rgb(255 246 216 / 0.35), inset 0 -18px 34px rgb(0 0 0 / 0.35);
+}
+.roulette-wheel {
+  position: relative; width: min(248px, 78vw); height: auto; aspect-ratio: 1;
+  border: 0; border-radius: 50%; background: transparent;
+  box-shadow: 0 16px 30px rgb(0 0 0 / 0.45), 0 0 28px rgb(255 203 5 / 0.28);
+}
+.roulette-wheel::after { content: none; }
+.roulette-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.roulette-rim { fill: #1e1b4b; stroke: #060b16; stroke-width: 5; }
+.roulette-light { fill: #fef3c7; stroke: #92400e; stroke-width: 1.4; }
+.roulette-light.is-alt { fill: #fda4af; }
+.roulette-wheel.is-spinning .roulette-light { animation: roulette-light-blink 360ms steps(2, start) infinite; }
+.roulette-wheel.is-spinning .roulette-light.is-alt { animation-delay: 180ms; }
+@keyframes roulette-light-blink { 50% { opacity: 0.28; } }
+.roulette-rotor {
+  transform-origin: 120px 120px;
+  transition-property: transform;
+  /* Ease-out longo: sai rápido e desacelera suavemente até pousar na
+     fatia do prêmio, sem salto no fim. */
+  transition-timing-function: cubic-bezier(0.25, 0.85, 0.25, 1);
+  will-change: transform;
+}
+.roulette-slice.is-won path:first-child {
+  stroke: #fff7cc; stroke-width: 5;
+  filter: drop-shadow(0 0 7px rgb(255 203 5 / 0.95));
+}
+.roulette-slice-glyph {
+  font-family: var(--font-body); font-size: 25px; font-weight: 900;
+  fill: #2b2b3a; stroke: rgb(255 255 255 / 0.75); stroke-width: 0.7;
+}
+.roulette-slice-label {
+  font-family: var(--font-body); font-size: 12px; font-weight: 900;
+  fill: #171725; stroke: rgb(255 255 255 / 0.62); stroke-width: 0.55;
+  paint-order: stroke;
+}
+.roulette-pointer {
+  position: absolute; z-index: 3; left: 50%; top: -7px;
+  width: 34px; height: 42px; transform: translateX(-50%);
+  background: linear-gradient(180deg, #ffcb05, #f59e0b);
+  border: 3px solid #060b16;
+  clip-path: polygon(50% 100%, 0 18%, 18% 0, 82% 0, 100% 18%);
+  filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.45));
+}
+.roulette-hub-ring { fill: #fff; stroke: #060b16; stroke-width: 4; }
+.roulette-hub-top { fill: #e3350d; }
+.roulette-hub-bottom { fill: #fffdf2; }
+.roulette-hub-band { fill: #060b16; }
+.roulette-hub-button { fill: #fff; stroke: #060b16; stroke-width: 4; }
+.roulette-hub-core { fill: #dbeafe; stroke: #060b16; stroke-width: 2; }
+.roulette-controls { width: 100%; display: grid; gap: 9px; }
+.roulette-controls .panel-hint { color: #f5e9ff; text-align: center; }
+.roulette-controls .qty-row { justify-content: center; }
+.roulette-controls .filter-chip { min-height: 40px; min-width: 52px; }
+.roulette-summary { display: grid; gap: 8px; }
+.roulette-summary-list {
+  display: grid; gap: 6px; margin: 0; padding: 0; list-style: none;
+}
+.roulette-summary-list li {
+  display: flex; align-items: center; gap: 9px;
+  padding: 6px 9px; border: 2px solid; border-radius: 12px;
+  background: rgb(255 255 255 / 0.62); font-weight: 800;
+}
+.roulette-prize-icon { flex: none; object-fit: contain; image-rendering: pixelated; }
+.roulette-prize-glyph {
+  display: inline-grid; place-items: center; border-radius: 50%;
+  background: #ffcb05; border: 2px solid #060b16; color: #2b2b3a;
+  font-weight: 900; line-height: 1;
+}
+.roulette-legend {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  margin: 0; padding: 0; list-style: none;
+}
+.roulette-legend li {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  padding: 6px 7px; border: 2px solid rgb(138 122 82 / 0.45);
+  border-radius: 12px; background: rgb(255 255 255 / 0.48);
+  font-size: 12.5px; font-weight: 750; line-height: 1.2;
+}
+.roulette-legend li.is-won {
+  border-color: #b45309; background: #fef3c7;
+  box-shadow: 0 0 0 2px rgb(255 203 5 / 0.45);
+}
+.roulette-legend-swatch {
+  flex: none; width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid #060b16;
+}
+.roulette-legend-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
+/* Alvos de toque e navegação mobile como telas, sem painel escondido. */
+.filter-chip, .dex-detail-head button, .dex-mega-stones button { min-height: 40px; }
+@media (max-width: 760px) {
+  .boss-timer { top: 12px; width: 118px; padding: 4px 8px 6px; font-size: 14px; }
+  .enemy-plate { top: 14px; left: 12px; }
+  .partner-plate { right: 12px; bottom: 14px; }
+  .hp-plate.databox.is-foe, .hp-plate.databox.is-partner { width: min(248px, 68vw); }
+  .stage-route-card { top: 12px; right: 12px; max-width: 38%; padding: 5px 8px; }
+  .stage-route-card .stage-route { font-size: 14px; white-space: nowrap; }
+  .stage-route-card .stage-subtitle { display: none; }
+  .stage-notices { bottom: 8px; width: min(340px, calc(100% - 20px)); }
+  .enemy-sprite { right: 3%; top: 29%; }
+  .partner-stand { left: 3%; bottom: 5%; }
+  .roulette-wheel { width: min(232px, 76vw); }
+  .roulette-legend { grid-template-columns: 1fr; }
+  .hud-feature { padding-right: 30px; }
+  /* Uma tela por vez: Batalha mostra batalha; demais abas mostram painel. */
+  .game-shell[data-tab='batalha'] .side-column { display: none; }
+  .game-shell:not([data-tab='batalha']) .center-column,
+  .game-shell:not([data-tab='batalha']) .team-column { display: none; }
+  .game-shell:not([data-tab='batalha']) .side-column { scroll-margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .roulette-rotor { transition-duration: 1ms !important; }
+  .roulette-wheel.is-spinning .roulette-light,
+  .shiny-sparkle { animation: none !important; }
+}
+
+/* Ajuste fino pós-print: batalha mobile acima da bottom-nav e avisos
+   mais estreitos que o palco (não virar faixa sobre os dois sprites). */
+.stage-notices { width: min(340px, calc(100% - 28px)); }
+@media (max-width: 760px) {
+  .game-shell { gap: 6px; padding-top: 7px; }
+  .hud { padding: 6px 9px; gap: 5px; }
+  .hud-title { font-size: 16px; }
+  .hud-feature { min-height: 34px; padding-top: 3px; padding-bottom: 3px; }
+  .center-column { gap: 5px; }
+  .stage {
+    height: clamp(208px, calc(100dvh - 636px), 320px);
+    min-height: clamp(208px, calc(100dvh - 636px), 320px);
+  }
+  .goal-strip .dialogue-box { padding: 6px 10px 7px; font-size: 13px; line-height: 1.22; }
+  .goal-strip .segmented-bar { height: 9px; margin-top: 4px; }
+  .meter-strip { padding: 4px 9px; gap: 3px; }
+  .meter-hint { display: none; }
+  .command-grid { padding: 6px; gap: 5px; }
+  .command-grid .command-button {
+    min-height: 44px; padding-top: 4px; padding-bottom: 4px; line-height: 1.15;
+  }
+}
+.menu-section .panel-actions { display: grid; gap: 8px; }
+.menu-section .panel-actions .command-button { width: 100%; }
+@media (max-width: 760px) {
+  /* Detalhe da Pokédex ocupa a coluna central: ele vira a tela, e a
+     lista só volta ao fechar/trocar de aba. */
+  .game-shell[data-tab='pokedex']:has(.dex-detail-screen) .center-column { display: flex; }
+  .game-shell[data-tab='pokedex']:has(.dex-detail-screen) .side-column { display: none; }
+}
+.bottom-nav { z-index: 60; }
+.buff-row { z-index: 9; }
+
+/* Chefe/ginásio: sprites menores e placas sem esconder o inimigo.
+   Avisos viram toast global inferior, fora do palco de batalha. */
+.stage-notices {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  width: min(380px, calc(100vw - 28px)); z-index: 70;
+}
+.stage.is-boss .enemy-sprite { top: 14%; right: 7%; }
+.stage.is-boss .enemy-sprite .pokemon-sprite { width: 172px; height: 172px; }
+.stage.is-boss .partner-sprite.partner-back { width: 184px; height: 184px; }
+.stage.is-boss .partner-plate { bottom: 12px; right: 14px; }
+@media (max-width: 760px) {
+  .stage-notices { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  .stage.is-boss {
+    height: clamp(248px, calc(100dvh - 596px), 330px);
+    min-height: clamp(248px, calc(100dvh - 596px), 330px);
+  }
+  .stage.is-boss .boss-timer {
+    left: auto; right: 12px; transform: none; width: 104px;
+  }
+  .stage.is-boss .hp-plate.databox.is-foe,
+  .stage.is-boss .hp-plate.databox.is-partner { width: min(218px, 60vw); }
+  .stage.is-boss .enemy-sprite { top: 25%; right: 4%; }
+  .stage.is-boss .enemy-sprite .pokemon-sprite { width: 118px; height: 118px; }
+  .stage.is-boss .partner-stand { left: 4%; bottom: 6%; }
+  .stage.is-boss .partner-sprite.partner-back { width: 122px; height: 122px; }
+  .stage.is-boss .partner-plate { right: 10px; bottom: 10px; }
+}
+.stage-notices, .stage.is-boss .stage-notices { top: auto; }
+.stage.is-boss .enemy-platform { width: 214px; height: 54px; }
+.stage.is-boss .partner-platform { width: 202px; height: 51px; }
+@media (max-width: 760px) {
+  .stage.is-boss { flex: none; }
+  .stage.is-boss .enemy-platform { width: 150px; height: 38px; }
+  .stage.is-boss .partner-platform { width: 146px; height: 37px; }
+}
+.stage.is-boss .stage-notices { bottom: 24px; }
+@media (max-width: 760px) {
+  .stage.is-boss .stage-notices { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  .stage.is-boss .enemy-sprite { top: 17%; }
+}
+
+/* ===== Polimento UI + Roleta Game Corner (branch local, 16/12/2026) =====
+   Correções pontuais dos piores atravessamentos sem reescrever o palco:
+   timer de chefe que esticava (top+bottom), rota sobre o inimigo,
+   notices sobre o parceiro, glow Mega cortado em linha reta e roleta
+   só-cores. A consolidação estrutural do app.css fica recomendada no
+   relatório; aqui cada regra é escopada e reversível. */
+
+/* Timer: compacto no topo-centro; bottom:auto mata o cartão esticado. */
+.boss-timer {
+  top: 18px; bottom: auto; height: auto; width: 132px;
+  padding: 5px 10px 7px; z-index: 6; line-height: 1.1;
+}
+.boss-timer .segmented-bar { height: 8px; margin-top: 4px; }
+
+/* Rota: no ginásio/chefe ela só disputava o canto com placa do parceiro
+   e escondia o inimigo. Fora do chefe, faixa menor no topo direito. */
+.stage.is-boss .stage-route-card { display: none; }
+.stage-route-card {
+  top: 18px; right: 18px; z-index: 3;
+  max-width: min(250px, 42%); padding: 7px 12px;
+}
+.stage-route-card .stage-subtitle {
+  display: block; margin-top: 2px; font-size: 12px; line-height: 1.25;
+}
+
+/* Avisos: centro inferior do palco, fora das placas e dos sprites;
+   transitórios, sem capturar clique/hold. */
+.stage-notices {
+  top: auto; left: 50%; bottom: 12px; transform: translateX(-50%);
+  width: min(380px, calc(100% - 28px)); z-index: 8;
+  display: grid; gap: 6px; pointer-events: none;
+}
+.stage.is-boss .stage-notices { top: auto; bottom: 12px; }
+.stage-notices .toast,
+.stage-notices .celebration {
+  width: 100%; margin: 0; padding: 7px 11px; font-size: 13px; line-height: 1.3;
+}
+.stage-notices .celebration-stack { display: grid; gap: 6px; }
+.stage-notices .celebration-stack .celebration:nth-child(2) { display: none; }
+
+/* Mega em batalha: mesmo glow contido da cinemática/Pokédex (≤16px),
+   sem moldura retangular do palco e sem sombra dupla sob o sprite. */
+.partner-sprite.mega-contour-glow,
+.enemy-sprite .mega-contour-glow {
+  filter:
+    drop-shadow(0 0 2px rgb(255 255 255 / 0.95))
+    drop-shadow(0 0 5px rgb(103 232 249 / 0.9))
+    drop-shadow(0 0 10px rgb(168 85 247 / 0.75))
+    drop-shadow(0 0 16px rgb(59 130 246 / 0.45));
+}
+.stage.is-mega-active::after,
+.stage.is-synchrony-active::after {
+  box-shadow: none;
+  background: radial-gradient(ellipse at 50% 58%, transparent 52%, rgb(168 85 247 / 0.16) 100%);
+}
+.stage.is-synchrony-active::after {
+  background: radial-gradient(ellipse at 50% 58%, transparent 52%, rgb(42 117 187 / 0.16) 100%);
+}
+.enemy-sprite .pokemon-sprite,
+.partner-sprite { filter: none; }
+.partner-sprite.mega-contour-glow { filter:
+  drop-shadow(0 0 2px rgb(255 255 255 / 0.95))
+  drop-shadow(0 0 5px rgb(103 232 249 / 0.9))
+  drop-shadow(0 0 10px rgb(168 85 247 / 0.75))
+  drop-shadow(0 0 16px rgb(59 130 246 / 0.45));
+}
+.partner-stand { left: 7%; bottom: 6%; }
+.partner-label { display: none; }
+.shiny-sparkle {
+  font-size: 24px; top: 2px; right: 8px;
+  text-shadow: 0 0 8px rgb(255 203 5 / 0.95), 0 2px 0 rgb(6 11 22 / 0.55);
+  animation: shiny-twinkle 900ms ease-in-out infinite alternate;
+}
+@keyframes shiny-twinkle {
+  from { opacity: 0.45; transform: scale(0.82) rotate(-8deg); }
+  to { opacity: 1; transform: scale(1.08) rotate(8deg); }
+}
+
+/* HUD: selo não cobre o nome do botão. */
+.hud-feature { padding-right: 34px; }
+.hud-feature-badge { top: -9px; right: 4px; }
+
+/* Roleta Game Corner: SVG com ícone+rótulo por fatia, ponteiro fixo,
+   luzes no aro, hub Pokébola e legenda na mesma cor da fatia. */
+.roulette-panel { overflow-x: hidden; }
+.roulette-stage {
+  display: grid; justify-items: center; gap: 14px;
+  padding: 14px 10px 12px; border: 3px solid #060b16; border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% 34%, rgb(255 203 5 / 0.30), transparent 58%),
+    linear-gradient(180deg, #312e81 0%, #581c87 58%, #7f1d1d 100%);
+  box-shadow: inset 0 0 0 2px rgb(255 246 216 / 0.35), inset 0 -18px 34px rgb(0 0 0 / 0.35);
+}
+.roulette-wheel {
+  position: relative; width: min(248px, 78vw); height: auto; aspect-ratio: 1;
+  border: 0; border-radius: 50%; background: transparent;
+  box-shadow: 0 16px 30px rgb(0 0 0 / 0.45), 0 0 28px rgb(255 203 5 / 0.28);
+}
+.roulette-wheel::after { content: none; }
+.roulette-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.roulette-rim { fill: #1e1b4b; stroke: #060b16; stroke-width: 5; }
+.roulette-light { fill: #fef3c7; stroke: #92400e; stroke-width: 1.4; }
+.roulette-light.is-alt { fill: #fda4af; }
+.roulette-wheel.is-spinning .roulette-light { animation: roulette-light-blink 360ms steps(2, start) infinite; }
+.roulette-wheel.is-spinning .roulette-light.is-alt { animation-delay: 180ms; }
+@keyframes roulette-light-blink { 50% { opacity: 0.28; } }
+.roulette-rotor {
+  transform-origin: 120px 120px;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.12, 0.72, 0.08, 1);
+  will-change: transform;
+}
+.roulette-slice.is-won path:first-child {
+  stroke: #fff7cc; stroke-width: 5;
+  filter: drop-shadow(0 0 7px rgb(255 203 5 / 0.95));
+}
+.roulette-slice-glyph {
+  font-family: var(--font-body); font-size: 25px; font-weight: 900;
+  fill: #2b2b3a; stroke: rgb(255 255 255 / 0.75); stroke-width: 0.7;
+}
+.roulette-slice-label {
+  font-family: var(--font-body); font-size: 12px; font-weight: 900;
+  fill: #171725; stroke: rgb(255 255 255 / 0.62); stroke-width: 0.55;
+  paint-order: stroke;
+}
+.roulette-pointer {
+  position: absolute; z-index: 3; left: 50%; top: -7px;
+  width: 34px; height: 42px; transform: translateX(-50%);
+  background: linear-gradient(180deg, #ffcb05, #f59e0b);
+  border: 3px solid #060b16;
+  clip-path: polygon(50% 100%, 0 18%, 18% 0, 82% 0, 100% 18%);
+  filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.45));
+}
+.roulette-hub-ring { fill: #fff; stroke: #060b16; stroke-width: 4; }
+.roulette-hub-top { fill: #e3350d; }
+.roulette-hub-bottom { fill: #fffdf2; }
+.roulette-hub-band { fill: #060b16; }
+.roulette-hub-button { fill: #fff; stroke: #060b16; stroke-width: 4; }
+.roulette-hub-core { fill: #dbeafe; stroke: #060b16; stroke-width: 2; }
+.roulette-controls { width: 100%; display: grid; gap: 9px; }
+.roulette-controls .panel-hint { color: #f5e9ff; text-align: center; }
+.roulette-controls .qty-row { justify-content: center; }
+.roulette-controls .filter-chip { min-height: 40px; min-width: 52px; }
+.roulette-summary { display: grid; gap: 8px; }
+.roulette-summary-list {
+  display: grid; gap: 6px; margin: 0; padding: 0; list-style: none;
+}
+.roulette-summary-list li {
+  display: flex; align-items: center; gap: 9px;
+  padding: 6px 9px; border: 2px solid; border-radius: 12px;
+  background: rgb(255 255 255 / 0.62); font-weight: 800;
+}
+.roulette-prize-icon { flex: none; object-fit: contain; image-rendering: pixelated; }
+.roulette-prize-glyph {
+  display: inline-grid; place-items: center; border-radius: 50%;
+  background: #ffcb05; border: 2px solid #060b16; color: #2b2b3a;
+  font-weight: 900; line-height: 1;
+}
+.roulette-legend {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  margin: 0; padding: 0; list-style: none;
+}
+.roulette-legend li {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  padding: 6px 7px; border: 2px solid rgb(138 122 82 / 0.45);
+  border-radius: 12px; background: rgb(255 255 255 / 0.48);
+  font-size: 12.5px; font-weight: 750; line-height: 1.2;
+}
+.roulette-legend li.is-won {
+  border-color: #b45309; background: #fef3c7;
+  box-shadow: 0 0 0 2px rgb(255 203 5 / 0.45);
+}
+.roulette-legend-swatch {
+  flex: none; width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid #060b16;
+}
+.roulette-legend-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
+/* Alvos de toque e navegação mobile como telas, sem painel escondido. */
+.filter-chip, .dex-detail-head button, .dex-mega-stones button { min-height: 40px; }
+@media (max-width: 760px) {
+  .boss-timer { top: 12px; width: 118px; padding: 4px 8px 6px; font-size: 14px; }
+  .enemy-plate { top: 14px; left: 12px; }
+  .partner-plate { right: 12px; bottom: 14px; }
+  .hp-plate.databox.is-foe, .hp-plate.databox.is-partner { width: min(248px, 68vw); }
+  .stage-route-card { top: 12px; right: 12px; max-width: 38%; padding: 5px 8px; }
+  .stage-route-card .stage-route { font-size: 14px; white-space: nowrap; }
+  .stage-route-card .stage-subtitle { display: none; }
+  .stage-notices { bottom: 8px; width: min(340px, calc(100% - 20px)); }
+  .enemy-sprite { right: 3%; top: 29%; }
+  .partner-stand { left: 3%; bottom: 5%; }
+  .roulette-wheel { width: min(232px, 76vw); }
+  .roulette-legend { grid-template-columns: 1fr; }
+  .hud-feature { padding-right: 30px; }
+  /* Uma tela por vez: Batalha mostra batalha; demais abas mostram painel. */
+  .game-shell[data-tab='batalha'] .side-column { display: none; }
+  .game-shell:not([data-tab='batalha']) .center-column,
+  .game-shell:not([data-tab='batalha']) .team-column { display: none; }
+  .game-shell:not([data-tab='batalha']) .side-column { scroll-margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .roulette-rotor { transition-duration: 1ms !important; }
+  .roulette-wheel.is-spinning .roulette-light,
+  .shiny-sparkle { animation: none !important; }
+}
+
+/* Ajuste fino pós-print: batalha mobile acima da bottom-nav e avisos
+   mais estreitos que o palco (não virar faixa sobre os dois sprites). */
+.stage-notices { width: min(340px, calc(100% - 28px)); }
+@media (max-width: 760px) {
+  .game-shell { gap: 6px; padding-top: 7px; }
+  .hud { padding: 6px 9px; gap: 5px; }
+  .hud-title { font-size: 16px; }
+  .hud-feature { min-height: 34px; padding-top: 3px; padding-bottom: 3px; }
+  .center-column { gap: 5px; }
+  .stage {
+    height: clamp(208px, calc(100dvh - 636px), 320px);
+    min-height: clamp(208px, calc(100dvh - 636px), 320px);
+  }
+  .goal-strip .dialogue-box { padding: 6px 10px 7px; font-size: 13px; line-height: 1.22; }
+  .goal-strip .segmented-bar { height: 9px; margin-top: 4px; }
+  .meter-strip { padding: 4px 9px; gap: 3px; }
+  .meter-hint { display: none; }
+  .command-grid { padding: 6px; gap: 5px; }
+  .command-grid .command-button {
+    min-height: 44px; padding-top: 4px; padding-bottom: 4px; line-height: 1.15;
+  }
+}
+.menu-section .panel-actions { display: grid; gap: 8px; }
+.menu-section .panel-actions .command-button { width: 100%; }
+@media (max-width: 760px) {
+  /* Detalhe da Pokédex ocupa a coluna central: ele vira a tela, e a
+     lista só volta ao fechar/trocar de aba. */
+  .game-shell[data-tab='pokedex']:has(.dex-detail-screen) .center-column { display: flex; }
+  .game-shell[data-tab='pokedex']:has(.dex-detail-screen) .side-column { display: none; }
+}
+.bottom-nav { z-index: 60; }
+.buff-row { z-index: 9; }
+
+/* Chefe/ginásio: sprites menores e placas sem esconder o inimigo.
+   Avisos viram toast global inferior, fora do palco de batalha. */
+.stage-notices {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  width: min(380px, calc(100vw - 28px)); z-index: 70;
+}
+.stage.is-boss .enemy-sprite { top: 14%; right: 7%; }
+.stage.is-boss .enemy-sprite .pokemon-sprite { width: 172px; height: 172px; }
+.stage.is-boss .partner-sprite.partner-back { width: 184px; height: 184px; }
+.stage.is-boss .partner-plate { bottom: 12px; right: 14px; }
+@media (max-width: 760px) {
+  .stage-notices { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  .stage.is-boss {
+    height: clamp(248px, calc(100dvh - 596px), 330px);
+    min-height: clamp(248px, calc(100dvh - 596px), 330px);
+  }
+  .stage.is-boss .boss-timer {
+    left: auto; right: 12px; transform: none; width: 104px;
+  }
+  .stage.is-boss .hp-plate.databox.is-foe,
+  .stage.is-boss .hp-plate.databox.is-partner { width: min(218px, 60vw); }
+  .stage.is-boss .enemy-sprite { top: 25%; right: 4%; }
+  .stage.is-boss .enemy-sprite .pokemon-sprite { width: 118px; height: 118px; }
+  .stage.is-boss .partner-stand { left: 4%; bottom: 6%; }
+  .stage.is-boss .partner-sprite.partner-back { width: 122px; height: 122px; }
+  .stage.is-boss .partner-plate { right: 10px; bottom: 10px; }
+}
+.stage-notices, .stage.is-boss .stage-notices { top: auto; }
+.stage.is-boss .enemy-platform { width: 214px; height: 54px; }
+.stage.is-boss .partner-platform { width: 202px; height: 51px; }
+@media (max-width: 760px) {
+  .stage.is-boss { flex: none; }
+  .stage.is-boss .enemy-platform { width: 150px; height: 38px; }
+  .stage.is-boss .partner-platform { width: 146px; height: 37px; }
+}
+.stage.is-boss .stage-notices { bottom: 24px; }
+@media (max-width: 760px) {
+  .stage.is-boss .stage-notices { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  .stage.is-boss .enemy-sprite { top: 17%; }
 }
 
 

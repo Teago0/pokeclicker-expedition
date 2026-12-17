@@ -90,5 +90,6 @@ export function applyPrestige(
     lastSeenAt: now,
   };
   events.push({ type: 'rebirth', pmGained, runNumber: reborn.runNumber });
-  return { state: spawnEnemy(reborn, { next: () => 0 }, now), events };
+  // RNG neutro: zero garantia shiny no 1º encontro pós-Rebirth.
+  return { state: spawnEnemy(reborn, { next: () => 0.5 }, now), events };
 }

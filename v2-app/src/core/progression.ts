@@ -1,5 +1,6 @@
 import { BALANCE } from '../config/balance';
 import { MEGA_STONES, megaStoneById, type MegaStoneId } from '../data/mega';
+import { stageByIndex } from '../data/routes';
 import { grantMegaStone } from './engine';
 import type { GameEvent, GameState } from './types';
 
@@ -64,6 +65,13 @@ export function stoneAction(state: GameState, stoneId: string): StoneAction {
   }
   switch (stone.source) {
     case 'challenge':
+      if (stone.stage && stone.stage > state.maxStageUnlocked) {
+        return {
+          kind: 'locked',
+          label: `Chegue em ${stageByIndex(stone.stage).name} nesta jornada para desafiar`,
+          detail: stone.sourceLabel,
+        };
+      }
       return { kind: 'challenge', label: 'Desafiar', detail: stone.sourceLabel };
     case 'dex-claim':
       return stone.dexSpeciesId && state.dexCaught.includes(stone.dexSpeciesId)

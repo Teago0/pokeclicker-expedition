@@ -29,7 +29,8 @@ import {
 } from '../core/engine';
 import { applyOffline, offlineProgress, type OfflineReport } from '../core/offline';
 import { applyPrestige } from '../core/prestige';
-import { claimFuji, claimStone, loadPreset, savePreset } from '../core/progression';
+import { claimFuji, claimStone, loadPreset, savePreset, stoneAction } from '../core/progression';
+import { speciesById } from '../data/pokemon';
 import {
   beginRun,
   buyTalent,
@@ -258,8 +259,13 @@ export const useGameStore = create<GameStore>((set, get) => {
       const before = get().state;
       const { state, events } = throwBall(before, systemRng, Date.now());
       if (state === before) {
+        const masterOnly = (before.inventory['master-ball'] ?? 0) > 0;
         get().showToast(
-          before.boss ? 'Pokémon de treinador não pode ser capturado!' : 'Sem Pokébolas! Compre na Mochila.',
+          before.boss
+            ? 'Pokémon de treinador não pode ser capturado!'
+            : masterOnly
+              ? 'Só restou a Master Ball: ela nunca sai sozinha. Selecione-a na Mochila para usar de propósito.'
+              : 'Sem Pokébolas! Compre na Mochila.',
         );
       }
       apply(state, events);
@@ -315,9 +321,19 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
     buySlot: () => {
       const before = get().state;
-      const after = buySlot(before);
+      let after = buySlot(before);
       if (after === before) get().showToast('₽ insuficiente para o slot.');
-      else audio.purchase();
+      else {
+        audio.purchase();
+        // Slot novo já equipa quem esperava na Caixa (e avisa).
+        if (after.box.length > 0 && after.team.length < after.slotsUnlocked) {
+          const name = speciesById(after.box[0].speciesId).name;
+          after = bringFromBox(after, 0);
+          get().showToast(`Slot aberto! ${name} saiu da Caixa e entrou no time.`);
+        } else {
+          get().showToast('Slot do time aberto! Capture ou traga alguém da Caixa.');
+        }
+      }
       apply(after);
     },
     buyImprovement: (id) => {
@@ -453,8 +469,9 @@ export const useGameStore = create<GameStore>((set, get) => {
     },
     challengeStone: (stoneId) => {
       audio.unlock();
-      const { state, events } = startStoneChallenge(get().state, stoneId, systemRng, Date.now());
-      if (state === get().state) get().showToast('Desafio indisponível agora.');
+      const before = get().state;
+      const { state, events } = startStoneChallenge(before, stoneId, systemRng, Date.now());
+      if (state === before) get().showToast(stoneAction(before, stoneId).label);
       apply(state, events);
     },
     rebirth: () => {

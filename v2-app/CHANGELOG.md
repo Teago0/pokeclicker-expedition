@@ -1,20 +1,36 @@
 # Changelog
 
-## [Não lançado] — Assets, mobile, acessibilidade e performance (2026-12-16)
+## [Não lançado] — Revisão 20: PR #15 do Renan (assets, mobile, a11y, performance)
 
-- **Testes de assets em clone limpo**: os 6 testes que procuravam
-  `public/sprites/...` ou caminho `.gif` agora validam o manifesto
-  embutido `SPRITE_DATA` e os pixels do databox decodificados do data
-  URI. Cobertura mantida: 170 costas + 170 shiny, plataformas e databox.
-- **Mobile/acessibilidade**: `viewport-fit=cover` para safe-area iOS,
-  navegação inferior com `aria-current`, tabs ligadas ao `tabpanel`,
-  modal com foco inicial, trap de Tab, Esc e retorno de foco.
+- **Mobile/acessibilidade** (PR #15, draikameta): `viewport-fit=cover`
+  para safe-area iOS, navegação inferior com `aria-current`, tabs com
+  `id`/`aria-controls` ligadas ao `tabpanel`, modal com foco inicial,
+  trap de Tab, Esc e retorno de foco.
 - **Reduced-motion**: Mega levitando também para de animar.
-- **Performance**: fontes Fontsource só latin/latin-ext; CSS do build
-  caiu de 493,85 kB para 387,81 kB (gzip 285,13 → 207,62 kB). JS segue
-  grande por sprites embutidos; code-splitting fica para decisão futura
-  porque o standalone atual espera um JS/CSS.
-- Selo do Menu: revisão 16.
+- **Performance**: fontes Fontsource só latin/latin-ext.
+- **Testes de assets em clone limpo** (árvore publicada): validação via
+  manifesto embutido `SPRITE_DATA`; no canônico, via `public/sprites`.
+- Selo do Menu: revisão 20.
+
+## [Não lançado] — Auditoria 16/12: Lotes 1+2 (2026-12-16)
+
+- **Master Ball protegida**: captura automática nunca usa Master (nem
+  selecionada, nem fallback); só lançamento manual com ela selecionada.
+  Sem bola comum, avisa sem arremessar.
+- **Metal Coat usável**: evolui Onix→Steelix e Scyther→Scizor (Equipe e
+  Mochila); item não vendido saiu da loja (sem botão ₽0).
+- **Evento Mega sem teleporte/prisão**: desafio exige a etapa liberada
+  nesta jornada e, ao vencer/perder/fugir, volta à etapa de origem;
+  ginásio vencido mostra "Próxima etapa".
+- **Roleta sem farm**: custo e prêmio em ₽ pela progressão (maior etapa/
+  insígnias), não pela rota atual — Rota 1 não barateia o giro pago.
+- **Mobile/UI**: abas levam ao painel; placa da rota some no ginásio e
+  encolhe no mobile; timer/placas compactos e sem bloquear o sprite;
+  resultado da captura só após a bola pousar; derrota por tempo vira
+  diálogo com dica; segurar Atacar = segurar o selvagem/Espaço
+  (Sincronia unificada); sem shiny falso atrás do inicial; Pokédex
+  avisa a pausa; Rare Candy/pedras com Usar na Mochila; slot novo
+  equipa quem estava na Caixa e avisa.
 
 ## [Não lançado] — Reteste da revisão 14 (2026-12-16)
 
