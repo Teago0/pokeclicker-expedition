@@ -4592,11 +4592,81 @@ body {
 @media (max-width: 760px) {
   .stage.is-boss .enemy-sprite { top: 15%; right: 2%; }
   .stage.is-boss .enemy-sprite .pokemon-sprite { width: 104px; height: 104px; }
-  .command-grid .command-sub { font-size: 11px; }
+  .command-grid .command-sub { font-size: 12px; }
 }
 .stage.is-boss .enemy-sprite { top: 8%; }
 .stage.is-boss .enemy-sprite .pokemon-sprite { width: 190px; height: 190px; }
 @media (max-width: 760px) {
   .stage.is-boss .enemy-sprite { top: 12%; }
   .stage.is-boss .enemy-sprite .pokemon-sprite { width: 124px; height: 124px; }
+}
+
+/* ===== Revisão 17 (2026-12-16): cabeçalho de painel não cobre cards =====
+   Print do Thiago: "EQUIPE 5/5 slots" flutuava sobre o 1º card (Beedrill,
+   selo PARCEIRO cortado) ao rolar o painel. Causa: .panel-head sticky
+   (reteste rev. 14) com top:-1px dentro do .panel rolável — o conteúdo
+   passava por baixo e aparecia acima do cabeçalho. Cabeçalho volta a
+   rolar junto com o painel, em todos os painéis (Equipe/Mochila/
+   Pokédex/Jornada/Menu) e nos subtítulos de seção do Menu. */
+.panel-head { position: static; }
+.menu-section > .panel-subtitle { position: static; }
+.panel { scrollbar-gutter: stable; }
+
+/* Revisão 17b: moldura do painel por cima do conteúdo rolado (antes o
+   box-shadow inset ficava sob os cards, que atravessavam a borda em
+   cima/embaixo) + scrollbar própria estilo caixa de diálogo Pokémon
+   (creme/dourado), sem o scrollzinho padrão do navegador. */
+.panel-wrap { position: relative; }
+.panel-wrap::after {
+  content: ''; position: absolute; inset: 0; z-index: 7;
+  pointer-events: none; border-radius: 14px;
+  border: 3px solid #2b2b3a;
+  box-shadow: inset 0 0 0 2px #fffdf4, inset 0 0 0 4px #8a7a52;
+}
+.panel, .team-column, .modal-card {
+  scrollbar-width: thin;
+  scrollbar-color: #c9a227 #f1e5c6;
+}
+.panel::-webkit-scrollbar, .team-column::-webkit-scrollbar,
+.modal-card::-webkit-scrollbar { width: 12px; height: 12px; }
+.panel::-webkit-scrollbar-track, .team-column::-webkit-scrollbar-track,
+.modal-card::-webkit-scrollbar-track {
+  background: #f1e5c6; border-radius: 999px;
+  box-shadow: inset 0 0 0 2px #8a7a52;
+}
+.panel::-webkit-scrollbar-thumb, .team-column::-webkit-scrollbar-thumb,
+.modal-card::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #ffcb05, #c9a227);
+  border: 2px solid #2b2b3a; border-radius: 999px;
+}
+.panel::-webkit-scrollbar-thumb:hover,
+.team-column::-webkit-scrollbar-thumb:hover,
+.modal-card::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #ffd94d, #e0b62e);
+}
+
+/* Revisão 17c: quadrado roxo na revelação Mega + plataforma repetida.
+   Causa do quadrado: .mega-flash era position:fixed dentro de
+   .mega-stage (que tem transform) — fixed dentro de ancestral com
+   transform fica preso à caixa de 260px do palco, e o gradiente
+   radial do flash era cortado nas bordas retas dessa caixa.
+   Flash vira absoluto maior que o palco, com borda 100% transparente;
+   glow só no contorno do sprite, contido. Plataforma: uma imagem só,
+   sem tiling, preenchendo a elipse. */
+.mega-stage .mega-flash {
+  position: absolute; inset: -140px;
+  background: radial-gradient(circle at 50% 50%, #fff 0 22%, rgb(240 171 252 / 0.75) 42%, transparent 68%);
+}
+.mega-stage, .mega-reveal, .mega-reveal .pokemon-sprite { background: transparent; }
+.mega-reveal .mega-contour-glow {
+  filter:
+    drop-shadow(0 0 2px rgb(255 255 255 / 0.95))
+    drop-shadow(0 0 5px rgb(103 232 249 / 0.85))
+    drop-shadow(0 0 9px rgb(168 85 247 / 0.65))
+    drop-shadow(0 0 13px rgb(59 130 246 / 0.4));
+}
+.stage .enemy-platform, .stage .partner-platform {
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: 100% 100%;
 }
