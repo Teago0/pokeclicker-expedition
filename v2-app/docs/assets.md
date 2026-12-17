@@ -116,3 +116,38 @@ carregados sob demanda (só o inimigo/parceiro atuais), para não
 inflar o JS. Uso: inimigo, parceiro de costas, captura e revelação
 Mega. `prefers-reduced-motion`, forma sem GIF ou erro de carga caem
 para o PNG estático. Painéis/Pokédex continuam estáticos (performance).
+
+## Loader e publicação (revisão 24 — não repetir revisões 21/22)
+
+Como o jogo carrega asset, em qualquer ambiente:
+
+| Asset | Mecanismo | Publicado `/v2/` | Dev local | Standalone `file://` |
+|---|---|---|---|---|
+| Sprites PNG (743) | Embutidos em `src/data/spriteData.ts` (data URI) | Dentro do JS | Dentro do JS | Dentro do HTML |
+| GIFs animados (680) | `anim/[back/][shiny/]<id>.txt` base64 sob demanda → blob URL | `public/v2/anim/` versionado | Vite serve `../public/v2/anim` em `/anim/` (só `serve`) | Sem acesso: cai no PNG estático |
+| Fontes Fontsource | Embutidas no CSS (`assetsInlineLimit` no `vite.config.ts`) | Dentro do CSS | Dentro do CSS | Dentro do HTML |
+
+**Não** referenciar sprite por caminho de arquivo (`sprites/...`): a
+árvore `public/sprites/` da raiz é a do jogo atual e só tem Pokémon de
+frente + itens — back/shiny/ui/ui-items/icons/types/badges/animated não
+existem lá e dão 404 (regressão da revisão 22, corrigida na 24). A
+alternativa de versionar a árvore completa foi descartada por duplicar
+~1.238 binários de dados que já estão no repo (`spriteData.ts` +
+`anim/*.txt`).
+
+Checklist de publicação em `public/v2/` (só com aprovação do Thiago):
+
+```bash
+cd v2-app
+npm run check
+VITE_BASE=/pokeclicker-expedition/v2/ npm run build
+node scripts/verify-build.mjs          # dist/ publicável?
+# copiar dist/index.html + dist/assets/* para ../public/v2/,
+# preservando ../public/v2/anim/ e apagando bundles JS/CSS antigos
+node scripts/verify-build.mjs ../public/v2   # sem órfão, sem 404 de fonte/sprite
+```
+
+`verify-build.mjs` reprova: JS sem sprites embutidos, referência a
+`sprites/pokemon/animated/*.gif`, CSS com fonte por arquivo
+(`url(...woff2)` — publicação é só texto, o arquivo nunca chega lá) e
+bundle órfão não referenciado pelo `index.html`.

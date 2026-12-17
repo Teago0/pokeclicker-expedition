@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { APP_VERSION } from '../config/version';
-import { spriteUrl } from '../config/spriteBase';
 import { BALANCE, clickDamage, clickUpgradeCost, memberDps, rouletteBatchCost, xpForNextLevel } from '../config/balance';
 import { nextSlotCost, priceOf, rouletteCostStage, rouletteDayKey, rouletteFreeReady } from '../core/economy';
 import { teamAutoDamageUnlocked } from '../core/engine';
@@ -13,6 +12,7 @@ import { MEGA_STONES, stonesForSpecies } from '../data/mega';
 import { SPECIES, speciesById } from '../data/pokemon';
 import { GYM_STAGES, STAGES, stageByIndex } from '../data/routes';
 import { exportSave, previewImport } from '../platform/savefile';
+import { SPRITE_DATA } from '../data/spriteData';
 import { useGameStore } from '../store/gameStore';
 import { formatMoney } from './format';
 import { MegaCinematic } from './progression';
@@ -749,7 +749,7 @@ function RoulettePrizeIcon({ prizeId, size = 30 }: { prizeId: string; size?: num
   if (visual.icon) {
     return (
       <img
-        src={spriteUrl(visual.icon)}
+        src={SPRITE_DATA[`sprites/${visual.icon}`]}
         alt=""
         width={size}
         height={size}
@@ -864,7 +864,7 @@ export function RoulettePanel({ state }: { state: GameState }) {
                     <path d={slicePath(start + 1.2, end - 1.2)} fill="none" stroke="rgb(255 255 255 / 0.38)" strokeWidth="2" />
                     {visual.icon ? (
                       <image
-                        href={spriteUrl(visual.icon)}
+                        href={SPRITE_DATA[`sprites/${visual.icon}`]}
                         x={icon.x - iconSize / 2}
                         y={icon.y - iconSize / 2}
                         width={iconSize}
@@ -977,7 +977,7 @@ export function JourneyPanel({ state, onTravel }: { state: GameState; onTravel?:
           return (
             <span key={gym.id} className={`badge-chip ${earned ? 'is-earned' : ''}`} title={gym.badge}>
               <img
-                src={spriteUrl(`badges/${GYM_STAGES.indexOf(gym) + 1}.png`)}
+                src={SPRITE_DATA[`sprites/badges/${GYM_STAGES.indexOf(gym) + 1}.png`]}
                 alt=""
                 width={22}
                 height={22}

@@ -1,5 +1,26 @@
 # Changelog
 
+## [Não lançado] — Revisão 24: sprites embutidos de volta (correção das revisões 22/23)
+
+- **Causa**: a revisão 22 trocou o loader embutido por caminho de arquivo
+  (`public/sprites/...`), mas essa árvore só tem Pokémon de frente + itens
+  — back/shiny/animado/ui/ui-items/icons/types/badges davam 404 (558
+  referências), `anim/*.txt` ficou órfão e `spriteData.ts` virou dead code.
+  Dev local e standalone quebravam pelo mesmo motivo.
+- **Correção**: loader embutido restaurado (`SPRITE_DATA` + GIF em
+  `anim/*.txt` sob demanda, desenho das revisões 17–20), sem versionar
+  ~1.238 binários duplicados e sem tocar coleção/save/balanceamento/v1.
+  GIF inválido/fallback SPA cai no PNG estático, nunca imagem quebrada.
+- **Dev/preview**: Vite serve `../public/v2/anim` em `/anim/` só em
+  `serve`; build de produção não copia nada.
+- **Testes**: existência de todas as referências de sprite/GIF
+  (`sprite-assets-rev24`) + guarda anti-404 no e2e.
+- **Publicação**: `scripts/verify-build.mjs` reprova bundle sem sprites/
+  fontes embutidos, com referência a arquivo ausente ou bundle órfão —
+  rodar antes de publicar em `public/v2/` (este PR não publica).
+- Selo do Menu: revisão 24.
+
+
 ## [Não lançado] — Revisão 23: bugs mobile da revisão 21 (PR #24 do Renan)
 
 - **Painel mobile**: painel vira tela rolável da página, sem caixa baixa

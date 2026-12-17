@@ -1,10 +1,26 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Revisão 24: nenhum asset pode dar 404 (sprites/fontes das revisões
+ * 21/22 quebraram assim sem teste pegar). Coleta respostas >= 400 da
+ * própria origem durante o fluxo e reprova no fim.
+ */
+function watchFor404(page: Page): string[] {
+  const failures: string[] = [];
+  page.on('response', (response) => {
+    if (response.status() >= 400 && response.url().startsWith('http://127.0.0.1:4173')) {
+      failures.push(`${response.status()} ${response.url()}`);
+    }
+  });
+  return failures;
+}
 
 /**
  * Fluxo principal da Fase 2: escolher inicial → atacar → menus → save/reload.
  * Também gera os screenshots de conferência visual (desktop e mobile).
  */
 test('boot, inicial, batalha, menus e persistência', async ({ page }) => {
+  const failures = watchFor404(page);
   await page.goto('/');
   await expect(page.getByText('PokéClicker')).toBeVisible();
   await expect(page.getByText(/Professor Carvalho/)).toBeVisible();
@@ -34,9 +50,11 @@ test('boot, inicial, batalha, menus e persistência', async ({ page }) => {
     () => localStorage.getItem('pokeclicker_v2_save_a') ?? localStorage.getItem('pokeclicker_v2_save_b'),
   );
   expect(saved).toBeTruthy();
+  expect(failures).toEqual([]);
 });
 
 test('mobile: palco, comandos e navegação inferior', async ({ page }) => {
+  const failures = watchFor404(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: /Squirtle/ }).click();
@@ -46,4 +64,5 @@ test('mobile: palco, comandos e navegação inferior', async ({ page }) => {
   await nav.getByRole('button', { name: 'Mochila' }).click();
   await expect(page.getByText('Bola de captura')).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/fase2-mobile.png' });
+  expect(failures).toEqual([]);
 });
