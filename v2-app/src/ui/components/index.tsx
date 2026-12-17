@@ -3,37 +3,7 @@ import { TYPE_COLORS, type PokemonType } from '../../data/pokemon';
 import { itemById } from '../../data/items';
 import { spriteAnchorOffset } from '../../data/spriteBounds';
 import { ANIMATED_DIMS_BACK, ANIMATED_DIMS_FRONT } from '../../data/animatedSprites';
-import { SPRITE_DATA } from '../../data/spriteData';
-const sprite = (p: string) => SPRITE_DATA[p];
-
-/**
- * Publicação /v2/: GIFs animados vão como texto base64 em anim/*.txt
- * (o conector do GitHub só versiona texto) e são buscados sob demanda —
- * só o inimigo/parceiro/detalhe atuais — virando blob URL em cache.
- * Assim o JS não carrega 26 MB de GIFs.
- */
-const animCache = new Map<string, string>();
-function useAnimatedGif(url: string | null): string | null {
-  const [loaded, setLoaded] = useState<{ url: string; src: string } | null>(null);
-  useEffect(() => {
-    if (!url || animCache.has(url)) return;
-    let alive = true;
-    fetch(url)
-      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
-      .then((b64) => {
-        const bin = atob(b64.trim());
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'image/gif' }));
-        animCache.set(url, blobUrl);
-        if (alive) setLoaded({ url, src: blobUrl });
-      })
-      .catch(() => {});
-    return () => { alive = false; };
-  }, [url]);
-  return url ? animCache.get(url) ?? (loaded?.url === url ? loaded.src : null) : null;
-}
-
+import { SPRITE_BASE } from '../../config/spriteBase';
 
 /** prefers-reduced-motion ao vivo: GIF animado vira sprite estático. */
 function usePrefersReducedMotion(): boolean {
@@ -57,11 +27,12 @@ function usePrefersReducedMotion(): boolean {
 /** Componentes base do design system (Fase 0 §5). Sem regra de jogo aqui. */
 
 export function DialogueBox({ children, showCursor = false }: { children: ReactNode; showCursor?: boolean }) {
+  const base = SPRITE_BASE;
   return (
     <div className="dialogue-box" role="status">
       {children}
       {showCursor && (
-        <img src={sprite('sprites/ui/arrow-cursor.png')} alt="" width={22} height={18} draggable={false} className="cursor-blink dialogue-cursor" aria-hidden="true" />
+        <img src={`${base}sprites/ui/arrow-cursor.png`} alt="" width={22} height={18} draggable={false} className="cursor-blink dialogue-cursor" aria-hidden="true" />
       )}
     </div>
   );
@@ -69,7 +40,8 @@ export function DialogueBox({ children, showCursor = false }: { children: ReactN
 
 /** Sprite real de UI Gen III vendorizado (pret/pokeemerald, ver docs/assets.md). */
 export function UiSprite({ name, className = '', width, height }: { name: string; className?: string; width?: number; height?: number }) {
-  return <img src={sprite(`sprites/ui/${name}`)} alt="" width={width} height={height} draggable={false} className={`ui-sprite ${className}`} aria-hidden="true" />;
+  const base = SPRITE_BASE;
+  return <img src={`${base}sprites/ui/${name}`} alt="" width={width} height={height} draggable={false} className={`ui-sprite ${className}`} aria-hidden="true" />;
 }
 
 export function CommandButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -86,9 +58,10 @@ const TAB_ICONS: Record<string, string> = {
 };
 
 export function TabIcon({ label }: { label: string }) {
+  const base = SPRITE_BASE;
   const icon = TAB_ICONS[label];
   if (!icon) return null;
-  return <img src={sprite(`sprites/${icon}`)} alt="" width={26} height={26} draggable={false} className="tab-icon" aria-hidden="true" />;
+  return <img src={`${base}sprites/${icon}`} alt="" width={26} height={26} draggable={false} className="tab-icon" aria-hidden="true" />;
 }
 
 export function AngularTab({
@@ -115,9 +88,10 @@ export function AngularTab({
 
 /** Ícone de menu (party icon Gen VII) vendorizado da PokéAPI. */
 export function MenuIcon({ speciesId, size = 40 }: { speciesId: number; size?: number }) {
+  const base = SPRITE_BASE;
   return (
     <img
-      src={sprite(`sprites/icons/${speciesId}.png`)}
+      src={`${base}sprites/icons/${speciesId}.png`}
       alt=""
       width={size}
       height={Math.round(size * 0.75)}
@@ -171,10 +145,11 @@ export function HpPlate({
   if (!visible) return null;
   const fraction = maxHp > 0 ? Math.max(0, Math.min(1, hp / maxHp)) : 0;
   const hpState = fraction > 0.5 ? 'is-high' : fraction > 0.2 ? 'is-mid' : 'is-low';
+  const base = SPRITE_BASE;
   return (
     <div className={`hp-plate databox is-${side}`}>
       <img
-        src={sprite(`sprites/ui/databox-${side === 'foe' ? 'foe' : 'partner'}.png`)}
+        src={`${base}sprites/ui/databox-${side === 'foe' ? 'foe' : 'partner'}.png`}
         alt=""
         draggable={false}
         className="databox-sprite"
@@ -184,7 +159,7 @@ export function HpPlate({
         <div className="plate-name">
           <span className="plate-species">
             {caught && (
-              <img src={sprite('sprites/ui/caught-indicator.png')} alt="" width={14} height={14} draggable={false} className="plate-caught" title="Já capturado" />
+              <img src={`${base}sprites/ui/caught-indicator.png`} alt="" width={14} height={14} draggable={false} className="plate-caught" title="Já capturado" />
             )}
             {name}
             {shiny && <span className="shiny-mark" aria-label="shiny"> ✦</span>}
@@ -197,9 +172,9 @@ export function HpPlate({
               imagem) — nada de "HP" duplicado/sobreposto. */}
           <span className="plate-hp-label" aria-hidden="true">HP</span>
           <span className={`plate-hp-bar ${hpState}`} role="img" aria-label={`HP ${Math.max(0, Math.ceil(hp))} de ${Math.ceil(maxHp)}`}>
-            <img src={sprite('sprites/ui/hp-bar.png')} alt="" draggable={false} className="plate-hp-track" aria-hidden="true" />
+            <img src={`${base}sprites/ui/hp-bar.png`} alt="" draggable={false} className="plate-hp-track" aria-hidden="true" />
             <span className="plate-hp-clip" style={{ width: `${fraction * 100}%` }}>
-              <img src={sprite('sprites/ui/hp-bar.png')} alt="" draggable={false} className="plate-hp-fill-img" aria-hidden="true" />
+              <img src={`${base}sprites/ui/hp-bar.png`} alt="" draggable={false} className="plate-hp-fill-img" aria-hidden="true" />
             </span>
           </span>
         </div>
@@ -214,7 +189,7 @@ export function HpPlate({
                 className="plate-exp-clip"
                 style={{ width: `${Math.max(0, Math.min(1, expFraction)) * 100}%` }}
               >
-                <img src={sprite('sprites/ui/exp-bar.png')} alt="" draggable={false} className="plate-exp-fill-img" aria-hidden="true" />
+                <img src={`${base}sprites/ui/exp-bar.png`} alt="" draggable={false} className="plate-exp-fill-img" aria-hidden="true" />
               </span>
             </span>
           </div>
@@ -258,24 +233,20 @@ export function PokemonSprite({
   /** GIF animado Gen V em batalha (inimigo/parceiro/captura/Mega). */
   animated?: boolean;
 }) {
-  const base = import.meta.env.BASE_URL ?? '/';
+  const base = SPRITE_BASE;
   const reducedMotion = usePrefersReducedMotion();
   const gifKey = `${speciesId}-${back}-${shiny}`;
   const [failedGifKey, setFailedGifKey] = useState<string | null>(null);
   const gifFailed = failedGifKey === gifKey;
-  const front = sprite(`sprites/pokemon/${speciesId}.png`);
+  const front = `${base}sprites/pokemon/${speciesId}.png`;
   const staticSrc = back
-    ? sprite(`sprites/pokemon/back/${shiny ? 'shiny/' : ''}${speciesId}.png`)
+    ? `${base}sprites/pokemon/back/${shiny ? 'shiny/' : ''}${speciesId}.png`
     : front;
   const dims = (back ? ANIMATED_DIMS_BACK : ANIMATED_DIMS_FRONT)[speciesId];
   const useAnimated = animated && !silhouette && !reducedMotion && !gifFailed && dims !== undefined;
-  const gifSrc = useAnimatedGif(
-    useAnimated
-      ? `${base}anim/${back ? 'back/' : ''}${shiny ? 'shiny/' : ''}${speciesId}.txt`
-      : null,
-  );
-  const showingAnimated = useAnimated && gifSrc !== null;
-  const src = showingAnimated ? gifSrc : staticSrc;
+  const src = useAnimated
+    ? `${base}sprites/pokemon/animated/${back ? 'back/' : ''}${shiny ? 'shiny/' : ''}${speciesId}.gif`
+    : staticSrc;
   // O GIF Gen V já vem recortado no conteúdo: dentro da caixa quadrada
   // responsiva, object-fit: contain + padding proporcional a
   // max(largura,altura)/96 mantém o tamanho relativo entre espécies
@@ -283,6 +254,10 @@ export function PokemonSprite({
   const animPad = useAnimated
     ? Math.max(0, (1 - Math.max(dims[0], dims[1]) / 96) / 2) * 100
     : 0;
+  // Revisão 18: sprite Mega grande preenche a caixa e o drop-shadow do
+  // glow era cortado nas bordas retas dela (quadrado atrás do parceiro
+  // em batalha). Respiro interno extra dá espaço pro glow respirar só
+  // no contorno, em qualquer tamanho de sprite.
   const glowPad = className.includes('mega-contour-glow') ? 9 : 0;
   const img = (
     <img
@@ -292,10 +267,13 @@ export function PokemonSprite({
       height={size}
       loading="lazy"
       draggable={false}
-      data-animated={showingAnimated || undefined}
+      data-animated={useAnimated || undefined}
       style={
         useAnimated || glowPad
-          ? { padding: `${animPad * 2 + glowPad}% ${animPad + glowPad}% ${glowPad}%`, boxSizing: 'border-box' }
+          ? {
+              padding: `${animPad * 2 + glowPad}% ${animPad + glowPad}% ${glowPad}%`,
+              boxSizing: 'border-box',
+            }
           : undefined
       }
       onError={(e) => {
@@ -307,7 +285,7 @@ export function PokemonSprite({
           e.currentTarget.src = front;
         }
       }}
-      className={`pokemon-sprite ${showingAnimated ? 'is-animated' : ''} ${shiny && !back && !showingAnimated ? 'is-shiny' : ''} ${silhouette ? 'is-silhouette' : ''} ${className}`}
+      className={`pokemon-sprite ${useAnimated ? 'is-animated' : ''} ${shiny && !back && !useAnimated ? 'is-shiny' : ''} ${silhouette ? 'is-silhouette' : ''} ${className}`}
     />
   );
   if (!anchored) return img;
@@ -334,9 +312,10 @@ export function ItemIcon({ itemId, size = 32 }: { itemId: string; size?: number 
       <span className={`item-icon-css item-icon-${itemId}`} style={{ width: size, height: size }} aria-hidden="true" />
     );
   }
+  const base = SPRITE_BASE;
   return (
     <img
-      src={sprite(`sprites/items/${item.sprite}`)}
+      src={`${base}sprites/items/${item.sprite}`}
       alt=""
       width={size}
       height={size}
@@ -354,9 +333,10 @@ const TYPE_ICON_IDS: Record<PokemonType, number> = {
 };
 
 export function TypeChip({ type }: { type: PokemonType }) {
+  const base = SPRITE_BASE;
   return (
     <span className="type-chip" style={{ background: TYPE_COLORS[type] }} title={type}>
-      <img src={sprite(`sprites/types/${TYPE_ICON_IDS[type]}.png`)} alt="" width={52} height={11} loading="lazy" draggable={false} aria-hidden="true" />
+      <img src={`${base}sprites/types/${TYPE_ICON_IDS[type]}.png`} alt="" width={52} height={11} loading="lazy" draggable={false} aria-hidden="true" />
       <span className="type-chip-label">{type}</span>
     </span>
   );
