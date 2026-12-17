@@ -1,5 +1,20 @@
 # Changelog
 
+## [Não lançado] — Revisão 22: bugs mobile da revisão 21
+
+- **Painel mobile**: painel vira tela rolável da página, sem caixa baixa
+  com scroll interno cortando cards da Pokédex.
+- **HUD mobile**: grade em duas linhas; logo, Roleta/Progresso e saldo
+  sem truncar nem competir pelo mesmo espaço.
+- **Avisos/parceiro**: toast/celebração acima da bottom-nav, fora do
+  parceiro; parceiro menor e dentro da borda inferior da arena.
+- **Sem bolas**: comprar bola limpa o aviso antigo da tela e da
+  acessibilidade.
+- **Zona de Perigo**: confirmação pausa o loop e o backup exibido é o
+  save atual; `REINICIAR` aceita maiúsculas ou minúsculas de propósito,
+  documentado na tela. Balanceamento intocado.
+- Selo do Menu: revisão 22.
+
 ## [Não lançado] — Revisão 21: Fatia 1 enxuta mobile/UI
 
 - **Zona de Perigo**: apagar save saiu da seção Save, mostra backup

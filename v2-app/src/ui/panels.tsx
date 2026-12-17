@@ -1066,16 +1066,23 @@ export function MenuPanel({ state }: { state: GameState }) {
   const resetGame = useGameStore((s) => s.resetGame);
   const showToast = useGameStore((s) => s.showToast);
   const setTutorialOpen = useGameStore((s) => s.setTutorialOpen);
+  const setUiPaused = useGameStore((s) => s.setUiPaused);
   const adm = useGameStore((s) => s.adm);
   const admGrant = useGameStore((s) => s.admGrant);
   const [importCode, setImportCode] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetWord, setResetWord] = useState('');
-  const [resetBackupCode, setResetBackupCode] = useState('');
   const [confirmImport, setConfirmImport] = useState(false);
   const [backupCode, setBackupCode] = useState('');
   const preview = importCode.trim() ? previewImport(importCode) : null;
   const exportCode = exportSave(state, state.lastSeenAt);
+  // Zona de Perigo aberta pausa o loop: o backup exibido é o save atual
+  // e nenhum progresso automático fica fora dele enquanto confirma.
+  useEffect(() => {
+    if (!confirmReset) return;
+    setUiPaused(true);
+    return () => setUiPaused(false);
+  }, [confirmReset, setUiPaused]);
   const copyCode = async (code: string, okText: string) => {
     try {
       await navigator.clipboard.writeText(code);
@@ -1202,13 +1209,12 @@ export function MenuPanel({ state }: { state: GameState }) {
         <h3 className="title-font panel-subtitle">Zona de Perigo</h3>
         <p className="panel-hint">
           Apagar o save é irreversível neste navegador. A coleção é sagrada:
-          guarde o backup antes e confirme digitando REINICIAR.
+          guarde o backup antes e confirme digitando REINICIAR (maiúsculas ou minúsculas).
         </p>
         {!confirmReset ? (
           <CommandButton
             className="menu-action danger-action"
             onClick={() => {
-              setResetBackupCode(exportCode);
               setResetWord('');
               setConfirmReset(true);
             }}
@@ -1223,10 +1229,10 @@ export function MenuPanel({ state }: { state: GameState }) {
             </p>
             <label>
               Backup do save atual
-              <textarea readOnly rows={3} value={resetBackupCode} onFocus={(e) => e.target.select()} />
+              <textarea readOnly rows={3} value={exportCode} onFocus={(e) => e.target.select()} />
             </label>
             <div className="modal-actions">
-              <CommandButton onClick={() => void copyCode(resetBackupCode, 'Backup do save atual copiado!')}>
+              <CommandButton onClick={() => void copyCode(exportCode, 'Backup do save atual copiado!')}>
                 Copiar backup
               </CommandButton>
             </div>
@@ -1245,7 +1251,6 @@ export function MenuPanel({ state }: { state: GameState }) {
                 onClick={() => {
                   setConfirmReset(false);
                   setResetWord('');
-                  setResetBackupCode('');
                 }}
               >
                 Cancelar
@@ -1256,7 +1261,6 @@ export function MenuPanel({ state }: { state: GameState }) {
                   resetGame();
                   setConfirmReset(false);
                   setResetWord('');
-                  setResetBackupCode('');
                 }}
               >
                 Apagar tudo

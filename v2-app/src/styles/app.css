@@ -5317,3 +5317,72 @@ body {
   .dex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dex-cell { contain-intrinsic-size: 118px; }
 }
+
+/* ===== Revisão 22 — bugs mobile da revisão 21 (17/12/2026) =====
+   Painel vira tela rolável da página (sem caixa baixa com scroll
+   interno), HUD em duas linhas sem truncar, avisos acima da arena
+   sem cobrir o parceiro e parceiro dentro da borda inferior. */
+@media (max-width: 760px) {
+  .hud {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "ball title money sound"
+      "features features features features";
+    align-items: center;
+    column-gap: 7px;
+    row-gap: 6px;
+  }
+  .pokeball-button { grid-area: ball; }
+  .hud-title { grid-area: title; min-width: 0; white-space: nowrap; }
+  .hud-badges { display: none; }
+  .hud-money { grid-area: money; margin-left: 0; white-space: nowrap; }
+  .hud-icon-button { grid-area: sound; }
+  .hud-features {
+    grid-area: features;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-left: 0;
+    width: 100%;
+  }
+  .hud-feature {
+    min-width: 0;
+    justify-content: center;
+    padding: 5px 26px 5px 8px;
+    overflow: visible;
+  }
+  .hud-feature-icon { font-size: 20px; }
+  .hud-feature-text { min-width: 0; }
+  .hud-feature-text strong { font-size: 15px; }
+  .hud-feature-text strong,
+  .hud-feature-text small {
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .layout { display: block; }
+  .side-column { min-height: 0; }
+  .side-column .panel {
+    max-height: none;
+    overflow: visible;
+  }
+  .dex-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stage-notices {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    width: min(340px, calc(100vw - 20px));
+    z-index: 70;
+  }
+  .partner-stand { bottom: 8%; }
+  .partner-sprite.partner-back { width: 124px; height: 124px; }
+}
+@media (max-width: 420px) {
+  .dex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hud-title { font-size: 16px; }
+  .hud-feature-text small { font-size: 12px; }
+}

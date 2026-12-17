@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { BallId } from '../data/items';
+import { BALL_IDS, type BallId } from '../data/items';
 import { BALANCE } from '../config/balance';
 import {
   buyClickUpgrade,
@@ -309,7 +309,14 @@ export const useGameStore = create<GameStore>((set, get) => {
       const before = get().state;
       const after = buyItem(before, itemId, qty);
       if (after === before) get().showToast('₽ insuficiente.');
-      else audio.purchase();
+      else {
+        audio.purchase();
+        // Comprar bola limpa o aviso antigo de “sem bolas” da tela e da
+        // árvore de acessibilidade; ele não pode sobreviver ao estoque.
+        if ((BALL_IDS as readonly string[]).includes(itemId) && /sem (bolas|pokébolas)/i.test(get().toast ?? '')) {
+          get().showToast(null);
+        }
+      }
       apply(after);
     },
     buyClickUpgrade: () => {
