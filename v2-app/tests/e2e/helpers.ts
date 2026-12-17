@@ -41,17 +41,27 @@ export async function serveDist(page: Page): Promise<void> {
   });
 }
 
-/** Semeia uma fixture rev21 no localStorage antes de qualquer script da página. */
+/**
+ * Semeia uma fixture rev21 no localStorage antes de qualquer script da
+ * página, uma única vez por aba/contexto. `addInitScript` roda também no
+ * reload; sem a trava em sessionStorage, ele ressemeava a fixture por cima
+ * do save real e o teste de persistência provava só o próprio seed.
+ */
 export async function seedFixture(page: Page, name: string): Promise<void> {
   const raw = readFileSync(join(fixturesDir, name), 'utf8').trim();
-  await page.addInitScript((save) => {
-    localStorage.setItem('pokeclicker_v2_save_a', save);
-    localStorage.removeItem('pokeclicker_v2_save_b');
-    localStorage.setItem(
-      'pokeclicker_v2_settings',
-      JSON.stringify({ muted: true, volume: 0, tutorialSeen: true }),
-    );
-  }, raw);
+  await page.addInitScript(
+    ({ save, marker }) => {
+      if (sessionStorage.getItem(marker)) return;
+      sessionStorage.setItem(marker, '1');
+      localStorage.setItem('pokeclicker_v2_save_a', save);
+      localStorage.removeItem('pokeclicker_v2_save_b');
+      localStorage.setItem(
+        'pokeclicker_v2_settings',
+        JSON.stringify({ muted: true, volume: 0, tutorialSeen: true }),
+      );
+    },
+    { save: raw, marker: `pokeclicker_v2_qa_seeded:${name}` },
+  );
 }
 
 export interface NetworkFailure {
