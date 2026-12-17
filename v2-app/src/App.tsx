@@ -117,21 +117,22 @@ export default function App() {
   const [tab, setTab] = useState<Tab>(() =>
     typeof window !== 'undefined' && window.innerWidth < 761 ? 'batalha' : 'equipe',
   );
-  // Mobile: tocar na aba LEVA ao painel (antes só mudava a cor e o painel
-  // ficava abaixo da batalha, fora da tela).
+  // continua montada ao lado, preservando o scroll dela.
+  const [dexDetailId, setDexDetailId] = useState<number | null>(null);
+  // Navegação única: sair da Pokédex fecha o detalhe (ele não pode prender
+  // o palco atrás de outro painel) e, no mobile, leva a tela ao destino.
   const selectTab = (next: Tab) => {
+    if (next !== 'pokedex') setDexDetailId(null);
     setTab(next);
-    if (window.innerWidth < 761) {
+    if (typeof window !== 'undefined' && window.innerWidth <= 760) {
       requestAnimationFrame(() => {
-        document
-          .querySelector(next === 'batalha' ? '.stage' : '.side-column')
-          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const target = next === 'batalha'
+          ? document.querySelector('.center-column')
+          : document.querySelector('.side-column');
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     }
   };
-  // Detalhe da Pokédex ocupa a área principal (palco/comandos); a lista
-  // continua montada ao lado, preservando o scroll dela.
-  const [dexDetailId, setDexDetailId] = useState<number | null>(null);
   const [ballClicks, setBallClicks] = useState(0);
   const [floaters, setFloaters] = useState<FloatingNumber[]>([]);
   const [shakeKey, setShakeKey] = useState(0);
@@ -346,7 +347,7 @@ export default function App() {
       if (event.type === 'megaActivated') {
         hold.stop();
         // Marco 3.1: Menu/ADM aberto cede prioridade à cinemática.
-        setTab('batalha');
+        selectTab('batalha');
         const stone = partnerMegaStone(useGameStore.getState().state);
         setMegaScene({
           speciesId: event.speciesId,
@@ -475,16 +476,14 @@ export default function App() {
           st.talents.length > 0 || st.leagueWins > 0
         ) order.push('progresso');
         order.push('menu');
-        setTab((current) => {
-          const idx = order.indexOf(current);
-          const next = key === ']' ? idx + 1 : idx - 1;
-          return order[(next + order.length) % order.length];
-        });
+        const idx = order.indexOf(tab);
+        const next = key === ']' ? idx + 1 : idx - 1;
+        selectTab(order[(next + order.length) % order.length]);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [hold, throwBall]);
+  }, [hold, throwBall, tab]);
 
   const stage = stageByIndex(state.stage);
   const enemy = speciesById(state.enemy.speciesId);
@@ -565,7 +564,7 @@ export default function App() {
     : 100;
 
   return (
-    <main className="game-shell">
+    <main className="game-shell" data-tab={tab}>
       <header className="hud">
         <button
           type="button"
@@ -1062,7 +1061,14 @@ export default function App() {
               />
             )}
             {tab === 'roleta' && rouletteUnlocked && <RoulettePanel state={state} />}
-            {tab === 'jornada' && journeyUnlocked && <JourneyPanel state={state} />}
+            {tab === 'jornada' && journeyUnlocked && (
+              <JourneyPanel
+                state={state}
+                onTravel={() => {
+                  if (window.innerWidth <= 760) selectTab('batalha');
+                }}
+              />
+            )}
             {tab === 'progresso' && progressUnlocked && (
               <ProgressPanel state={state} onRebirthRequest={() => setRebirthConfirm(true)} />
             )}
@@ -1242,7 +1248,7 @@ export default function App() {
           onDone={() => {
             markAnimationSeen('rebirth');
             setRebirthScene(null);
-            setTab('progresso');
+            selectTab('progresso');
           }}
         />
       )}

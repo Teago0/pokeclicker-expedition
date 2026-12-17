@@ -12,11 +12,11 @@ import { MEGA_STONES, stonesForSpecies } from '../data/mega';
 import { SPECIES, speciesById } from '../data/pokemon';
 import { GYM_STAGES, STAGES, stageByIndex } from '../data/routes';
 import { exportSave, previewImport } from '../platform/savefile';
+import { SPRITE_DATA } from '../data/spriteData';
 import { useGameStore } from '../store/gameStore';
 import { formatMoney } from './format';
 import { MegaCinematic } from './progression';
 import { useNowMs } from './useNow';
-import { SPRITE_DATA } from '../data/spriteData';
 import {
   CommandButton,
   DialogueBox,
@@ -690,14 +690,77 @@ export function DexDetailScreen({
   );
 }
 
+type RouletteVisual = { color: string; dark: string; icon?: string; glyph?: string; short: string };
+
+const ROULETTE_VISUALS: Record<string, RouletteVisual> = {
+  money: { color: '#f8d030', dark: '#a16207', glyph: '₽', short: '₽' },
+  damage: { color: '#e3350d', dark: '#7f1d1d', icon: 'items/x-attack.png', short: 'Dano' },
+  'money-buff': { color: '#f59e0b', dark: '#92400e', icon: 'items/amulet-coin.png', short: '₽ 2×' },
+  balls: { color: '#2a75bb', dark: '#123c69', icon: 'items/great-ball.png', short: 'Great' },
+  candy: { color: '#58c854', dark: '#166534', icon: 'items/rare-candy.png', short: 'Candy' },
+  egg: { color: '#f7ead0', dark: '#8a6d3b', icon: 'items/lucky-egg.png', short: 'Ovo' },
+  shiny: { color: '#facc15', dark: '#854d0e', glyph: '✦', short: 'Shiny' },
+  'x-attack': { color: '#f85838', dark: '#7f1d1d', icon: 'items/x-attack.png', short: 'X-Atk ×2' },
+  'money-jackpot': { color: '#a855f7', dark: '#581c87', glyph: '₽₽', short: 'Bônus 3×' },
+  'master-ball': { color: '#7c3aed', dark: '#2e1065', icon: 'items/master-ball.png', short: 'Master' },
+};
+
+function rouletteVisual(id: string): RouletteVisual {
+  return ROULETTE_VISUALS[id] ?? { color: '#94a3b8', dark: '#334155', glyph: '?', short: id };
+}
+
+function polar(cx: number, cy: number, radius: number, degrees: number) {
+  const rad = ((degrees - 90) * Math.PI) / 180;
+  return { x: cx + radius * Math.cos(rad), y: cy + radius * Math.sin(rad) };
+}
+
+function slicePath(start: number, end: number) {
+  const outerStart = polar(120, 120, 112, start);
+  const outerEnd = polar(120, 120, 112, end);
+  const innerEnd = polar(120, 120, 43, end);
+  const innerStart = polar(120, 120, 43, start);
+  const large = end - start > 180 ? 1 : 0;
+  return [
+    `M ${outerStart.x} ${outerStart.y}`,
+    `A 112 112 0 ${large} 1 ${outerEnd.x} ${outerEnd.y}`,
+    `L ${innerEnd.x} ${innerEnd.y}`,
+    `A 43 43 0 ${large} 0 ${innerStart.x} ${innerStart.y}`,
+    'Z',
+  ].join(' ');
+}
+
+function RoulettePrizeIcon({ prizeId, size = 30 }: { prizeId: string; size?: number }) {
+  const visual = rouletteVisual(prizeId);
+  if (visual.icon) {
+    return (
+      <img
+        src={SPRITE_DATA[`sprites/${visual.icon}`]}
+        alt=""
+        width={size}
+        height={size}
+        draggable={false}
+        className="roulette-prize-icon"
+        aria-hidden="true"
+      />
+    );
+  }
+  return (
+    <span className="roulette-prize-icon roulette-prize-glyph" style={{ width: size, height: size }} aria-hidden="true">
+      {visual.glyph}
+    </span>
+  );
+}
+
 export function RoulettePanel({ state }: { state: GameState }) {
   const spinRoulette = useGameStore((s) => s.spinRoulette);
-  const [qty, setQty] = useState(10);
+  const [qty, setQty] = useState(1);
   const now = useNowMs();
   const [spinning, setSpinning] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [summary, setSummary] = useState<{ label: string; count: number }[] | null>(null);
   const [lastCost, setLastCost] = useState(0);
+  const [rotation, setRotation] = useState(0);
+  const [spinMs, setSpinMs] = useState(0);
+  const [wonIds, setWonIds] = useState<string[]>([]);
 
   const freeReady = rouletteFreeReady(state, now);
   const cooldownLeft = Math.max(0, Math.ceil((state.roulette.freeReadyAt - now) / 1000));
@@ -705,59 +768,116 @@ export function RoulettePanel({ state }: { state: GameState }) {
   const extrasToday = state.roulette.extrasDay === today ? state.roulette.extrasToday : 0;
   const batchCost = rouletteBatchCost(qty, extrasToday, rouletteCostStage(state));
 
+  const slices = useMemo(() => {
+    const prizes = BALANCE.roulette.prizes;
+    const total = prizes.reduce((a, p) => a + p.weight, 0);
+    let acc = 0;
+    return prizes.map((prize) => {
+      const start = (acc / total) * 360;
+      acc += prize.weight;
+      const end = (acc / total) * 360;
+      return { prize, start, end, mid: (start + end) / 2, visual: rouletteVisual(prize.id) };
+    });
+  }, []);
+
   const spin = (spins: number) => {
     if (spinning) return;
     const result = spinRoulette(spins);
     if (!result.ok) return;
+    const won = result.summary
+      .map((entry) => BALANCE.roulette.prizes.find((prize) => prize.label === entry.label)?.id)
+      .filter((id): id is string => Boolean(id));
+    const landing = slices.find((slice) => slice.prize.id === won[0]) ?? slices[0];
+    const totalMs = Math.min(2600, 1500 + spins * 12);
     setSummary(null);
+    setWonIds([]);
     setLastCost(result.cost);
+    setSpinMs(totalMs);
     setSpinning(true);
-    setProgress(0);
-    const totalMs = Math.min(2400, 500 + spins * 25);
-    const startedAt = performance.now();
-    const step = () => {
-      const fraction = Math.min(1, (performance.now() - startedAt) / totalMs);
-      setProgress(fraction);
-      if (fraction < 1) requestAnimationFrame(step);
-      else {
-        setSpinning(false);
-        setSummary(result.summary);
-      }
-    };
-    requestAnimationFrame(step);
+    setRotation((current) => {
+      const normalized = ((current % 360) + 360) % 360;
+      const target = (360 - landing.mid) % 360;
+      const delta = (target - normalized + 360) % 360;
+      return current + 360 * 4 + delta;
+    });
+    window.setTimeout(() => {
+      setSpinning(false);
+      setWonIds(won);
+      setSummary(result.summary);
+    }, totalMs + 60);
   };
 
-  const gradient = useMemo(() => {
-    const prizes = BALANCE.roulette.prizes;
-    const colors = ['#f8d030', '#e3350d', '#2a75bb', '#58c854', '#f85838', '#a855f7', '#f97316', '#06b6d4', '#ec4899', '#7c3aed'];
-    const total = prizes.reduce((a, p) => a + p.weight, 0);
-    let acc = 0;
-    const parts = prizes.map((prize, i) => {
-      const start = (acc / total) * 360;
-      acc += prize.weight;
-      const end = (acc / total) * 360;
-      return `${colors[i % colors.length]} ${start}deg ${end}deg`;
-    });
-    return `conic-gradient(${parts.join(', ')})`;
-  }, []);
-
   return (
-    <div className="panel">
+    <div className="panel roulette-panel">
       <div className="panel-head">
         <h2 className="title-font">Poké-Roleta</h2>
-        <span className="panel-sub">giro grátis + extras em ₽</span>
+        <span className="panel-sub">Game Corner · giro grátis + extras em ₽</span>
       </div>
       <div className="roulette-stage">
-        <div
-          className={`roulette-wheel ${spinning ? 'is-spinning' : ''}`}
-          style={{ background: gradient }}
-          aria-hidden="true"
-        >
-          <span className="roulette-hub" />
+        <div className={`roulette-wheel ${spinning ? 'is-spinning' : ''}`} role="img" aria-label="Roleta de prêmios">
+          <span className="roulette-pointer" aria-hidden="true" />
+          <svg viewBox="0 0 240 240" className="roulette-svg" aria-hidden="true">
+            <circle cx="120" cy="120" r="117" className="roulette-rim" />
+            {Array.from({ length: 20 }, (_, i) => {
+              const p = polar(120, 120, 116, i * 18);
+              return <circle key={i} cx={p.x} cy={p.y} r="4.2" className={`roulette-light ${i % 2 ? 'is-alt' : ''}`} />;
+            })}
+            <g
+              className="roulette-rotor"
+              style={{
+                transform: `rotate(${rotation}deg)`,
+                transitionDuration: `${spinMs}ms`,
+              }}
+            >
+              {slices.map(({ prize, start, end, mid, visual }) => {
+                const icon = polar(120, 120, prize.weight >= 8 ? 70 : 84, mid);
+                const iconSize = prize.weight >= 8 ? 30 : 19;
+                const label = polar(120, 120, 96, mid);
+                const won = wonIds.includes(prize.id);
+                return (
+                  <g key={prize.id} className={`roulette-slice ${won ? 'is-won' : ''}`}>
+                    <path d={slicePath(start, end)} fill={visual.color} stroke="#060b16" strokeWidth="3" />
+                    <path d={slicePath(start + 1.2, end - 1.2)} fill="none" stroke="rgb(255 255 255 / 0.38)" strokeWidth="2" />
+                    {visual.icon ? (
+                      <image
+                        href={SPRITE_DATA[`sprites/${visual.icon}`]}
+                        x={icon.x - iconSize / 2}
+                        y={icon.y - iconSize / 2}
+                        width={iconSize}
+                        height={iconSize}
+                        className="roulette-prize-icon"
+                      />
+                    ) : (
+                      <text x={icon.x} y={icon.y + 8} textAnchor="middle" className="roulette-slice-glyph">
+                        {visual.glyph}
+                      </text>
+                    )}
+                    {prize.weight >= 8 && (
+                      <text
+                        x={label.x}
+                        y={label.y + 4}
+                        textAnchor="middle"
+                        className="roulette-slice-label"
+                        transform={`rotate(${mid} ${label.x} ${label.y})`}
+                      >
+                        {visual.short}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+            <circle cx="120" cy="120" r="42" className="roulette-hub-ring" />
+            <path d="M78 120a42 42 0 0 1 84 0z" className="roulette-hub-top" />
+            <path d="M78 120a42 42 0 0 0 84 0z" className="roulette-hub-bottom" />
+            <rect x="78" y="115" width="84" height="10" className="roulette-hub-band" />
+            <circle cx="120" cy="120" r="15" className="roulette-hub-button" />
+            <circle cx="120" cy="120" r="7" className="roulette-hub-core" />
+          </svg>
         </div>
         <div className="roulette-controls">
           <CommandButton disabled={!freeReady || spinning} onClick={() => spin(1)}>
-            {freeReady ? 'Giro grátis!' : `Giro grátis em ${cooldownLeft}s`}
+            {spinning ? 'Girando…' : freeReady ? 'Giro grátis!' : `Giro grátis em ${cooldownLeft}s`}
           </CommandButton>
           <div className="qty-row" role="radiogroup" aria-label="Quantidade de giros">
             {[1, 10, 25, 50, 100].map((n) => (
@@ -777,35 +897,36 @@ export function RoulettePanel({ state }: { state: GameState }) {
             Girar ×{qty} — ₽ {formatMoney(batchCost)}
           </CommandButton>
           <span className="panel-hint">
-            Lote cobrado no início; buffs repetidos somam duração. Sem jackpot de
-            lendário: a roleta é tempero, não atalho.
+            O ponteiro para no prêmio do giro; em lote, as fatias ganhas acendem.
+            Buffs repetidos somam duração.
           </span>
         </div>
       </div>
-      {spinning && (
-        <div className="roulette-progress">
-          <span>Girando… {Math.round(progress * 100)}%</span>
-          <SegmentedBar fraction={progress} color="var(--red)" />
-        </div>
-      )}
       {summary && !spinning && (
         <DialogueBox>
-          <strong>Você ganhou{lastCost > 0 ? ` (custou ₽ ${formatMoney(lastCost)})` : ' no giro grátis'}:</strong>
-          <ul className="summary-list">
-            {summary.map((entry) => (
-              <li key={entry.label}>
-                {entry.label}
-                {entry.count > 1 && ` ×${entry.count}`}
-              </li>
-            ))}
-          </ul>
+          <div className="roulette-summary" aria-live="polite">
+            <strong>Você ganhou{lastCost > 0 ? ` (custou ₽ ${formatMoney(lastCost)})` : ' no giro grátis'}:</strong>
+            <ul className="summary-list roulette-summary-list">
+              {summary.map((entry) => {
+                const prize = BALANCE.roulette.prizes.find((p) => p.label === entry.label);
+                return (
+                  <li key={entry.label} style={{ borderColor: prize ? rouletteVisual(prize.id).dark : undefined }}>
+                    {prize && <RoulettePrizeIcon prizeId={prize.id} size={28} />}
+                    <span>{entry.label}{entry.count > 1 && ` ×${entry.count}`}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </DialogueBox>
       )}
       <h3 className="title-font panel-subtitle">Prêmios</h3>
-      <ul className="prize-legend">
-        {BALANCE.roulette.prizes.map((prize) => (
-          <li key={prize.id}>
-            <span>{prize.label}</span>
+      <ul className="prize-legend roulette-legend">
+        {slices.map(({ prize, visual }) => (
+          <li key={prize.id} className={wonIds.includes(prize.id) ? 'is-won' : ''}>
+            <span className="roulette-legend-swatch" style={{ background: visual.color }} aria-hidden="true" />
+            <RoulettePrizeIcon prizeId={prize.id} size={26} />
+            <span className="roulette-legend-label">{prize.label}</span>
             <span className="tabular">{prize.weight}%</span>
           </li>
         ))}
@@ -814,7 +935,7 @@ export function RoulettePanel({ state }: { state: GameState }) {
   );
 }
 
-export function JourneyPanel({ state }: { state: GameState }) {
+export function JourneyPanel({ state, onTravel }: { state: GameState; onTravel?: () => void }) {
   const travel = useGameStore((s) => s.travel);
   const toggleAutoAdvance = useGameStore((s) => s.toggleAutoAdvance);
   return (
@@ -870,7 +991,7 @@ export function JourneyPanel({ state }: { state: GameState }) {
                 type="button"
                 className={`journey-stop is-${stage.kind} ${current ? 'is-current' : ''} ${cleared ? 'is-cleared' : ''} ${unlocked ? '' : 'is-locked'}`}
                 disabled={!unlocked}
-                onClick={() => travel(stage.index)}
+                onClick={() => { travel(stage.index); onTravel?.(); }}
               >
                 <span className="journey-marker" aria-hidden="true">
                   {current ? <UiSprite name="party-ball.png" className="journey-ball" width={26} height={26} /> : cleared
