@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App';
 import type { GameState } from '../../src/core/types';
+import { SPRITE_DATA } from '../../src/data/spriteData';
 import { useGameStore } from '../../src/store/gameStore';
 
 /** Fase 5 — QA final, legado e preparação da virada (sem publicar). */
@@ -317,12 +318,19 @@ describe('Fase 5 — boot na batalha e parceiro de costas', () => {
   });
 
   it('cobertura de sprites de costas: 151 + Steelix/Scizor + 17 Megas', () => {
-    const back = readdirSync('public/sprites/pokemon/back').filter((f) => f.endsWith('.png'));
-    const shinyBack = readdirSync('public/sprites/pokemon/back/shiny').filter((f) =>
-      f.endsWith('.png'),
-    );
+    // Fonte versionada é o SPRITE_DATA embutido; public/sprites/ é artefato
+    // local não versionado e não existe num clone limpo.
+    const keys = Object.keys(SPRITE_DATA);
+    const back = keys.filter((k) => /^sprites\/pokemon\/back\/\d+\.png$/.test(k));
+    const shinyBack = keys.filter((k) => /^sprites\/pokemon\/back\/shiny\/\d+\.png$/.test(k));
     expect(back).toHaveLength(170);
     expect(shinyBack).toHaveLength(170);
-    for (let id = 1; id <= 151; id++) expect(back).toContain(`${id}.png`);
+    for (let id = 1; id <= 151; id++) {
+      expect(back).toContain(`sprites/pokemon/back/${id}.png`);
+      expect(shinyBack).toContain(`sprites/pokemon/back/shiny/${id}.png`);
+    }
+    for (const key of [...back, ...shinyBack]) {
+      expect(SPRITE_DATA[key]).toMatch(/^data:image\/png;base64,/);
+    }
   });
 });

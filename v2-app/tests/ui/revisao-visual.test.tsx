@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App';
 import { useGameStore } from '../../src/store/gameStore';
@@ -63,9 +63,15 @@ describe('grande revisão visual — feedback do Thiago', () => {
     const revisao = css.slice(css.indexOf('Grande revisão visual'));
     expect(revisao).toMatch(/\.stage-scenery \.scenery-far,[\s\S]*?display: none;/);
     for (const theme of ['grass', 'forest', 'cave', 'water', 'city', 'gym', 'tower', 'elite']) {
-      expect(revisao).toContain('data:image/png;base64,'); // deploy /v2/: plataformas embutidas
+      // O CSS-fonte referencia o arquivo; o Vite embute como data URI no
+      // build (assetsInlineLimit), então o arquivo precisa estar versionado
+      // em src/assets/ — sem ele, clone limpo gera url() não resolvida (404).
+      expect(revisao).toContain(`url('../assets/battle/platform-${theme}.png')`);
+      expect(existsSync(`src/assets/battle/platform-${theme}.png`)).toBe(true);
       expect(SPRITE_DATA[`sprites/battle/platform-${theme}.png`]).toMatch(/^data:image\/png;base64,/);
     }
+    expect(css).toContain("url('../assets/ui/window-frame.png')");
+    expect(existsSync('src/assets/ui/window-frame.png')).toBe(true);
   });
 
   it('Pokébola cai reta e balança (wobble), sem girar torta', () => {
