@@ -13,7 +13,7 @@ import { MEGA_STONES, stonesForSpecies } from '../data/mega';
 import { SPECIES, speciesById } from '../data/pokemon';
 import { GYM_STAGES, STAGES, stageByIndex } from '../data/routes';
 import { celebrateWithConfetti, isRareRoulettePrize } from '../fx/juice';
-import { exportSave, previewImport } from '../platform/savefile';
+import { exportSave, previewImportResult } from '../platform/savefile';
 import { useGameStore } from '../store/gameStore';
 import { formatMoney } from './format';
 import { MegaCinematic } from './progression';
@@ -1202,7 +1202,8 @@ export function MenuPanel({ state }: { state: GameState }) {
   const [resetWord, setResetWord] = useState('');
   const [confirmImport, setConfirmImport] = useState(false);
   const [backupCode, setBackupCode] = useState('');
-  const preview = importCode.trim() ? previewImport(importCode) : null;
+  const previewResult = importCode.trim() ? previewImportResult(importCode) : null;
+  const preview = previewResult?.ok ? previewResult.preview : null;
   const exportCode = exportSave(state, state.lastSeenAt);
   // Zona de Perigo aberta pausa o loop: o backup exibido é o save atual
   // e nenhum progresso automático fica fora dele enquanto confirma.
@@ -1325,7 +1326,12 @@ export function MenuPanel({ state }: { state: GameState }) {
                     </CommandButton>
                     <CommandButton
                       onClick={() => {
-                        importState(preview.state);
+                        if (!importState(preview.state)) {
+                          showToast(
+                            'Não consegui gravar o save importado nos dois slots — o save atual foi mantido. Copie o backup e tente de novo.',
+                          );
+                          return;
+                        }
                         setImportCode('');
                         setConfirmImport(false);
                         setBackupCode('');
@@ -1339,7 +1345,11 @@ export function MenuPanel({ state }: { state: GameState }) {
               )}
             </DialogueBox>
           ) : (
-            <p className="panel-hint">Código inválido.</p>
+            <p className="panel-hint">
+              {previewResult && !previewResult.ok && previewResult.reason === 'future-schema'
+                ? 'Este save é de uma versão mais nova do jogo. Atualize o jogo para importá-lo sem perder a coleção.'
+                : 'Código inválido.'}
+            </p>
           ))}
       </div>
       <div className="menu-section danger-zone">
@@ -1395,7 +1405,12 @@ export function MenuPanel({ state }: { state: GameState }) {
               <CommandButton
                 disabled={resetWord.trim().toUpperCase() !== 'REINICIAR'}
                 onClick={() => {
-                  resetGame();
+                  if (!resetGame()) {
+                    showToast(
+                      'Não consegui gravar o recomeço nos dois slots — o save atual foi mantido. Copie o backup e tente de novo.',
+                    );
+                    return;
+                  }
                   setConfirmReset(false);
                   setResetWord('');
                 }}
