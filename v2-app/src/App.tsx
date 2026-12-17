@@ -851,6 +851,12 @@ export default function App() {
               className="enemy-sprite"
               aria-label={`Atacar ${enemy.name}`}
               onClick={(e) => { if (e.detail === 0) click(); }}
+              onKeyDown={(e) => {
+                // Enter segurado gera click repetido (detail 0) na taxa do
+                // key-repeat do SO, furando a cadência do hold (240ms).
+                // Bloqueia só o repeat: cada aperto físico continua valendo.
+                if (e.key === 'Enter' && e.repeat) e.preventDefault();
+              }}
               onPointerDown={(e) => {
                 e.preventDefault();
                 startHold();
@@ -1027,6 +1033,9 @@ export default function App() {
             <CommandButton
               className="command-attack"
               onClick={(e) => { if (e.detail === 0) click(); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && e.repeat) e.preventDefault();
+              }}
               onPointerDown={(e) => { e.preventDefault(); startHold(); }}
               onPointerUp={stopHold}
               onPointerLeave={stopHold}

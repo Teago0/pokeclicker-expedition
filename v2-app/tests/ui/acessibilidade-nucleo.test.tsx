@@ -69,6 +69,19 @@ describe('acessibilidade do núcleo', () => {
     expect(useGameStore.getState().state.enemy.hp).toBeLessThan(100000);
   });
 
+  it('Enter segurado não fura a cadência do hold via key-repeat', () => {
+    render(<App />);
+    const enemy = screen.getByRole('button', { name: 'Atacar Pidgey' });
+    enemy.focus();
+    // Primeiro aperto: keydown sem repeat não é bloqueado (click nativo vale).
+    expect(fireEvent.keyDown(enemy, { key: 'Enter', repeat: false })).toBe(true);
+    // Repeat do SO: preventDefault impede o click repetido detail 0.
+    expect(fireEvent.keyDown(enemy, { key: 'Enter', repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(enemy, { key: 'Enter', repeat: true })).toBe(false);
+    const attack = screen.getByRole('button', { name: /Atacar.*de dano/ });
+    expect(fireEvent.keyDown(attack, { key: 'Enter', repeat: true })).toBe(false);
+  });
+
   it('pointer no inimigo não duplica o golpe pelo onClick', () => {
     render(<App />);
     const enemy = screen.getByRole('button', { name: 'Atacar Pidgey' });
