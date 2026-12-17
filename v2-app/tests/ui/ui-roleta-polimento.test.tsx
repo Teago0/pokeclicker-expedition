@@ -67,6 +67,30 @@ describe('Polimento UI + Roleta Game Corner', () => {
     expect(document.querySelectorAll('.roulette-legend li')).toHaveLength(BALANCE.roulette.prizes.length);
   });
 
+  it('giro é só do rotor com ease-out longo, sem loop na roda inteira (sem TP no fim)', () => {
+    const css = readFileSync('src/styles/app.css', 'utf8');
+    // Regressão rev. 18: animação em loop na roda toda (ponteiro junto) e
+    // remoção da classe teleportava para a posição final do rotor.
+    expect(css).not.toContain('wheel-spin');
+    expect(css).not.toMatch(/\.roulette-wheel\.is-spinning\s*\{[^}]*animation:\s+(?!none)/);
+    expect(css).toContain('transition-timing-function: cubic-bezier(0.25, 0.85, 0.25, 1)');
+
+    seed();
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Roleta/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Giro grátis/ }));
+    const rotor = document.querySelector<HTMLElement>('.roulette-rotor');
+    expect(rotor).toBeTruthy();
+    // 5 voltas + delta até a fatia, transição longa de desaceleração.
+    const match = /rotate\(([\d.]+)deg\)/.exec(rotor!.style.transform);
+    expect(Number(match?.[1])).toBeGreaterThanOrEqual(1800);
+    expect(Number(match?.[1])).toBeLessThan(2160);
+    expect(rotor!.style.transitionDuration).toBe('3210ms');
+    // Ponteiro fora do rotor: fica fixo em cima durante o giro.
+    expect(rotor!.querySelector('.roulette-pointer')).toBeNull();
+    expect(document.querySelector('.roulette-wheel > .roulette-pointer')).toBeTruthy();
+  });
+
   it('trocar de aba fecha o detalhe da Pokédex em vez de prender o palco', () => {
     seed({ dexSeen: [6], dexCaught: [6] });
     render(<App />);
