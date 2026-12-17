@@ -161,7 +161,7 @@ describe('Fase 5 — QA: sem zonas mortas', () => {
     });
     render(<App />);
     fireEvent.click(screen.getByRole('tab', { name: 'Equipe' }));
-    fireEvent.click(screen.getByTitle(/Eevee Nv 20/));
+    fireEvent.click(screen.getByRole('button', { name: /Trocar Eevee, nível 20, da Caixa com Charizard/ }));
     expect(useGameStore.getState().toast).toMatch(/Selecione um membro do time/);
     // Time intacto.
     expect(useGameStore.getState().state.team.map((m) => m.speciesId)).toEqual([6, 25]);
@@ -251,7 +251,7 @@ describe('Fase 5 — fluxos críticos por cliques reais', () => {
     });
     render(<App />);
     fireEvent.click(screen.getByRole('tab', { name: 'Equipe' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Parceiro' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tornar Pikachu o parceiro' }));
     expect(useGameStore.getState().state.partnerIndex).toBe(1);
   });
 

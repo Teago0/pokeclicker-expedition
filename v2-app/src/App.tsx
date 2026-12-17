@@ -850,6 +850,7 @@ export default function App() {
               type="button"
               className="enemy-sprite"
               aria-label={`Atacar ${enemy.name}`}
+              onClick={(e) => { if (e.detail === 0) click(); }}
               onPointerDown={(e) => {
                 e.preventDefault();
                 startHold();
@@ -860,7 +861,7 @@ export default function App() {
               onContextMenu={(e) => e.preventDefault()}
             >
               <span ref={enemyImpactRef} className="enemy-shake">
-                <PokemonSprite speciesId={enemy.id} shiny={state.enemy.shiny} size={168} alt={enemy.name} anchored animated className={isLevitating(enemy.id) ? 'is-levitating' : 'is-grounded'} />
+                <PokemonSprite speciesId={enemy.id} shiny={state.enemy.shiny} size={168} alt="" anchored animated className={isLevitating(enemy.id) ? 'is-levitating' : 'is-grounded'} />
                 {impact && (
                   <span
                     key={impact.id}
@@ -1141,7 +1142,14 @@ export default function App() {
             )}
             <AngularTab id="tab-menu" controls="panel-menu" selected={tab === 'menu'} hotkey="N" onClick={() => selectTab('menu')}>Menu</AngularTab>
           </nav>
-          <div key={tab} id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="panel-wrap">
+          <div
+            key={tab}
+            id={`panel-${tab}`}
+            role={tab === 'batalha' || tab === 'roleta' || tab === 'progresso' ? 'region' : 'tabpanel'}
+            aria-labelledby={tab === 'batalha' || tab === 'roleta' || tab === 'progresso' ? undefined : `tab-${tab}`}
+            aria-label={tab === 'batalha' ? 'Equipe' : tab === 'roleta' ? 'Roleta' : tab === 'progresso' ? 'Progresso' : undefined}
+            className="panel-wrap"
+          >
             {tab === 'equipe' && <TeamPanel state={state} />}
             {tab === 'mochila' && <BagPanel state={state} />}
             {tab === 'pokedex' && (
