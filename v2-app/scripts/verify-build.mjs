@@ -10,8 +10,9 @@
  *
  * - JS precisa conter os sprites PNG embutidos (data URI) e a busca de
  *   GIF em anim/*.txt; caminho sprites/.../animated/*.gif é proibido.
- * - CSS não pode referenciar fonte por arquivo (url(...woff2)) — fonte
- *   tem que vir embutida (data:font), como o vite.config garante.
+ * - CSS não pode referenciar arquivo nenhum por url(...) — fonte tem que
+ *   vir embutida (data:font) e plataforma/window-frame vêm do SPRITE_DATA
+ *   (data URI inline); `../assets/...` não existe no clone limpo.
  * - index.html só pode apontar para assets que existem na pasta.
  * - Se a pasta verificada for a publicada (public/v2), bundles órfãos
  *   (JS/CSS não referenciados pelo index.html) são erro: apague os
@@ -58,6 +59,9 @@ for (const file of jsFiles) {
     fail(`${file}: só ${embedded} sprites PNG embutidos (esperado 743) — SPRITE_DATA fora do bundle?`);
   }
   if (!js.includes('anim/')) fail(`${file}: sem busca de GIF animado em anim/*.txt`);
+  if (!js.includes('sprites/battle/platform-')) {
+    fail(`${file}: sem plataformas de batalha do SPRITE_DATA (data URI)`);
+  }
   if (js.includes('sprites/pokemon/animated')) {
     fail(`${file}: referencia sprites/pokemon/animated/*.gif por caminho — essa árvore não é publicada (404)`);
   }
@@ -65,9 +69,9 @@ for (const file of jsFiles) {
 
 for (const file of cssFiles) {
   const css = readFileSync(join(assetsDir, file), 'utf8');
-  const fontFiles = [...css.matchAll(/url\((?!data:)[^)]*\.woff2?\)/g)].map((m) => m[0]);
-  if (fontFiles.length > 0) {
-    fail(`${file}: ${fontFiles.length} fonte(s) por arquivo (ex.: ${fontFiles[0]}) — publicação é só texto, fonte tem que ser data:font`);
+  const fileUrls = [...css.matchAll(/url\((?!data:|var\()[^)]+\)/g)].map((m) => m[0]);
+  if (fileUrls.length > 0) {
+    fail(`${file}: ${fileUrls.length} url(...) de arquivo (ex.: ${fileUrls[0].slice(0, 80)}) — publicação é só texto, fonte/plataforma/frame têm que ser data URI`);
   }
   if (!css.includes('data:font')) fail(`${file}: nenhuma fonte embutida (data:font)`);
 }

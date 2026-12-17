@@ -7,19 +7,27 @@
   — back/shiny/animado/ui/ui-items/icons/types/badges davam 404 (558
   referências), `anim/*.txt` ficou órfão e `spriteData.ts` virou dead code.
   Dev local e standalone quebravam pelo mesmo motivo.
-- **Correção**: loader embutido restaurado (`SPRITE_DATA` + GIF em
-  `anim/*.txt` sob demanda, desenho das revisões 17–20), sem versionar
-  ~1.238 binários duplicados e sem tocar coleção/save/balanceamento/v1.
-  GIF inválido/fallback SPA cai no PNG estático, nunca imagem quebrada.
+- **Correção**: loader embutido completo restaurado (`SPRITE_DATA` com
+  743 PNG + GIF em `anim/*.txt` sob demanda, desenho das revisões
+  17–20), sem versionar ~1.238 binários duplicados e sem tocar
+  coleção/save/balanceamento/v1. GIF inválido/fallback SPA cai no PNG
+  estático, nunca imagem quebrada. Mobile/CSS da revisão 23 (PR #27)
+  preservados no rebase.
+- **Rebase sobre a revisão 23**: sai o caminho parcial dela
+  (`spriteBase.ts`/`spriteUrl`, `embeddedSprites.ts` com 732 PNG e seu
+  gerador) — o loader completo cobre tudo, inclusive as 11 plataformas
+  de batalha. Plataformas e window-frame agora vêm do `SPRITE_DATA`
+  (data URI inline); o CSS apontava para `../assets/...`, arquivo que
+  não existe no clone limpo, então build limpo saía sem plataforma.
 - **Dev/preview**: Vite serve `../public/v2/anim` em `/anim/` só em
   `serve`; build de produção não copia nada.
 - **Testes**: existência de todas as referências de sprite/GIF
-  (`sprite-assets-rev24`) + guarda anti-404 no e2e.
+  (`sprite-assets-rev24`), `animated-sprites` realinhado ao loader
+  `anim/*.txt` → blob, guarda anti-404 no e2e.
 - **Publicação**: `scripts/verify-build.mjs` reprova bundle sem sprites/
   fontes embutidos, com referência a arquivo ausente ou bundle órfão —
   rodar antes de publicar em `public/v2/` (este PR não publica).
 - Selo do Menu: revisão 24.
-
 
 ## [Não lançado] — Revisão 23: bugs mobile da revisão 21 (PR #24 do Renan)
 

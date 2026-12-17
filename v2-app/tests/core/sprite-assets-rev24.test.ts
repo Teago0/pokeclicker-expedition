@@ -78,11 +78,19 @@ describe('sprites embutidos — revisão 24', () => {
   });
 
   it('UI não referencia sprite por caminho de arquivo (404 da revisão 22)', () => {
-    for (const file of ['src/ui/components/index.tsx', 'src/ui/panels.tsx']) {
+    for (const file of ['src/ui/components/index.tsx', 'src/ui/panels.tsx', 'src/App.tsx']) {
       const source = readFileSync(join(process.cwd(), file), 'utf8');
       expect(source, file).not.toContain('SPRITE_BASE');
       expect(source, file).not.toContain('sprites/pokemon/animated');
       expect(source, file).toContain('SPRITE_DATA');
+      expect(source, file).not.toContain('embeddedSprites');
     }
+    // Plataformas/window-frame: CSS sem url de arquivo (../assets não
+    // existe no clone limpo); vêm inline do SPRITE_DATA (data URI).
+    const css = readFileSync(join(process.cwd(), 'src/styles/app.css'), 'utf8');
+    expect(css).not.toContain('../assets/');
+    expect(css).not.toMatch(/url\((?!data:|var\()/);
+    const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
+    expect(app).toContain('sprites/battle/platform-');
   });
 });

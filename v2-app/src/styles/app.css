@@ -3380,7 +3380,7 @@ body {
 .dex-caught-sprite { vertical-align: -2px; margin-right: 3px; }
 .journey-ball { display: block; }
 .dialogue-box, .panel {
-  border-image: url('../assets/ui/window-frame.png') 7 fill / 14px / 0 stretch;
+  border-image: var(--window-frame) 7 fill / 14px / 0 stretch;
 }
 @media (max-width: 760px) {
   .hp-plate.databox { width: 226px; min-width: 0; }
@@ -3408,7 +3408,7 @@ body {
 .plate-hp-bar { width: 188px; height: 13px; }
 .plate-hp-fill-img { width: 188px; }
 .plate-exp-fill-img { width: 202px; }
-.dialogue-box, .panel { border-image: url('../assets/ui/window-frame.png') 7 / 14px / 0 stretch; }
+.dialogue-box, .panel { border-image: var(--window-frame) 7 / 14px / 0 stretch; }
 .tab-cursor { left: 1px; top: 8px; transform: none; width: 15px; height: 12px; }
 @media (max-width: 760px) {
   .hp-plate.databox { width: 238px; }
@@ -3494,17 +3494,10 @@ body {
 }
 .enemy-platform { width: 252px; height: 63px; bottom: -36px; }
 .partner-platform { width: 242px; height: 61px; bottom: 0; }
-.theme-grass .enemy-platform, .theme-grass .partner-platform { background-image: url('../assets/battle/platform-grass.png'); }
-.theme-forest .enemy-platform, .theme-forest .partner-platform { background-image: url('../assets/battle/platform-forest.png'); }
-.theme-cave .enemy-platform, .theme-cave .partner-platform { background-image: url('../assets/battle/platform-cave.png'); }
-.theme-water .enemy-platform, .theme-water .partner-platform { background-image: url('../assets/battle/platform-water.png'); }
-.theme-city .enemy-platform, .theme-city .partner-platform { background-image: url('../assets/battle/platform-city.png'); }
-.theme-gym .enemy-platform, .theme-gym .partner-platform { background-image: url('../assets/battle/platform-gym.png'); }
+/* Plataforma vem inline via SPRITE_DATA (data URI, App.tsx) — revisão 24. */
 .theme-tower .enemy-platform, .theme-tower .partner-platform {
-  background-image: url('../assets/battle/platform-tower.png');
   filter: brightness(0.72) saturate(0.8);
 }
-.theme-elite-four .enemy-platform, .theme-elite-four .partner-platform { background-image: url('../assets/battle/platform-elite.png'); }
 @media (max-width: 760px) {
   .enemy-platform { width: 188px; height: 47px; bottom: -28px; }
   .partner-platform { width: 180px; height: 45px; bottom: 2px; }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { BALANCE, memberDps, partnerMaxHp, xpForNextLevel } from './config/balance';
 import { currentGoal } from './core/goals';
 import { activeBuff, clickDamageNow, partner, teamAutoDamageUnlocked, teamDps } from './core/engine';
@@ -11,6 +11,7 @@ import { itemById } from './data/items';
 import { IMPROVEMENTS } from './data/improvements';
 import { STARTER_IDS, speciesById, typeMatchup } from './data/pokemon';
 import { stageByIndex } from './data/routes';
+import { SPRITE_DATA } from './data/spriteData';
 import { ParticleEngine } from './fx/particles';
 import { audio } from './platform/audio';
 import { startLoop, useGameStore } from './store/gameStore';
@@ -35,6 +36,21 @@ import { MegaCinematic, ProgressPanel, RebirthScene } from './ui/progression';
 import './styles/app.css';
 
 type Tab = 'batalha' | 'equipe' | 'mochila' | 'pokedex' | 'roleta' | 'jornada' | 'progresso' | 'menu';
+
+/**
+ * Plataforma de batalha por bioma (revisão 24): data URI do SPRITE_DATA.
+ * O CSS apontava para `../assets/battle/platform-*.png`, arquivo que não
+ * existe no clone limpo (só no disco de quem buildou) — build de clone
+ * limpo saía sem plataforma. Embutido funciona em /v2/, dev e standalone.
+ */
+const PLATFORM_BY_THEME: Record<string, string> = {
+  grass: 'grass', forest: 'forest', cave: 'cave', water: 'water',
+  city: 'city', gym: 'gym', tower: 'tower', 'elite-four': 'elite',
+};
+function platformStyle(theme: string): { backgroundImage: string } {
+  const name = PLATFORM_BY_THEME[theme] ?? 'grass';
+  return { backgroundImage: `url(${SPRITE_DATA[`sprites/battle/platform-${name}.png`]})` };
+}
 
 interface FloatingNumber {
   id: number;
@@ -573,7 +589,11 @@ export default function App() {
     : 100;
 
   return (
-    <main className="game-shell" data-tab={tab}>
+    <main
+      className="game-shell"
+      data-tab={tab}
+      style={{ '--window-frame': `url(${SPRITE_DATA['sprites/ui/window-frame.png']})` } as CSSProperties}
+    >
       <header className="hud">
         <button
           type="button"
@@ -776,7 +796,7 @@ export default function App() {
                 <PokemonSprite speciesId={enemy.id} shiny={state.enemy.shiny} size={168} alt={enemy.name} anchored animated className={isLevitating(enemy.id) ? 'is-levitating' : 'is-grounded'} />
               </span>
               {state.enemy.shiny && <span className="shiny-sparkle" aria-hidden="true">✦</span>}
-              <span className="enemy-platform" aria-hidden="true" />
+              <span className="enemy-platform" aria-hidden="true" style={platformStyle(stage.theme)} />
             </button>
             )}
             {partnerSpecies && partnerMember && (
@@ -793,7 +813,7 @@ export default function App() {
                     alt={megaForm ? megaForm.megaName : partnerSpecies.name}
                   />
                 </span>
-                <span className="partner-platform" aria-hidden="true" />
+                <span className="partner-platform" aria-hidden="true" style={platformStyle(stage.theme)} />
                 <span className="partner-label">
                   {megaForm ? megaForm.megaName : partnerSpecies.name} · Nv {partnerMember.level}
                 </span>

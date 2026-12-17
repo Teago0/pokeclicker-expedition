@@ -117,7 +117,7 @@ inflar o JS. Uso: inimigo, parceiro de costas, captura e revelação
 Mega. `prefers-reduced-motion`, forma sem GIF ou erro de carga caem
 para o PNG estático. Painéis/Pokédex continuam estáticos (performance).
 
-## Loader e publicação (revisão 24 — não repetir revisões 21/22)
+## Loader e publicação (revisão 24 — não repetir revisões 21/22/23)
 
 Como o jogo carrega asset, em qualquer ambiente:
 
@@ -147,7 +147,10 @@ node scripts/verify-build.mjs          # dist/ publicável?
 node scripts/verify-build.mjs ../public/v2   # sem órfão, sem 404 de fonte/sprite
 ```
 
-`verify-build.mjs` reprova: JS sem sprites embutidos, referência a
-`sprites/pokemon/animated/*.gif`, CSS com fonte por arquivo
-(`url(...woff2)` — publicação é só texto, o arquivo nunca chega lá) e
-bundle órfão não referenciado pelo `index.html`.
+`verify-build.mjs` reprova: JS sem sprites/plataformas embutidos,
+referência a `sprites/pokemon/animated/*.gif`, CSS com qualquer
+`url(...)` de arquivo (fonte, plataforma ou frame — publicação é só
+texto, o arquivo nunca chega lá; plataforma/window-frame vêm inline do
+`SPRITE_DATA`) e bundle órfão não referenciado pelo `index.html`.
+O caminho parcial da revisão 23 (`spriteBase`/`embeddedSprites`) foi
+removido na 24: um loader só, o completo.

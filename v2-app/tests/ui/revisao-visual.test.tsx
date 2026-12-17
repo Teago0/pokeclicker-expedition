@@ -62,9 +62,18 @@ describe('grande revisão visual — feedback do Thiago', () => {
     const css = readFileSync('src/styles/app.css', 'utf8');
     const revisao = css.slice(css.indexOf('Grande revisão visual'));
     expect(revisao).toMatch(/\.stage-scenery \.scenery-far,[\s\S]*?display: none;/);
+    // Revisão 24: plataforma embutida via SPRITE_DATA (data URI inline no
+    // App), não url de arquivo no CSS — ../assets não existe no clone limpo.
+    expect(css).not.toContain('../assets/');
     for (const theme of ['grass', 'forest', 'cave', 'water', 'city', 'gym', 'tower', 'elite']) {
-      expect(revisao).toContain('data:image/png;base64,'); // deploy /v2/: plataformas embutidas
       expect(SPRITE_DATA[`sprites/battle/platform-${theme}.png`]).toMatch(/^data:image\/png;base64,/);
+    }
+    seed({}); // etapa 3 = Ginásio de Pewter (theme gym)
+    const { container } = render(<App />);
+    for (const cls of ['.enemy-platform', '.partner-platform']) {
+      const el = container.querySelector(cls) as HTMLElement | null;
+      expect(el, cls).not.toBeNull();
+      expect(el?.style.backgroundImage).toContain('data:image/png;base64,');
     }
   });
 
