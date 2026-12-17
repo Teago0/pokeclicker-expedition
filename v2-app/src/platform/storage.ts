@@ -16,6 +16,8 @@ export const LEGACY_SAVE_KEY = 'pokeclicker_kanto_save_v5';
 export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  /** localStorage real tem; opcional para fakes antigos de teste. */
+  removeItem?: (key: string) => void;
 }
 
 interface SaveEnvelope {
@@ -364,6 +366,18 @@ export class SaveStore {
     } catch {
       return false;
     }
+    // Re-inspeciona imediatamente antes de escrever: a proteção de schema
+    // futuro não pode ser só cache do boot — outra aba pode ter gravado um
+    // schema mais novo depois que esta aba carregou. Achou, protege o slot
+    // e não toca em nenhum dos dois.
+    let foundFuture = false;
+    previous.forEach((slotRaw, slot) => {
+      if (inspectSave(slotRaw, now).kind === 'future-schema') {
+        this.protectedSlots.add(slot);
+        foundFuture = true;
+      }
+    });
+    if (foundFuture) return false;
 
     let firstWritten = false;
     try {
@@ -371,12 +385,27 @@ export class SaveStore {
       firstWritten = true;
       this.storage.setItem(SAVE_KEYS[1], raw);
     } catch {
-      if (firstWritten && previous[0] !== null) {
+      if (firstWritten) {
         try {
-          this.storage.setItem(SAVE_KEYS[0], previous[0]);
+          if (previous[0] !== null) {
+            this.storage.setItem(SAVE_KEYS[0], previous[0]);
+          } else if (this.storage.removeItem) {
+            // Slot A estava vazio: sem remover, o envelope novo (savedAt
+            // maior) venceria o slot B no reload apesar do retorno false —
+            // num reset, isso apagaria a coleção que a UI disse ter mantido.
+            this.storage.removeItem(SAVE_KEYS[0]);
+          } else {
+            this.storage.setItem(SAVE_KEYS[0], '');
+          }
         } catch {
-          // Sem transação no localStorage: o retorno false + aviso na UI
-          // deixam claro que a intenção não foi confirmada nos dois slots.
+          // Último recurso: invalidar o slot recém-escrito para o outro
+          // slot (intacto) vencer no reload, em vez do envelope parcial.
+          try {
+            this.storage.setItem(SAVE_KEYS[0], '');
+          } catch {
+            // Sem transação no localStorage: o retorno false + aviso na UI
+            // deixam claro que a intenção não foi confirmada nos dois slots.
+          }
         }
       }
       return false;

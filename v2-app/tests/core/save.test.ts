@@ -23,6 +23,7 @@ function memoryStorage(): StorageLike & { data: Map<string, string> } {
     data,
     getItem: (key) => data.get(key) ?? null,
     setItem: (key, value) => void data.set(key, value),
+    removeItem: (key) => void data.delete(key),
   };
 }
 
@@ -346,6 +347,76 @@ describe('save — escrita segura', () => {
     expect(data.get(SAVE_KEYS[0])).toBe(previousA);
     expect(data.get(SAVE_KEYS[1])).toBe(previousB);
     expect(new SaveStore(storage).load(4_000)?.money).toBe(112);
+  });
+
+  it('saveBoth com slot A vazio e falha no B remove o envelope novo (reset não apaga coleção)', () => {
+    const data = new Map<string, string>();
+    const storage: StorageLike = {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => {
+        if (key === SAVE_KEYS[1]) throw new Error('QuotaExceededError');
+        data.set(key, value);
+      },
+      removeItem: (key) => void data.delete(key),
+    };
+    const old = richState(112);
+    // Só o slot B tem save; o A nunca foi gravado (previous[0] === null).
+    data.set(SAVE_KEYS[1], serializeSave(old, 2_000));
+    const previousB = data.get(SAVE_KEYS[1]);
+
+    const store = new SaveStore(storage);
+    expect(store.load(2_500)?.money).toBe(112);
+    // Reset: estado novo sem coleção, savedAt maior que o do slot B.
+    const reset = { ...richState(0), box: [], dexSeen: [], dexCaught: [], dexShiny: [] };
+    expect(store.saveBoth(reset, 3_000)).toBe(false);
+
+    // Sem o rollback, o envelope do reset ficaria no A e venceria no reload.
+    expect(data.has(SAVE_KEYS[0])).toBe(false);
+    expect(data.get(SAVE_KEYS[1])).toBe(previousB);
+    const reloaded = new SaveStore(storage).load(4_000);
+    expect(reloaded?.money).toBe(112);
+    expectCollectionPreserved(reloaded as ReturnType<typeof richState>);
+  });
+
+  it('saveBoth com slot A vazio e storage sem removeItem invalida o envelope novo', () => {
+    const data = new Map<string, string>();
+    const storage: StorageLike = {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => {
+        if (key === SAVE_KEYS[1]) throw new Error('QuotaExceededError');
+        data.set(key, value);
+      },
+      // sem removeItem: fake antigo / storage mínimo
+    };
+    data.set(SAVE_KEYS[1], serializeSave(richState(112), 2_000));
+
+    const store = new SaveStore(storage);
+    expect(store.saveBoth(richState(999), 3_000)).toBe(false);
+    expect(parseSave(data.get(SAVE_KEYS[0]) ?? null, 3_500)).toBeNull();
+    const reloaded = new SaveStore(storage).load(4_000);
+    expect(reloaded?.money).toBe(112);
+    expectCollectionPreserved(reloaded as ReturnType<typeof richState>);
+  });
+
+  it('saveBoth re-inspeciona os slots: schema futuro gravado por outra aba após o boot bloqueia', () => {
+    const storage = memoryStorage();
+    const store = new SaveStore(storage);
+    const old = richState(111);
+    expect(store.save(old, 1_000)).toBe(true); // A
+    expect(store.save({ ...old, money: 112 }, 2_000)).toBe(true); // B
+    expect(store.load(2_500)?.money).toBe(112);
+    expect(store.hasProtectedFutureSave()).toBe(false);
+
+    // Outra aba (build novo) grava schema 4 no slot B depois do boot.
+    const future = futureRaw({ ...old, money: 777 }, 2_800);
+    storage.data.set(SAVE_KEYS[1], future);
+    const previousA = storage.data.get(SAVE_KEYS[0]);
+
+    expect(store.saveBoth(richState(999), 3_000)).toBe(false);
+    expect(storage.data.get(SAVE_KEYS[0])).toBe(previousA);
+    expect(storage.data.get(SAVE_KEYS[1])).toBe(future);
+    expect(store.hasProtectedFutureSave()).toBe(true);
+    expect(store.protectedFutureSlotCount()).toBe(1);
   });
 
   it('schema futuro é recusado no parse e no import, sem rebaixar coleção', () => {
