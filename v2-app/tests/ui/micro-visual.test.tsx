@@ -86,7 +86,7 @@ describe('micro-rodada visual', () => {
     expect(container.querySelector('.partner-plate')).toBeNull();
   });
 
-  it('celebração de evolução vive dentro da arena, fora da linha de comandos', () => {
+  it('celebração de evolução vive no shell, fora da arena e dos comandos', () => {
     seed({ stage: 3, boss: null });
     const { container } = render(<App />);
     act(() =>
@@ -94,7 +94,7 @@ describe('micro-rodada visual', () => {
         events: [{ seq: 9101, event: { type: 'evolved', fromId: 13, toId: 14 } }],
       }),
     );
-    const stack = container.querySelector('.stage .stage-notices .celebration-stack');
+    const stack = container.querySelector('.game-shell > .stage-notices .celebration-stack');
     expect(stack).not.toBeNull();
     expect(stack?.textContent).toContain('Weedle evoluiu para Kakuna!');
     // Nunca dentro/perto do grid de comandos (Atacar/Capturar/Mega).
@@ -110,11 +110,11 @@ describe('micro-rodada visual', () => {
     expect(micro).toMatch(/\.stage-notices \.toast \{[^}]*position: static;/);
   });
 
-  it('toast genérico também fica dentro da arena, não sobre os comandos', () => {
+  it('toast genérico fica no shell, visível fora da Batalha e fora dos comandos', () => {
     seed({ stage: 1, boss: null });
     const { container } = render(<App />);
     act(() => useGameStore.getState().showToast('₽ insuficiente.'));
-    const toast = container.querySelector('.stage .stage-notices .toast');
+    const toast = container.querySelector('.game-shell > .stage-notices .toast');
     expect(toast?.textContent).toContain('₽ insuficiente.');
     act(() => vi.advanceTimersByTime(3300));
     expect(container.querySelector('.toast')).toBeNull();

@@ -10,3 +10,14 @@ export function spriteBaseFrom(baseUrl: string | undefined): string {
 }
 
 export const SPRITE_BASE = spriteBaseFrom(import.meta.env.BASE_URL);
+
+import { EMBEDDED_SPRITES } from '../data/embeddedSprites';
+
+/**
+ * URL de um sprite pelo caminho relativo a public/sprites/.
+ * Subconjuntos ausentes na raiz publicada (costas, ui, ícones, badges,
+ * tipos) vêm embutidos no bundle; o resto resolve na raiz do site.
+ */
+export function spriteUrl(path: string): string {
+  return EMBEDDED_SPRITES[path] ?? `${SPRITE_BASE}sprites/${path}`;
+}

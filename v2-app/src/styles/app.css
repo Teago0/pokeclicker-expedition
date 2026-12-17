@@ -218,7 +218,7 @@
   position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
   background: var(--cream); border: 3px solid var(--ink); border-radius: var(--radius-s);
   padding: 6px 14px; font-weight: 700; white-space: nowrap; max-width: 94%;
-  overflow: hidden; text-overflow: ellipsis;
+  overflow: hidden; text-overflow: clip;
 }
 .buff-row { position: absolute; left: 14px; top: 118px; z-index: 3; display: flex; flex-direction: column; gap: 4px; }
 .buff-chip {
@@ -352,7 +352,7 @@
 }
 .dex-cell.is-unknown { opacity: 0.75; }
 .dex-cell.is-caught { outline: 2px solid var(--hp-green); }
-.dex-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dex-name { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
 .dex-id { font-size: 12px; opacity: 0.7; }
 
 .roulette-stage { display: flex; gap: 16px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
@@ -514,7 +514,7 @@ body { background: #16222f; }
 .team-column .column-title { color: var(--ink); border-bottom: 3px solid var(--ink); padding-bottom: 6px; }
 .team-mini { background: #fffdf2; min-width: 0; }
 .team-mini > div { min-width: 0; flex: 1; }
-.team-mini strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-mini strong { white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .team-mini .segmented-bar { width: 100%; }
 .egg-mini-list { border-top: 2px dotted rgb(46 46 62 / 0.4); padding-top: 8px; }
 
@@ -553,13 +553,13 @@ body { background: #16222f; }
   background: var(--cream); border: 3px solid var(--ink); border-radius: var(--radius-s);
   box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 3px var(--ink);
   padding: 5px 12px; text-shadow: none; font-size: 16px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; overflow: hidden; text-overflow: clip;
 }
 .stage-subtitle {
   top: 58px; right: 14px; max-width: 46%;
   background: rgb(255 246 216 / 0.88); border: 2px solid var(--ink);
   border-radius: var(--radius-s); padding: 2px 10px; text-shadow: none;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; overflow: hidden; text-overflow: clip;
 }
 .enemy-sprite { right: 11%; top: 30%; z-index: 2; }
 .partner-stand { left: 9%; bottom: 9%; }
@@ -588,7 +588,7 @@ body { background: #16222f; }
 .panel-head { border-bottom: 3px solid var(--ink); padding-bottom: 8px; margin-bottom: 4px; }
 .member-card, .item-row, .journey-stop { min-width: 0; }
 .member-info strong, .item-info strong, .journey-info strong {
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; overflow: hidden; text-overflow: clip;
 }
 .item-info span, .journey-info span, .member-meta { overflow-wrap: anywhere; }
 .partner-tag, .improvement-sign, .owned-tag, .dex-id { font-size: 12px; }
@@ -707,7 +707,7 @@ body { background: #16222f; }
 .angular-tab {
   flex: 1 1 0; min-width: 0; padding: 10px 4px 10px 8px;
   font-size: 12.5px; text-align: center; overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
 }
 @media (max-width: 1080px) {
   .layout { grid-template-columns: minmax(0, 1fr) 400px; }
@@ -722,7 +722,7 @@ body { background: #16222f; }
   flex: 1 1 0; min-width: 0; font: inherit; font-size: 13px; font-weight: 700;
   padding: 8px 4px; background: var(--cream-dark); color: var(--ink);
   border: 3px solid var(--ink); border-radius: var(--radius-s) var(--radius-s) 0 0;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: clip; cursor: pointer;
 }
 .bag-subtabs button.is-selected { background: var(--blue); color: #fff; }
 .command-button.is-empty { filter: saturate(0.15); opacity: 0.55; }
@@ -1725,8 +1725,7 @@ textarea:focus-visible, [tabindex]:focus-visible, .member-card:focus-visible {
   .segmented-bar .fill { transition: none !important; }
 }
 
-/* =====================================================================
-   DIREÇÃO DE ARTE — "Pokémon clássico portátil premium"
+/* ==============================================================   DIREÇÃO DE ARTE — "Pokémon clássico portátil premium"
    Console emoldurado, fundo contínuo texturizado, arena protagonista.
    Diagnóstico e critérios: docs/direcao-arte.md. Só transform/opacity
    animam; reduced-motion continua valendo pelas regras globais.
@@ -3381,7 +3380,7 @@ body {
 .dex-caught-sprite { vertical-align: -2px; margin-right: 3px; }
 .journey-ball { display: block; }
 .dialogue-box, .panel {
-  border-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAAA3klEQVR4nO2VrQ7CMBSFvxIE9rrayeGKm0Vi9wZgeQM0b4DlEWaROFI3HJPI1dXODQFZgJIwYBjCkffn60mTnqrpboqd72s6VLIySsXG1ACT8QKto4+Azh3ZbJcAqNiYOjEzZOA/twr4SrD7Nb3zSYdOoNes/qNmksaM9KgVKHc5NiuCegBO0ph0nLZ2GA0jIAvgvfvBtk6f7QTgrvQH/8E/Cc5d/jLk0U6QFec3n3UXQr6SJpNtVmAJh5/JVwKUwNVViOhL4z35ShDRt46PpW0K7m10iXOHhqW+9ZmeAMzEUKSmz9KCAAAAAElFTkSuQmCC') 7 fill / 14px / 0 stretch;
+  border-image: url('../assets/ui/window-frame.png') 7 fill / 14px / 0 stretch;
 }
 @media (max-width: 760px) {
   .hp-plate.databox { width: 226px; min-width: 0; }
@@ -3405,11 +3404,11 @@ body {
 .databox-content { padding: 10px 28px 8px 20px; }
 .is-partner .databox-content { padding: 11px 28px 15px 32px; }
 .plate-level { white-space: nowrap; }
-.plate-species { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plate-species { white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .plate-hp-bar { width: 188px; height: 13px; }
 .plate-hp-fill-img { width: 188px; }
 .plate-exp-fill-img { width: 202px; }
-.dialogue-box, .panel { border-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAAA3klEQVR4nO2VrQ7CMBSFvxIE9rrayeGKm0Vi9wZgeQM0b4DlEWaROFI3HJPI1dXODQFZgJIwYBjCkffn60mTnqrpboqd72s6VLIySsXG1ACT8QKto4+Azh3ZbJcAqNiYOjEzZOA/twr4SrD7Nb3zSYdOoNes/qNmksaM9KgVKHc5NiuCegBO0ph0nLZ2GA0jIAvgvfvBtk6f7QTgrvQH/8E/Cc5d/jLk0U6QFec3n3UXQr6SJpNtVmAJh5/JVwKUwNVViOhL4z35ShDRt46PpW0K7m10iXOHhqW+9ZmeAMzEUKSmz9KCAAAAAElFTkSuQmCC') 7 / 14px / 0 stretch; }
+.dialogue-box, .panel { border-image: url('../assets/ui/window-frame.png') 7 / 14px / 0 stretch; }
 .tab-cursor { left: 1px; top: 8px; transform: none; width: 15px; height: 12px; }
 @media (max-width: 760px) {
   .hp-plate.databox { width: 238px; }
@@ -3438,7 +3437,7 @@ body {
 .plate-name { gap: 10px; min-width: 0; }
 .plate-species {
   font-size: 15.5px; line-height: 1.15; min-width: 0;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  overflow: hidden; text-overflow: clip; white-space: nowrap;
 }
 .plate-level { font-size: 13px; line-height: 1.15; flex: none; }
 .plate-hp-row { margin-top: 4px; }
@@ -3495,17 +3494,17 @@ body {
 }
 .enemy-platform { width: 252px; height: 63px; bottom: -36px; }
 .partner-platform { width: 242px; height: 61px; bottom: 0; }
-.theme-grass .enemy-platform, .theme-grass .partner-platform { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAYAAADaInAlAAAEm0lEQVR4nO1brZ+cMBB99IeITFyQK1duXe9vrjxf13OtRK4rqBKJowLCBsjHJARue+1Tu2w2CfPezOSzQACvv19DRU5B32PQnxXU5vcG/ZndQQW2ecbB58+MoTixO8koQwX6c+w6AEtiTUJV15zSiRiocJGBi2r+YgrGEMq7iyQogNxQUAPwIPgZyc0F892UvcgsEi0QDn6qKA4VwCFkK7H42vXd/jp3QLBlf8Dj+qNtoh6PThVFsGLqGKDtM5A9kbsmte3u8XV5cK0+AwDq5kfWeteQ4rL4PoslUiQAsBaFZHlEsWsMoKCGBn0c2RaSHwTTiLYRqI3tEksu0kPtmFiXafX7Ncu6gLA41pGiniJFBbYrQkSngCjSV2SPBqF781Ge6kobNnKpfYjpq62sKQ7dD4oo1PgxWQxkAdRohyDpSiSTDdCNaCMw5JG5xgqx6ShFxLoNpygsgliL4QpJEkIZyvE/+wDxE+k2wq/XsdN1vXxODaN18wNSXCDFJcrwrnY1XHXZnlOFQy0nxcWwVxhrAbW4z4LwieENzcBFhRvzC6F05fiQx3ft0stDRqcglXAKfPXl6LsNsWTHoO3uSzHIbRnVNfg2CcEVETYpgE58GHV9txIaY5Ak481Txf2Gp7YfW27t2TYRUgXUdne0nV8Ibw4hLATgIz9IfCajx46ubYaLzvfEvsdGiiM8P9ReSAi1wGCKoGTTCqUv11O8/oh8nWMWQBlvrAVzVErwtdm1++tc2ssvAj02KPs+3fMphjrcCyzee1SbqSSlCmr9HjH1jP91i+DnFAlKBbXL83fDE34poTxUJmXBxkZ0zAIQBbntahsvhESgBBvKmG3ULy8vAIC379+nWpbkpbzUe6/lp8Lljba0lSO8A8g6uAXGZftdm0Ep5G1E5MGe1OMD5f9CAkJeDh0HmKA4j8/eqRGlrMAoe9sARtKoA71Uks4Yaad45KYdhzfGrFLGOIMPqfVUYCg5eMFFZR0HjLkj76LMup33nudrmEbUudOHo1JXzhmIazoIjLuLHLwoAeAKWdQCJBFQF3RcXhbyPvN3l7Kfddyg+3uv3QtpJsGxW+Yue9vqCZGv1wI+MQYwBtyYLMwjTCaE3O5tUzsb+7+9uF4vs5FjoLom2+kkalTr2q1D2J7F1hMi/8ZkoXlf7AWEIoGQl3OmhhNyEGKLItZNn5XRbWW2aWIJSn+zzQgMmM7mIh54eL7J+WYWcIUsIKRzcWivECjr2hopewlHGJiKUNuUtYQUm1KJt/3mnAZShbDcDl7i7LVwG3IeOs19gHWPfXzbwRqUcwHzXoALN8gClXTvFfAOAksxAM9BPpA3IrxndLEfCLGTTzkHoOE8D7CGjgjeI2GTGICHIID1kbA4nCWkHO3EpDcf/EfC3KSbR8KovEavBHLwggMIigGYO+4TBZCX5GeJPBSED4X6p7s5DoUWX3/lufqV5Q7AScfCz8KRx8Jz3RUojrz7l+WuwBof7GKIDUfdAbAhWwSg4l+6GkbBh74aZoN+Qa4fjBPYAfi7LodS8P9yKB2TKPj8gJu/GiIB/o7r4XgCcin4A+0+r7ioll9iAAAAAElFTkSuQmCC'); }
-.theme-forest .enemy-platform, .theme-forest .partner-platform { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAYAAADaInAlAAADNklEQVR4nO2bO3qjMBSFD/koUCd3pmQJ2YaXMYv0NlKlDSXToWpExxT2dUCgB+iBnPjvsPkkoXN09S5g4Wv8tL2SmGFc+7WTImkpasY1/1RFynL4UtpekDJFMW4w9i3uVNAO13SFcKTT18vjG2pcHj9ODSNlPiaxFuTzX9gIQCKTwDmKmxIyCRkktTmiGiCG2GKoZs+98pyaUzXMnrnyvIeUprAm7D4G8BebxFVFFf3mpLKAn+bPZJY9JlFNEWqs4RUBGBvGTopNYq+J/KwC+zI1yB5z1LigZtwrQmw2wBbRVbF/stDvjQAAfLTcOy0yxhZT7DWDdRZACPwdO1wBw6xADNWvEDs2VHcCFCWrmSnWDNHhSjOTscYFHGcnIxS2Pr6Td+F1hb2LnlLwpr5VQNvFGQDuSZ8ESlUP/KQ3A3GLCmYjlLp5/qPFa2gFt35syLD4Yo7oKULcokPDxeKde1QwRoRFFxBC+NjEnvqtpW8z89Y6CRnFRA989NxsBE3XMDOASXwX4dWPagV3/YZo/KYo5GIE4DJOTVAydv/T0NenbvWhW9tW1tIPbeaYUUz0QAtuNAGNDUop/Vs+keMCTg5RKBRbopnVBPIWCd4YG7Jp+dN8cxNO9GENHTo9XR66euxwBWPDWG7dRjW5MIcWr5K6TDGnqKqYvnl1UrgvBIXCJYzlaKSfSlkzbtrbXpBbaN5DzJlB7MFdyLxqxvEmZVVMDy5MabhY7Gj5kmP/nhPvjXgY1BfddBC4rRJKWRUlgPviwGV1MNhwgRbfg8Gjw3OIPjamAVPWjykvm/i0FvBYB2A4F5BuJvDhaAPlTghz2sSf7g8U6nZvbkvBan+detOFiL0BRfh8n0l4YN7yicUsgONccPzRGqHhAuB57Ams8exLv6mEJ7TTQFcjxN4OVkPiUaY7+uyhiut2sO1cgPU8AGE7FwDEORCyNSTG6iKO6nrU/G2iA27nAIjFGMBG7kfCjhYqBCmPhG02wJTXoVA/sjgUGuriR4g7AK9j4Xpi3RVwHgPs43UxZA+x7gCsESwCuPK6Gjbn8KthqQ1g4pkuh7rwFJdDczKAC1OTTMnlenhO4rrwH67WTC+DVRAkAAAAAElFTkSuQmCC'); }
-.theme-cave .enemy-platform, .theme-cave .partner-platform { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAYAAADaInAlAAAD+ElEQVR4nO1bMZakIBD9zjOArMimww33CnutPcJeZ8N9e4PpK3TYoZtJJpkbKC0qWqCo7Uz/yLZBsP6vAqHIwODjzy+uyH7QugYA4/mrMtWuXZFCju4Je0GU7dqZFcjZEkZv3wuDEbEuobrcoQ+R0NDTfxZFDQCk6HHLFYzoLg4XCi+A1DCoDTqCn5HcVHDfbUIwtRWJFLIRxs6i2FYAG5BNqv9bkvAX3AmV7g9Iuoyrb23iCGRXUfACEBT2JK1Xk23JHZJKl8bIigilHj7XNyPYBr726dIv4/7URf89rFg4kQSJItE8Y9UcwBjUlamiyPaRbAl2njyqp4gAALcrcPkmPHW2xZL2h2WsWKxIXIFw4hiJoihqUtQIYkWEiB4CYkgfkt03SN841sCl1rhdge8/+s+637ryxd0A2FcEW7Tv1nfFYYURIopWEIvFwBb++P0TAFDqquZIJzVF9jQs8U0bGroQrYHHIrCG2dv792p/zglcUXBDCCmCIhkkhIz7zi//FbPEW9KXGEUX/Xq367jMEeF+b8Q4gYUuBCsGUgT1fpkVQmY9fAjO49cSM5wgAXi8dKo2zoAUTuAKxoe5iDCaA4QTHzeGjzrVvpBPCFNt+OD/MjgH7Lv3bRDvBHQxoMu0EHSpoUtd+4TQE8Ac+RzxTX3dvowJEoHtfHdtr+LmD0d9GazFEieYE3yIEADUrghy+50/N9ZPGbfpeFenCV/9cLYlMUd/GaRCqBOECr65z4ignRvkMDrQ8wcPigxfW4RquhjoQkQNGWdGjOCDREAyy41BNPldA2Hha8tQfUaPX4pYwXMikELW+dpt1JDw9VlC9TMgpd0qU+2zG/jVQvWZ8OZLbFgDRdQL+RbNDPVFfCym7JkCUki8CYHMTVxwUdyNd4z3we1o9zmYvtNfBSnsObdARIogBLK8aUxmgH8yGDJmH/05+NmQwp4c+XYt4LEOoN5pkQhSrWa90CCFPVnynf2B3N3v5yJBcR83nmpJ94UGa+zZEc94vsP5YZtBeyF2j+KMWLMZNCkAC04Ia7aDt0TMFusZN5SCt4OZvAA2H8CCywtoGoxPCAlFDEkxW6xWKNe/+qmjWnRCCJMHYJGH5v0rkpkiOZsSpktAl40BizuXEhaOmKXk2EnUM65S+lPCmGXfYUpYIK/sEDAJJ+U7fVJoH9YgNoSHeKorAK7eUalmMUmhPjxIBxanji8XwBAJzgDMpYUfnQ+4BEvTwn3Y6qxA8BxgERKcFRjisx0M8WGrMwA+BM8BFkEgEwBEu9+gSK6OFEMD2znHWRHk2RtytP/ZwAlRAOc6HBqC1+HQULSGcIO5cAymqL32CMXiqY6HPwGxofgPAikuEqML3/8AAAAASUVORK5CYII='); }
-.theme-water .enemy-platform, .theme-water .partner-platform { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAYAAADaInAlAAADNElEQVR4nO2bLXujQBSFD3kqZhzjwCWydbGVlVsXmR+4ct1WrttW1m1k6kAtqIBjRXaSyYQwn0xC4JjSNg+BOe9cLnfuRFCoaRrVR4JoW+FwIVl9/v+irkJeDhihZ39LyfF4QREFvBxrKS9yt+sfgBx7c0VjRUO/ihbHB6A5OxIhAsNBSTTGv28FByAHmqw+GjxUc32JQ8IIRUrCQ9ErAH2YneWn5ygK51M6ibHT39OEtH/QQCGhUJ5YNwfYVu5mc3NlU8t8mFEilmDgsNhAIkPhK8dwigCfNZqirozMbjN5qAa7SgTEBo45I2CEYknsYTAGwMR02eyxGm0qDoYJFLYwaAPwq6walelZXjubvV4l+NiU2G4mWESJUKiAmDOCl5hqgRCpnvE/s27juek+Zvd6lQAAPjYlANw9BItHYn2PcUKUMMwZwWvaDUJ06RmvmvF/NrW3kB4nBN+eYwDA23sJ4Bj+fMF1S+LmFQUOP+V7NImEcULw9NgNwqWIcAaAT+N1boKb//Zenp1XHKh7g6BLtpHQBoQTALrMN53xYwvnPuQrEnaBIENwyAG6nvUm5o8tnPuS70iogoDnBtFu13ib+S434ZIQjV2Xxk4nEkS//zbNZ9ZeT/WZ6F2STkI0qV06Y9cFwTJleHBZRvUxa8u8RpnzY6dTjU6uY1fUFWY2XxwnBOtVgqLYQyDXvCcNRw+MUHzBbBaXeY3vP/L/x31c1qQQYoRitiSIxMYFUU89zu71KsGi4511krtUSeCSIJoBwEtMg0LAawQAlBBMkNhJtxYwoxSgFHhN+4eA5w7AvkbAF47a8oix5BmmkVDnszo1AO57r6Vg+aJ8FTqGsmKoeksyqZaK42fzygdolIJFhVwMMpHJoF2ruKQyy3e11OtikCwVCD6Xg7tkMmg6s+Va8hUJdZeDVX0Byn4ALlVfAOCnIaRN04qheUOIqg+ASxkBZI2xJSz0oyRoS5ht23cutHzfa1No348SX02hLq3j1gDIyj3sAZjawi+rr70C2jmAjXzsFZA1xo0hfe4z9BYBdOUjUtyTrr41LDQAbcqnzaFX000AoCMOCTCM7eG3YK6O/gEg/MpLql8PmAAAAABJRU5ErkJggg=='); }
-.theme-city .enemy-platform, .theme-city .partner-platform { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAYAAADaInAlAAAC90lEQVR4nO2bvZqrIBCGx+exwG7o2DJlcv/3cO5gU6ZcO6eKdG7hwYgSAQXUDW+jMUaJ38fIz1CAha7rbKcko2l+OgAAKZvZd1KmLQtjpmMcAAA4/yrSlmY91oI+n/ENIOVc2LGgbXuPXoYYVNV12B8bRhmFsf2NktwAUv50UjaDwGcVNxTKJIz1xkhtiqgGiCI2Te9BprOSwRjqB9B0lh8pTWG9sGsboGkCiE39ZioqNfN3/hlAzrXPg1nQ/1pTU4RqZ2yKAETfnZSeYlO/GYu8VWBxvQz79f2x6VopGRtkjTmq6gqMASDeVpvB2wBeolO/UWKHrsnqATKBw7H7v1e5OBqa6idg+F8eplhrBmcD1PV3ZxWd4oltQj2o8b0aenUfjmaALZFKMwUun1tVVxDCzQiF7R3/eFiEp150m+BnDdMhiBGpkHOrGarqCpfLshGKd+94W42XtV10VVCAvxemfYgdqZBz7flOWYoIMwOEEn5cOAD3P//JkWIra4ygGWBJfF/hfcmRIhxLRpiaoKyqfmfpXR9b/DG51m+HmgYQwGiCtr1DXUOn2gbF89ntWvMz8XCJBCXRevHz+/rY2CIBEXTlmmnU6RAnwLH73xkzUgKUWy6Qa/1+hIq+JWMAbev3I9NrIdf6NISMvowBlIi3QkowtgOYQEA472zcX8al1tsagYi3onAZ6889gfPhOhagzQUcZSzgEwnZo7KJP54fiD4UPCV3HXVCjoCuGQqe9QL6E25vjcAEghC4ek5gzJG6jnsbc8s9g04GzQpmywMgt+ngo87dn3UOwnU62JYXYM0HUFjzAgCSJISErqlnma30TQix5QEorBFgyl4pYXvX1JT3T5kS5j0SqG4gJR+ygN+aAfsN+78jBG5OCt274Rjy/qGSQrekjntHgHcEWQNA6lqkHz5p9zNmWniotQLObYA1BFkrMIX0j5+wMCTmWsNgEcCVvDRMZ/elYakNYCIvDt2PQxjAFZNRXt+lLcvS8vAjCOvKLzhPX6LJS94RAAAAAElFTkSuQmCC'); }
-.theme-gym .enemy-platform, .theme-gym .partner-platform { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAYAAADaInAlAAACt0lEQVR4nO2bvbarIBCFR1eKscPSR0h73v8ZTnsfgduFykznKYxGMDqAiGL4miwSZRH3ZvhxKICh6zrukqg8H/Jjg4hk1HYgNh+/r+qmiNqQjbCNbds2Rjt6SI3iaoJGFjcYE5NohkFxGpPEN8BL5FHgVMUNxcsYo0Eim2NfA+wgtnrqZSS1uc4tEAqtLKoAlUY0BVux7RxgGJu3iD2Ia4pK5FzVKUDUy4NZvEximCLUXGNbBCDVEUknsT+JvIfAKPqnT4qsykcwNYiXObDpDbEhQtyc73AQ3RR7KnSinToomvFfz0iptzFYU5AcIm7nawbrCEDqX2cjOj1U/3lBhY+MKlNTsFECG0BxtzLCjRvjH/J3VXj17Hv4FsFTCNdHMz5fUmOUWDQDSaD/sgNsoG5+Vo1QLI3xXI+nxzbRp3yTAdj/OvR0h7+KCIC1WLlgOSLMDBBT+G9kDwOMdXsYQTPAmvhZ+HRYNYJhgmKYA6yN9Vn89OBMMMwNirZtnXq+GaKuPF6njk0kKIFU7vknBQWOHepjGee7jVOI3svy+Y8SgFR3c32NahrC7Om556cDkfTYCcxEg+tcIaJzuZTYkLk+iA2UgKKABRNgLVbHmMy54SaBgKIoAaBfF3qawJyIcBOXTBxs9wLKqqqgqqp+XZgjwSWw2QMYdM9bwScg1Pawz1bwbBXQX3BfNALWAhACvwzKm0ubCPoyyISLCEFeBydqgKPzA9jcAIu8gMI254/LCwB4mwHgmgkhJjEN4JoQwuUBDLARYEaglLBYpJhrYJ0Spt3klxLmvhOIokAUAHBnzTA2vBL9rRAvKTQFuKRQduEVICnUPQIsEeAMQE4LX6tsn7MC1nMAH0KcFTD5xoMhe543DBcBbMlHw3SOPhoW3QBr5MOh0TmXAWyYmET7+iTHw88krg1/K0AZGGnww9cAAAAASUVORK5CYII='); }
+.theme-grass .enemy-platform, .theme-grass .partner-platform { background-image: url('../assets/battle/platform-grass.png'); }
+.theme-forest .enemy-platform, .theme-forest .partner-platform { background-image: url('../assets/battle/platform-forest.png'); }
+.theme-cave .enemy-platform, .theme-cave .partner-platform { background-image: url('../assets/battle/platform-cave.png'); }
+.theme-water .enemy-platform, .theme-water .partner-platform { background-image: url('../assets/battle/platform-water.png'); }
+.theme-city .enemy-platform, .theme-city .partner-platform { background-image: url('../assets/battle/platform-city.png'); }
+.theme-gym .enemy-platform, .theme-gym .partner-platform { background-image: url('../assets/battle/platform-gym.png'); }
 .theme-tower .enemy-platform, .theme-tower .partner-platform {
-  background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAYAAADaInAlAAAD+ElEQVR4nO1bMZakIBD9zjOArMimww33CnutPcJeZ8N9e4PpK3TYoZtJJpkbKC0qWqCo7Uz/yLZBsP6vAqHIwODjzy+uyH7QugYA4/mrMtWuXZFCju4Je0GU7dqZFcjZEkZv3wuDEbEuobrcoQ+R0NDTfxZFDQCk6HHLFYzoLg4XCi+A1DCoDTqCn5HcVHDfbUIwtRWJFLIRxs6i2FYAG5BNqv9bkvAX3AmV7g9Iuoyrb23iCGRXUfACEBT2JK1Xk23JHZJKl8bIigilHj7XNyPYBr726dIv4/7URf89rFg4kQSJItE8Y9UcwBjUlamiyPaRbAl2njyqp4gAALcrcPkmPHW2xZL2h2WsWKxIXIFw4hiJoihqUtQIYkWEiB4CYkgfkt03SN841sCl1rhdge8/+s+637ryxd0A2FcEW7Tv1nfFYYURIopWEIvFwBb++P0TAFDqquZIJzVF9jQs8U0bGroQrYHHIrCG2dv792p/zglcUXBDCCmCIhkkhIz7zi//FbPEW9KXGEUX/Xq367jMEeF+b8Q4gYUuBCsGUgT1fpkVQmY9fAjO49cSM5wgAXi8dKo2zoAUTuAKxoe5iDCaA4QTHzeGjzrVvpBPCFNt+OD/MjgH7Lv3bRDvBHQxoMu0EHSpoUtd+4TQE8Ac+RzxTX3dvowJEoHtfHdtr+LmD0d9GazFEieYE3yIEADUrghy+50/N9ZPGbfpeFenCV/9cLYlMUd/GaRCqBOECr65z4ignRvkMDrQ8wcPigxfW4RquhjoQkQNGWdGjOCDREAyy41BNPldA2Hha8tQfUaPX4pYwXMikELW+dpt1JDw9VlC9TMgpd0qU+2zG/jVQvWZ8OZLbFgDRdQL+RbNDPVFfCym7JkCUki8CYHMTVxwUdyNd4z3we1o9zmYvtNfBSnsObdARIogBLK8aUxmgH8yGDJmH/05+NmQwp4c+XYt4LEOoN5pkQhSrWa90CCFPVnynf2B3N3v5yJBcR83nmpJ94UGa+zZEc94vsP5YZtBeyF2j+KMWLMZNCkAC04Ia7aDt0TMFusZN5SCt4OZvAA2H8CCywtoGoxPCAlFDEkxW6xWKNe/+qmjWnRCCJMHYJGH5v0rkpkiOZsSpktAl40BizuXEhaOmKXk2EnUM65S+lPCmGXfYUpYIK/sEDAJJ+U7fVJoH9YgNoSHeKorAK7eUalmMUmhPjxIBxanji8XwBAJzgDMpYUfnQ+4BEvTwn3Y6qxA8BxgERKcFRjisx0M8WGrMwA+BM8BFkEgEwBEu9+gSK6OFEMD2znHWRHk2RtytP/ZwAlRAOc6HBqC1+HQULSGcIO5cAymqL32CMXiqY6HPwGxofgPAikuEqML3/8AAAAASUVORK5CYII=');
+  background-image: url('../assets/battle/platform-tower.png');
   filter: brightness(0.72) saturate(0.8);
 }
-.theme-elite-four .enemy-platform, .theme-elite-four .partner-platform { background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAgCAYAAADaInAlAAACqElEQVR4nO2bu3bjIBCGRzpbkA46q9wy71+nzDOkizvL1YpqM53SBBuhy3AXnPBVlq2DsP6fAYmZDghu/2/UKVmZ5DhvfS9Q5u0H45vfCz50WTsSCNnZ93/5DMDxKa4uKIcpWx9iIkE8PuuGkawck2Q3gBJZCVyruLFQJlEGyW2OpAZIITZ+4fIYcefMPDDGlscvbOdMe3KagmzYdg2g5uYQsZW4pqhni+zLyhw/xz4mMU0Ra60RFAE4jrNA6ST2lsi1ChyKbhAfc0gQMDEeFCGcDeAiuil2qNB8Z+VtIn+i0GW4WJ1/H+9Z2rflYQYHU/iawdoAf+XHbCO6nCQAxB/VtYvv2r6JbgrKEBIEXPmrlRE6co6/HwuPXwiImDSMlyZObvG3YIyRZpAgAC7HRuj25nhqxMtJZpm7SxOnBPFNGGPAxf51jiLCygClCN9wx8cICwMcib8nPOVw5ezUI620kX9mpDgygmmC5xrgYK5v4pfVHxsoE6i1QX9FaOJX1B9bEPHxRGbCYQK4f8xXBOg5jk38SvrjCmUCjuPc3T7fnA3QqAdqKviT4qKlPVrV3r5txPWh30ts8KW0m1d7+ynFnxiHXrKh0xMXdLjgqx2tI0q7ebW3Hyo+Ff4lG7oeAODKX4NNUNrNq7391OKrdwHLvQCPx8FGedi+AwA46VWwzWhwHWkAbqNNH0E219C3dF3bz0Xwq2CdVEZo4scn6maQCWUEl+3gJn48bLeDqbwAOh9AQeQFADzNABCWENLEX+OaEELlASjICGByZkrYbyFrSlho2ndLCvWniKTQWIUfMWoAWlr4PqlqBezXAB7EqBUw+Y2FISnrDaNFAFtaadiSs0vDkuwGHqH+oGTD6rdWHJqf7AY4Qr8xWwYBWJpEp5Ty8JLEteEbnev5W1qvCpIAAAAASUVORK5CYII='); }
+.theme-elite-four .enemy-platform, .theme-elite-four .partner-platform { background-image: url('../assets/battle/platform-elite.png'); }
 @media (max-width: 760px) {
   .enemy-platform { width: 188px; height: 47px; bottom: -28px; }
   .partner-platform { width: 180px; height: 45px; bottom: 2px; }
@@ -4671,6 +4670,7 @@ body {
   background-position: center bottom;
   background-size: 100% 100%;
 }
+
 /* ===== Revisão 18 (2026-12-16): quadrado do Mega em batalha + prédios
    atrás da plataforma. Prints do Thiago: glow do Mega Beedrill parceiro
    cortado em caixa retangular e os prédios de melhoria (CENTRO/MART)
@@ -4973,286 +4973,6 @@ body {
   .stage.is-boss .enemy-sprite { top: 17%; }
 }
 
-/* ===== Polimento UI + Roleta Game Corner (branch local, 16/12/2026) =====
-   Correções pontuais dos piores atravessamentos sem reescrever o palco:
-   timer de chefe que esticava (top+bottom), rota sobre o inimigo,
-   notices sobre o parceiro, glow Mega cortado em linha reta e roleta
-   só-cores. A consolidação estrutural do app.css fica recomendada no
-   relatório; aqui cada regra é escopada e reversível. */
-
-/* Timer: compacto no topo-centro; bottom:auto mata o cartão esticado. */
-.boss-timer {
-  top: 18px; bottom: auto; height: auto; width: 132px;
-  padding: 5px 10px 7px; z-index: 6; line-height: 1.1;
-}
-.boss-timer .segmented-bar { height: 8px; margin-top: 4px; }
-
-/* Rota: no ginásio/chefe ela só disputava o canto com placa do parceiro
-   e escondia o inimigo. Fora do chefe, faixa menor no topo direito. */
-.stage.is-boss .stage-route-card { display: none; }
-.stage-route-card {
-  top: 18px; right: 18px; z-index: 3;
-  max-width: min(250px, 42%); padding: 7px 12px;
-}
-.stage-route-card .stage-subtitle {
-  display: block; margin-top: 2px; font-size: 12px; line-height: 1.25;
-}
-
-/* Avisos: centro inferior do palco, fora das placas e dos sprites;
-   transitórios, sem capturar clique/hold. */
-.stage-notices {
-  top: auto; left: 50%; bottom: 12px; transform: translateX(-50%);
-  width: min(380px, calc(100% - 28px)); z-index: 8;
-  display: grid; gap: 6px; pointer-events: none;
-}
-.stage.is-boss .stage-notices { top: auto; bottom: 12px; }
-.stage-notices .toast,
-.stage-notices .celebration {
-  width: 100%; margin: 0; padding: 7px 11px; font-size: 13px; line-height: 1.3;
-}
-.stage-notices .celebration-stack { display: grid; gap: 6px; }
-.stage-notices .celebration-stack .celebration:nth-child(2) { display: none; }
-
-/* Mega em batalha: mesmo glow contido da cinemática/Pokédex (≤16px),
-   sem moldura retangular do palco e sem sombra dupla sob o sprite. */
-.partner-sprite.mega-contour-glow,
-.enemy-sprite .mega-contour-glow {
-  filter:
-    drop-shadow(0 0 2px rgb(255 255 255 / 0.95))
-    drop-shadow(0 0 5px rgb(103 232 249 / 0.9))
-    drop-shadow(0 0 10px rgb(168 85 247 / 0.75))
-    drop-shadow(0 0 16px rgb(59 130 246 / 0.45));
-}
-.stage.is-mega-active::after,
-.stage.is-synchrony-active::after {
-  box-shadow: none;
-  background: radial-gradient(ellipse at 50% 58%, transparent 52%, rgb(168 85 247 / 0.16) 100%);
-}
-.stage.is-synchrony-active::after {
-  background: radial-gradient(ellipse at 50% 58%, transparent 52%, rgb(42 117 187 / 0.16) 100%);
-}
-.enemy-sprite .pokemon-sprite,
-.partner-sprite { filter: none; }
-.partner-sprite.mega-contour-glow { filter:
-  drop-shadow(0 0 2px rgb(255 255 255 / 0.95))
-  drop-shadow(0 0 5px rgb(103 232 249 / 0.9))
-  drop-shadow(0 0 10px rgb(168 85 247 / 0.75))
-  drop-shadow(0 0 16px rgb(59 130 246 / 0.45));
-}
-.partner-stand { left: 7%; bottom: 6%; }
-.partner-label { display: none; }
-.shiny-sparkle {
-  font-size: 24px; top: 2px; right: 8px;
-  text-shadow: 0 0 8px rgb(255 203 5 / 0.95), 0 2px 0 rgb(6 11 22 / 0.55);
-  animation: shiny-twinkle 900ms ease-in-out infinite alternate;
-}
-@keyframes shiny-twinkle {
-  from { opacity: 0.45; transform: scale(0.82) rotate(-8deg); }
-  to { opacity: 1; transform: scale(1.08) rotate(8deg); }
-}
-
-/* HUD: selo não cobre o nome do botão. */
-.hud-feature { padding-right: 34px; }
-.hud-feature-badge { top: -9px; right: 4px; }
-
-/* Roleta Game Corner: SVG com ícone+rótulo por fatia, ponteiro fixo,
-   luzes no aro, hub Pokébola e legenda na mesma cor da fatia. */
-.roulette-panel { overflow-x: hidden; }
-.roulette-stage {
-  display: grid; justify-items: center; gap: 14px;
-  padding: 14px 10px 12px; border: 3px solid #060b16; border-radius: 18px;
-  background:
-    radial-gradient(circle at 50% 34%, rgb(255 203 5 / 0.30), transparent 58%),
-    linear-gradient(180deg, #312e81 0%, #581c87 58%, #7f1d1d 100%);
-  box-shadow: inset 0 0 0 2px rgb(255 246 216 / 0.35), inset 0 -18px 34px rgb(0 0 0 / 0.35);
-}
-.roulette-wheel {
-  position: relative; width: min(248px, 78vw); height: auto; aspect-ratio: 1;
-  border: 0; border-radius: 50%; background: transparent;
-  box-shadow: 0 16px 30px rgb(0 0 0 / 0.45), 0 0 28px rgb(255 203 5 / 0.28);
-}
-.roulette-wheel::after { content: none; }
-.roulette-svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.roulette-rim { fill: #1e1b4b; stroke: #060b16; stroke-width: 5; }
-.roulette-light { fill: #fef3c7; stroke: #92400e; stroke-width: 1.4; }
-.roulette-light.is-alt { fill: #fda4af; }
-.roulette-wheel.is-spinning .roulette-light { animation: roulette-light-blink 360ms steps(2, start) infinite; }
-.roulette-wheel.is-spinning .roulette-light.is-alt { animation-delay: 180ms; }
-@keyframes roulette-light-blink { 50% { opacity: 0.28; } }
-.roulette-rotor {
-  transform-origin: 120px 120px;
-  transition-property: transform;
-  transition-timing-function: cubic-bezier(0.12, 0.72, 0.08, 1);
-  will-change: transform;
-}
-.roulette-slice.is-won path:first-child {
-  stroke: #fff7cc; stroke-width: 5;
-  filter: drop-shadow(0 0 7px rgb(255 203 5 / 0.95));
-}
-.roulette-slice-glyph {
-  font-family: var(--font-body); font-size: 25px; font-weight: 900;
-  fill: #2b2b3a; stroke: rgb(255 255 255 / 0.75); stroke-width: 0.7;
-}
-.roulette-slice-label {
-  font-family: var(--font-body); font-size: 12px; font-weight: 900;
-  fill: #171725; stroke: rgb(255 255 255 / 0.62); stroke-width: 0.55;
-  paint-order: stroke;
-}
-.roulette-pointer {
-  position: absolute; z-index: 3; left: 50%; top: -7px;
-  width: 34px; height: 42px; transform: translateX(-50%);
-  background: linear-gradient(180deg, #ffcb05, #f59e0b);
-  border: 3px solid #060b16;
-  clip-path: polygon(50% 100%, 0 18%, 18% 0, 82% 0, 100% 18%);
-  filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.45));
-}
-.roulette-hub-ring { fill: #fff; stroke: #060b16; stroke-width: 4; }
-.roulette-hub-top { fill: #e3350d; }
-.roulette-hub-bottom { fill: #fffdf2; }
-.roulette-hub-band { fill: #060b16; }
-.roulette-hub-button { fill: #fff; stroke: #060b16; stroke-width: 4; }
-.roulette-hub-core { fill: #dbeafe; stroke: #060b16; stroke-width: 2; }
-.roulette-controls { width: 100%; display: grid; gap: 9px; }
-.roulette-controls .panel-hint { color: #f5e9ff; text-align: center; }
-.roulette-controls .qty-row { justify-content: center; }
-.roulette-controls .filter-chip { min-height: 40px; min-width: 52px; }
-.roulette-summary { display: grid; gap: 8px; }
-.roulette-summary-list {
-  display: grid; gap: 6px; margin: 0; padding: 0; list-style: none;
-}
-.roulette-summary-list li {
-  display: flex; align-items: center; gap: 9px;
-  padding: 6px 9px; border: 2px solid; border-radius: 12px;
-  background: rgb(255 255 255 / 0.62); font-weight: 800;
-}
-.roulette-prize-icon { flex: none; object-fit: contain; image-rendering: pixelated; }
-.roulette-prize-glyph {
-  display: inline-grid; place-items: center; border-radius: 50%;
-  background: #ffcb05; border: 2px solid #060b16; color: #2b2b3a;
-  font-weight: 900; line-height: 1;
-}
-.roulette-legend {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-  margin: 0; padding: 0; list-style: none;
-}
-.roulette-legend li {
-  display: flex; align-items: center; gap: 6px; min-width: 0;
-  padding: 6px 7px; border: 2px solid rgb(138 122 82 / 0.45);
-  border-radius: 12px; background: rgb(255 255 255 / 0.48);
-  font-size: 12.5px; font-weight: 750; line-height: 1.2;
-}
-.roulette-legend li.is-won {
-  border-color: #b45309; background: #fef3c7;
-  box-shadow: 0 0 0 2px rgb(255 203 5 / 0.45);
-}
-.roulette-legend-swatch {
-  flex: none; width: 13px; height: 13px; border-radius: 50%;
-  border: 2px solid #060b16;
-}
-.roulette-legend-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-
-/* Alvos de toque e navegação mobile como telas, sem painel escondido. */
-.filter-chip, .dex-detail-head button, .dex-mega-stones button { min-height: 40px; }
-@media (max-width: 760px) {
-  .boss-timer { top: 12px; width: 118px; padding: 4px 8px 6px; font-size: 14px; }
-  .enemy-plate { top: 14px; left: 12px; }
-  .partner-plate { right: 12px; bottom: 14px; }
-  .hp-plate.databox.is-foe, .hp-plate.databox.is-partner { width: min(248px, 68vw); }
-  .stage-route-card { top: 12px; right: 12px; max-width: 38%; padding: 5px 8px; }
-  .stage-route-card .stage-route { font-size: 14px; white-space: nowrap; }
-  .stage-route-card .stage-subtitle { display: none; }
-  .stage-notices { bottom: 8px; width: min(340px, calc(100% - 20px)); }
-  .enemy-sprite { right: 3%; top: 29%; }
-  .partner-stand { left: 3%; bottom: 5%; }
-  .roulette-wheel { width: min(232px, 76vw); }
-  .roulette-legend { grid-template-columns: 1fr; }
-  .hud-feature { padding-right: 30px; }
-  /* Uma tela por vez: Batalha mostra batalha; demais abas mostram painel. */
-  .game-shell[data-tab='batalha'] .side-column { display: none; }
-  .game-shell:not([data-tab='batalha']) .center-column,
-  .game-shell:not([data-tab='batalha']) .team-column { display: none; }
-  .game-shell:not([data-tab='batalha']) .side-column { scroll-margin-top: 8px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .roulette-rotor { transition-duration: 1ms !important; }
-  .roulette-wheel.is-spinning .roulette-light,
-  .shiny-sparkle { animation: none !important; }
-}
-
-/* Ajuste fino pós-print: batalha mobile acima da bottom-nav e avisos
-   mais estreitos que o palco (não virar faixa sobre os dois sprites). */
-.stage-notices { width: min(340px, calc(100% - 28px)); }
-@media (max-width: 760px) {
-  .game-shell { gap: 6px; padding-top: 7px; }
-  .hud { padding: 6px 9px; gap: 5px; }
-  .hud-title { font-size: 16px; }
-  .hud-feature { min-height: 34px; padding-top: 3px; padding-bottom: 3px; }
-  .center-column { gap: 5px; }
-  .stage {
-    height: clamp(208px, calc(100dvh - 636px), 320px);
-    min-height: clamp(208px, calc(100dvh - 636px), 320px);
-  }
-  .goal-strip .dialogue-box { padding: 6px 10px 7px; font-size: 13px; line-height: 1.22; }
-  .goal-strip .segmented-bar { height: 9px; margin-top: 4px; }
-  .meter-strip { padding: 4px 9px; gap: 3px; }
-  .meter-hint { display: none; }
-  .command-grid { padding: 6px; gap: 5px; }
-  .command-grid .command-button {
-    min-height: 44px; padding-top: 4px; padding-bottom: 4px; line-height: 1.15;
-  }
-}
-.menu-section .panel-actions { display: grid; gap: 8px; }
-.menu-section .panel-actions .command-button { width: 100%; }
-@media (max-width: 760px) {
-  /* Detalhe da Pokédex ocupa a coluna central: ele vira a tela, e a
-     lista só volta ao fechar/trocar de aba. */
-  .game-shell[data-tab='pokedex']:has(.dex-detail-screen) .center-column { display: flex; }
-  .game-shell[data-tab='pokedex']:has(.dex-detail-screen) .side-column { display: none; }
-}
-.bottom-nav { z-index: 60; }
-.buff-row { z-index: 9; }
-
-/* Chefe/ginásio: sprites menores e placas sem esconder o inimigo.
-   Avisos viram toast global inferior, fora do palco de batalha. */
-.stage-notices {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
-  width: min(380px, calc(100vw - 28px)); z-index: 70;
-}
-.stage.is-boss .enemy-sprite { top: 14%; right: 7%; }
-.stage.is-boss .enemy-sprite .pokemon-sprite { width: 172px; height: 172px; }
-.stage.is-boss .partner-sprite.partner-back { width: 184px; height: 184px; }
-.stage.is-boss .partner-plate { bottom: 12px; right: 14px; }
-@media (max-width: 760px) {
-  .stage-notices { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
-  .stage.is-boss {
-    height: clamp(248px, calc(100dvh - 596px), 330px);
-    min-height: clamp(248px, calc(100dvh - 596px), 330px);
-  }
-  .stage.is-boss .boss-timer {
-    left: auto; right: 12px; transform: none; width: 104px;
-  }
-  .stage.is-boss .hp-plate.databox.is-foe,
-  .stage.is-boss .hp-plate.databox.is-partner { width: min(218px, 60vw); }
-  .stage.is-boss .enemy-sprite { top: 25%; right: 4%; }
-  .stage.is-boss .enemy-sprite .pokemon-sprite { width: 118px; height: 118px; }
-  .stage.is-boss .partner-stand { left: 4%; bottom: 6%; }
-  .stage.is-boss .partner-sprite.partner-back { width: 122px; height: 122px; }
-  .stage.is-boss .partner-plate { right: 10px; bottom: 10px; }
-}
-.stage-notices, .stage.is-boss .stage-notices { top: auto; }
-.stage.is-boss .enemy-platform { width: 214px; height: 54px; }
-.stage.is-boss .partner-platform { width: 202px; height: 51px; }
-@media (max-width: 760px) {
-  .stage.is-boss { flex: none; }
-  .stage.is-boss .enemy-platform { width: 150px; height: 38px; }
-  .stage.is-boss .partner-platform { width: 146px; height: 37px; }
-}
-.stage.is-boss .stage-notices { bottom: 24px; }
-@media (max-width: 760px) {
-  .stage.is-boss .stage-notices { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
-  .stage.is-boss .enemy-sprite { top: 17%; }
-}
-
 
 /* ===== Assets/mobile/a11y (16/12/2026) =====
    Reduced-motion também na Mega levitando (a regra da revisão 14 tinha
@@ -5316,4 +5036,76 @@ body {
 @media (max-width: 420px) {
   .dex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dex-cell { contain-intrinsic-size: 118px; }
+}
+
+/* ===== Revisão 23 — bugs mobile da revisão 21 (PR #24) (17/12/2026) =====
+   Painel vira tela rolável da página (sem caixa baixa com scroll
+   interno), HUD em duas linhas sem truncar, avisos acima da arena
+   sem cobrir o parceiro e parceiro dentro da borda inferior. */
+@media (max-width: 760px) {
+  .hud {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "ball title money sound"
+      "features features features features";
+    align-items: center;
+    column-gap: 7px;
+    row-gap: 6px;
+  }
+  .pokeball-button { grid-area: ball; }
+  .hud-title { grid-area: title; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+  .hud-badges { display: none; }
+  .hud-money { grid-area: money; margin-left: 0; white-space: nowrap; max-width: 34vw; overflow: hidden; text-overflow: clip; }
+  .hud-icon-button { grid-area: sound; }
+  .hud-features {
+    grid-area: features;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-left: 0;
+    width: 100%;
+  }
+  .hud-feature {
+    min-width: 0;
+    justify-content: center;
+    padding: 5px 8px;
+    overflow: visible;
+  }
+  .hud-feature-icon { font-size: 20px; }
+  .hud-feature-text { min-width: 0; }
+  .hud-feature-text strong { font-size: 15px; }
+  .hud-feature-text strong,
+  .hud-feature-text small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .hud-feature-badge { right: 2px; }
+  .layout { display: block; }
+  .side-column { min-height: 0; }
+  .side-column .panel {
+    max-height: none;
+    overflow: visible;
+  }
+  .dex-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stage-notices {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    width: min(340px, calc(100vw - 20px));
+    z-index: 70;
+    pointer-events: none;
+  }
+  .partner-stand { bottom: 8%; }
+  .partner-sprite.partner-back { width: 124px; height: 124px; }
+}
+@media (max-width: 420px) {
+  .dex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hud-title { font-size: 16px; }
+  .hud-feature-text small { font-size: 12px; }
 }

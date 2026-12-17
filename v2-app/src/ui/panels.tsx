@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { APP_VERSION } from '../config/version';
-import { SPRITE_BASE } from '../config/spriteBase';
+import { spriteUrl } from '../config/spriteBase';
 import { BALANCE, clickDamage, clickUpgradeCost, memberDps, rouletteBatchCost, xpForNextLevel } from '../config/balance';
 import { nextSlotCost, priceOf, rouletteCostStage, rouletteDayKey, rouletteFreeReady } from '../core/economy';
 import { teamAutoDamageUnlocked } from '../core/engine';
@@ -746,11 +746,10 @@ function slicePath(start: number, end: number) {
 
 function RoulettePrizeIcon({ prizeId, size = 30 }: { prizeId: string; size?: number }) {
   const visual = rouletteVisual(prizeId);
-  const base = SPRITE_BASE;
   if (visual.icon) {
     return (
       <img
-        src={`${base}sprites/${visual.icon}`}
+        src={spriteUrl(visual.icon)}
         alt=""
         width={size}
         height={size}
@@ -865,7 +864,7 @@ export function RoulettePanel({ state }: { state: GameState }) {
                     <path d={slicePath(start + 1.2, end - 1.2)} fill="none" stroke="rgb(255 255 255 / 0.38)" strokeWidth="2" />
                     {visual.icon ? (
                       <image
-                        href={`${SPRITE_BASE}sprites/${visual.icon}`}
+                        href={spriteUrl(visual.icon)}
                         x={icon.x - iconSize / 2}
                         y={icon.y - iconSize / 2}
                         width={iconSize}
@@ -978,7 +977,7 @@ export function JourneyPanel({ state, onTravel }: { state: GameState; onTravel?:
           return (
             <span key={gym.id} className={`badge-chip ${earned ? 'is-earned' : ''}`} title={gym.badge}>
               <img
-                src={`${SPRITE_BASE}sprites/badges/${GYM_STAGES.indexOf(gym) + 1}.png`}
+                src={spriteUrl(`badges/${GYM_STAGES.indexOf(gym) + 1}.png`)}
                 alt=""
                 width={22}
                 height={22}
@@ -1066,16 +1065,24 @@ export function MenuPanel({ state }: { state: GameState }) {
   const resetGame = useGameStore((s) => s.resetGame);
   const showToast = useGameStore((s) => s.showToast);
   const setTutorialOpen = useGameStore((s) => s.setTutorialOpen);
+  const acquireUiPause = useGameStore((s) => s.acquireUiPause);
+  const releaseUiPause = useGameStore((s) => s.releaseUiPause);
   const adm = useGameStore((s) => s.adm);
   const admGrant = useGameStore((s) => s.admGrant);
   const [importCode, setImportCode] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetWord, setResetWord] = useState('');
-  const [resetBackupCode, setResetBackupCode] = useState('');
   const [confirmImport, setConfirmImport] = useState(false);
   const [backupCode, setBackupCode] = useState('');
   const preview = importCode.trim() ? previewImport(importCode) : null;
   const exportCode = exportSave(state, state.lastSeenAt);
+  // Zona de Perigo aberta pausa o loop: o backup exibido é o save atual
+  // e nenhum progresso automático fica fora dele enquanto confirma.
+  useEffect(() => {
+    if (!confirmReset) return;
+    acquireUiPause('danger-zone');
+    return () => releaseUiPause('danger-zone');
+  }, [confirmReset, acquireUiPause, releaseUiPause]);
   const copyCode = async (code: string, okText: string) => {
     try {
       await navigator.clipboard.writeText(code);
@@ -1202,13 +1209,12 @@ export function MenuPanel({ state }: { state: GameState }) {
         <h3 className="title-font panel-subtitle">Zona de Perigo</h3>
         <p className="panel-hint">
           Apagar o save é irreversível neste navegador. A coleção é sagrada:
-          guarde o backup antes e confirme digitando REINICIAR.
+          guarde o backup antes e confirme digitando REINICIAR (maiúsculas ou minúsculas).
         </p>
         {!confirmReset ? (
           <CommandButton
             className="menu-action danger-action"
             onClick={() => {
-              setResetBackupCode(exportCode);
               setResetWord('');
               setConfirmReset(true);
             }}
@@ -1223,10 +1229,10 @@ export function MenuPanel({ state }: { state: GameState }) {
             </p>
             <label>
               Backup do save atual
-              <textarea readOnly rows={3} value={resetBackupCode} onFocus={(e) => e.target.select()} />
+              <textarea readOnly rows={3} value={exportCode} onFocus={(e) => e.target.select()} />
             </label>
             <div className="modal-actions">
-              <CommandButton onClick={() => void copyCode(resetBackupCode, 'Backup do save atual copiado!')}>
+              <CommandButton onClick={() => void copyCode(exportCode, 'Backup do save atual copiado!')}>
                 Copiar backup
               </CommandButton>
             </div>
@@ -1245,7 +1251,6 @@ export function MenuPanel({ state }: { state: GameState }) {
                 onClick={() => {
                   setConfirmReset(false);
                   setResetWord('');
-                  setResetBackupCode('');
                 }}
               >
                 Cancelar
@@ -1256,7 +1261,6 @@ export function MenuPanel({ state }: { state: GameState }) {
                   resetGame();
                   setConfirmReset(false);
                   setResetWord('');
-                  setResetBackupCode('');
                 }}
               >
                 Apagar tudo

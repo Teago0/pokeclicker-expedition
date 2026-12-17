@@ -3,7 +3,7 @@ import { TYPE_COLORS, type PokemonType } from '../../data/pokemon';
 import { itemById } from '../../data/items';
 import { spriteAnchorOffset } from '../../data/spriteBounds';
 import { ANIMATED_DIMS_BACK, ANIMATED_DIMS_FRONT } from '../../data/animatedSprites';
-import { SPRITE_BASE } from '../../config/spriteBase';
+import { SPRITE_BASE, spriteUrl } from '../../config/spriteBase';
 
 /** prefers-reduced-motion ao vivo: GIF animado vira sprite estático. */
 function usePrefersReducedMotion(): boolean {
@@ -27,12 +27,11 @@ function usePrefersReducedMotion(): boolean {
 /** Componentes base do design system (Fase 0 §5). Sem regra de jogo aqui. */
 
 export function DialogueBox({ children, showCursor = false }: { children: ReactNode; showCursor?: boolean }) {
-  const base = SPRITE_BASE;
   return (
     <div className="dialogue-box" role="status">
       {children}
       {showCursor && (
-        <img src={`${base}sprites/ui/arrow-cursor.png`} alt="" width={22} height={18} draggable={false} className="cursor-blink dialogue-cursor" aria-hidden="true" />
+        <img src={spriteUrl('ui/arrow-cursor.png')} alt="" width={22} height={18} draggable={false} className="cursor-blink dialogue-cursor" aria-hidden="true" />
       )}
     </div>
   );
@@ -40,8 +39,7 @@ export function DialogueBox({ children, showCursor = false }: { children: ReactN
 
 /** Sprite real de UI Gen III vendorizado (pret/pokeemerald, ver docs/assets.md). */
 export function UiSprite({ name, className = '', width, height }: { name: string; className?: string; width?: number; height?: number }) {
-  const base = SPRITE_BASE;
-  return <img src={`${base}sprites/ui/${name}`} alt="" width={width} height={height} draggable={false} className={`ui-sprite ${className}`} aria-hidden="true" />;
+  return <img src={spriteUrl(`ui/${name}`)} alt="" width={width} height={height} draggable={false} className={`ui-sprite ${className}`} aria-hidden="true" />;
 }
 
 export function CommandButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -58,10 +56,9 @@ const TAB_ICONS: Record<string, string> = {
 };
 
 export function TabIcon({ label }: { label: string }) {
-  const base = SPRITE_BASE;
   const icon = TAB_ICONS[label];
   if (!icon) return null;
-  return <img src={`${base}sprites/${icon}`} alt="" width={26} height={26} draggable={false} className="tab-icon" aria-hidden="true" />;
+  return <img src={spriteUrl(icon)} alt="" width={26} height={26} draggable={false} className="tab-icon" aria-hidden="true" />;
 }
 
 export function AngularTab({
@@ -88,10 +85,9 @@ export function AngularTab({
 
 /** Ícone de menu (party icon Gen VII) vendorizado da PokéAPI. */
 export function MenuIcon({ speciesId, size = 40 }: { speciesId: number; size?: number }) {
-  const base = SPRITE_BASE;
   return (
     <img
-      src={`${base}sprites/icons/${speciesId}.png`}
+      src={spriteUrl(`icons/${speciesId}.png`)}
       alt=""
       width={size}
       height={Math.round(size * 0.75)}
@@ -145,11 +141,10 @@ export function HpPlate({
   if (!visible) return null;
   const fraction = maxHp > 0 ? Math.max(0, Math.min(1, hp / maxHp)) : 0;
   const hpState = fraction > 0.5 ? 'is-high' : fraction > 0.2 ? 'is-mid' : 'is-low';
-  const base = SPRITE_BASE;
   return (
     <div className={`hp-plate databox is-${side}`}>
       <img
-        src={`${base}sprites/ui/databox-${side === 'foe' ? 'foe' : 'partner'}.png`}
+        src={spriteUrl(`ui/databox-${side === 'foe' ? 'foe' : 'partner'}.png`)}
         alt=""
         draggable={false}
         className="databox-sprite"
@@ -159,7 +154,7 @@ export function HpPlate({
         <div className="plate-name">
           <span className="plate-species">
             {caught && (
-              <img src={`${base}sprites/ui/caught-indicator.png`} alt="" width={14} height={14} draggable={false} className="plate-caught" title="Já capturado" />
+              <img src={spriteUrl('ui/caught-indicator.png')} alt="" width={14} height={14} draggable={false} className="plate-caught" title="Já capturado" />
             )}
             {name}
             {shiny && <span className="shiny-mark" aria-label="shiny"> ✦</span>}
@@ -172,9 +167,9 @@ export function HpPlate({
               imagem) — nada de "HP" duplicado/sobreposto. */}
           <span className="plate-hp-label" aria-hidden="true">HP</span>
           <span className={`plate-hp-bar ${hpState}`} role="img" aria-label={`HP ${Math.max(0, Math.ceil(hp))} de ${Math.ceil(maxHp)}`}>
-            <img src={`${base}sprites/ui/hp-bar.png`} alt="" draggable={false} className="plate-hp-track" aria-hidden="true" />
+            <img src={spriteUrl('ui/hp-bar.png')} alt="" draggable={false} className="plate-hp-track" aria-hidden="true" />
             <span className="plate-hp-clip" style={{ width: `${fraction * 100}%` }}>
-              <img src={`${base}sprites/ui/hp-bar.png`} alt="" draggable={false} className="plate-hp-fill-img" aria-hidden="true" />
+              <img src={spriteUrl('ui/hp-bar.png')} alt="" draggable={false} className="plate-hp-fill-img" aria-hidden="true" />
             </span>
           </span>
         </div>
@@ -189,7 +184,7 @@ export function HpPlate({
                 className="plate-exp-clip"
                 style={{ width: `${Math.max(0, Math.min(1, expFraction)) * 100}%` }}
               >
-                <img src={`${base}sprites/ui/exp-bar.png`} alt="" draggable={false} className="plate-exp-fill-img" aria-hidden="true" />
+                <img src={spriteUrl('ui/exp-bar.png')} alt="" draggable={false} className="plate-exp-fill-img" aria-hidden="true" />
               </span>
             </span>
           </div>
@@ -238,9 +233,9 @@ export function PokemonSprite({
   const gifKey = `${speciesId}-${back}-${shiny}`;
   const [failedGifKey, setFailedGifKey] = useState<string | null>(null);
   const gifFailed = failedGifKey === gifKey;
-  const front = `${base}sprites/pokemon/${speciesId}.png`;
+  const front = spriteUrl(`pokemon/${speciesId}.png`);
   const staticSrc = back
-    ? `${base}sprites/pokemon/back/${shiny ? 'shiny/' : ''}${speciesId}.png`
+    ? spriteUrl(`pokemon/back/${shiny ? 'shiny/' : ''}${speciesId}.png`)
     : front;
   const dims = (back ? ANIMATED_DIMS_BACK : ANIMATED_DIMS_FRONT)[speciesId];
   const useAnimated = animated && !silhouette && !reducedMotion && !gifFailed && dims !== undefined;
@@ -312,10 +307,9 @@ export function ItemIcon({ itemId, size = 32 }: { itemId: string; size?: number 
       <span className={`item-icon-css item-icon-${itemId}`} style={{ width: size, height: size }} aria-hidden="true" />
     );
   }
-  const base = SPRITE_BASE;
   return (
     <img
-      src={`${base}sprites/items/${item.sprite}`}
+      src={spriteUrl(`items/${item.sprite}`)}
       alt=""
       width={size}
       height={size}
@@ -333,10 +327,9 @@ const TYPE_ICON_IDS: Record<PokemonType, number> = {
 };
 
 export function TypeChip({ type }: { type: PokemonType }) {
-  const base = SPRITE_BASE;
   return (
     <span className="type-chip" style={{ background: TYPE_COLORS[type] }} title={type}>
-      <img src={`${base}sprites/types/${TYPE_ICON_IDS[type]}.png`} alt="" width={52} height={11} loading="lazy" draggable={false} aria-hidden="true" />
+      <img src={spriteUrl(`types/${TYPE_ICON_IDS[type]}.png`)} alt="" width={52} height={11} loading="lazy" draggable={false} aria-hidden="true" />
       <span className="type-chip-label">{type}</span>
     </span>
   );
