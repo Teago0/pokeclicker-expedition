@@ -8,6 +8,7 @@ import {
   startBoss,
   teamAutoDamageUnlocked,
   teamDps,
+  throwBall,
   tick,
   travelToStage,
 } from '../../src/core/engine';
@@ -63,14 +64,15 @@ describe('motor (core puro)', () => {
   });
 
   it('captura com bola escolhida consome a bola e registra visto/capturado', () => {
-    // Master Ball garante: isola a regra de consumo/registro do RNG.
+    // Master Ball garante no lançamento MANUAL selecionado (auditoria
+    // 16/12: automática nunca gasta Master) — isola consumo/registro do RNG.
     const base = startedGame();
     const state = {
       ...base,
       selectedBall: 'master-ball' as const,
       inventory: { ...base.inventory, 'master-ball': 3 },
     };
-    const after = clickUntil(state, (s) => s.totalCaptures >= 1);
+    const after = throwBall(state, seededRng(7), 0).state;
     expect(after.totalCaptures).toBeGreaterThanOrEqual(1);
     expect(after.inventory['master-ball']).toBeLessThan(3);
     expect(after.dexCaught.length).toBeGreaterThanOrEqual(2);

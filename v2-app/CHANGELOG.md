@@ -1,5 +1,25 @@
 # Changelog
 
+## [Não lançado] — Auditoria 16/12: Lotes 1+2 (2026-12-16)
+
+- **Master Ball protegida**: captura automática nunca usa Master (nem
+  selecionada, nem fallback); só lançamento manual com ela selecionada.
+  Sem bola comum, avisa sem arremessar.
+- **Metal Coat usável**: evolui Onix→Steelix e Scyther→Scizor (Equipe e
+  Mochila); item não vendido saiu da loja (sem botão ₽0).
+- **Evento Mega sem teleporte/prisão**: desafio exige a etapa liberada
+  nesta jornada e, ao vencer/perder/fugir, volta à etapa de origem;
+  ginásio vencido mostra "Próxima etapa".
+- **Roleta sem farm**: custo e prêmio em ₽ pela progressão (maior etapa/
+  insígnias), não pela rota atual — Rota 1 não barateia o giro pago.
+- **Mobile/UI**: abas levam ao painel; placa da rota some no ginásio e
+  encolhe no mobile; timer/placas compactos e sem bloquear o sprite;
+  resultado da captura só após a bola pousar; derrota por tempo vira
+  diálogo com dica; segurar Atacar = segurar o selvagem/Espaço
+  (Sincronia unificada); sem shiny falso atrás do inicial; Pokédex
+  avisa a pausa; Rare Candy/pedras com Usar na Mochila; slot novo
+  equipa quem estava na Caixa e avisa.
+
 ## [Não lançado] — Reteste da revisão 14 (2026-12-16)
 
 - **Offline seguro**: voltar durante chefe troca o Pokémon do treinador

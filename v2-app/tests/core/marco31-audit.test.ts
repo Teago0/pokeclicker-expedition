@@ -24,6 +24,7 @@ describe('Marco 3.1 auditoria — Mega Stones e invariantes', () => {
       dexCaught: Array.from({ length: 151 }, (_, i) => i + 1),
       dexSeen: Array.from({ length: 151 }, (_, i) => i + 1),
       clearedStages: Array.from({ length: 27 }, (_, i) => i + 1),
+      maxStageUnlocked: 27,
       blueRematchWon: true,
       leagueWins: 1,
       runLeagueWon: true,

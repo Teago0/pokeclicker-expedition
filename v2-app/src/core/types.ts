@@ -34,6 +34,9 @@ export interface BossBattle {
   timerTotalMs: number;
   partnerHp: number;
   partnerMaxHp: number;
+  /** Evento de Mega Stone: etapa/KOs de origem para onde voltar ao fim. */
+  returnStage?: number;
+  returnStageKos?: number;
 }
 
 /** Buffs temporários por timestamp; repetidos somam duração. */
@@ -189,4 +192,5 @@ export type GameEvent =
   | { type: 'megaActivated'; stoneId: string; speciesId: number; megaName: string }
   | { type: 'megaStoneObtained'; stoneId: string; stoneName: string; keyStone?: boolean }
   | { type: 'talentBought'; talentId: string; talentName: string }
+  | { type: 'captureSkipped'; masterOnly: boolean }
   | { type: 'rebirth'; pmGained: number; runNumber: number };

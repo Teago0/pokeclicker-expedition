@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
 import { APP_VERSION } from '../config/version';
 import { BALANCE, clickDamage, clickUpgradeCost, memberDps, rouletteBatchCost, xpForNextLevel } from '../config/balance';
-import { nextSlotCost, priceOf, rouletteDayKey, rouletteFreeReady } from '../core/economy';
+import { nextSlotCost, priceOf, rouletteCostStage, rouletteDayKey, rouletteFreeReady } from '../core/economy';
 import { teamAutoDamageUnlocked } from '../core/engine';
 import { prestigeAvailable, prestigeReward } from '../core/prestige';
 import type { GameState } from '../core/types';
 import { BALL_IDS, ITEMS, itemById, type BallId } from '../data/items';
 import { IMPROVEMENTS } from '../data/improvements';
 import { isLevitating } from '../data/levitation';
-import { SPRITE_DATA } from '../data/spriteData';
 import { MEGA_STONES, stonesForSpecies } from '../data/mega';
 import { SPECIES, speciesById } from '../data/pokemon';
 import { GYM_STAGES, STAGES, stageByIndex } from '../data/routes';
@@ -17,6 +16,7 @@ import { useGameStore } from '../store/gameStore';
 import { formatMoney } from './format';
 import { MegaCinematic } from './progression';
 import { useNowMs } from './useNow';
+import { SPRITE_DATA } from '../data/spriteData';
 import {
   CommandButton,
   DialogueBox,
@@ -209,9 +209,9 @@ export function BagPanel({ state }: { state: GameState }) {
         })}
       </div>
       <p className="panel-hint">
-        A bola escolhida é arremessada a cada selvagem derrotado (e consumida).
-        Bola sem estoque não pode ser selecionada. Master Ball é captura
-        garantida — guarde para um lendário.
+        A bola comum escolhida é arremessada a cada selvagem derrotado (e
+        consumida). A Master Ball NUNCA sai sozinha: só no botão Capturar,
+        com ela selecionada de propósito. Guarde para um lendário.
       </p>
 
       <h3 className="title-font panel-subtitle">PokéMart</h3>
@@ -236,7 +236,7 @@ export function BagPanel({ state }: { state: GameState }) {
                 ₽ {formatMoney(upgradeCost)}
               </CommandButton>
             </div>
-            {ITEMS.filter((item) => item.id !== 'master-ball').map((item) => {
+            {ITEMS.filter((item) => priceOf(state, item.id) > 0).map((item) => {
               const price = priceOf(state, item.id);
               return (
                 <div key={item.id} className="item-row">
@@ -294,7 +294,14 @@ export function BagPanel({ state }: { state: GameState }) {
         {ITEMS.filter((item) => item.kind !== 'ball').map((item) => {
           const count = state.inventory[item.id] ?? 0;
           if (count === 0) return null;
-          const usable = ['x-attack', 'lucky-egg', 'egg', 'oran-berry', 'sacred-ash'].includes(item.id);
+          const usable = ['x-attack', 'lucky-egg', 'egg', 'oran-berry', 'sacred-ash', 'rare-candy'].includes(item.id);
+          const evoTarget =
+            item.kind === 'stone'
+              ? state.team.findIndex(
+                  (m) => speciesById(m.speciesId).evolution?.kind === 'item' &&
+                    (speciesById(m.speciesId).evolution as { itemId?: string }).itemId === item.id,
+                )
+              : -1;
           return (
             <div key={item.id} className="item-row">
               <ItemIcon itemId={item.id} />
@@ -306,7 +313,17 @@ export function BagPanel({ state }: { state: GameState }) {
               </div>
               {usable && (
                 <CommandButton disabled={count === 0} onClick={() => applyItem(item.id)}>
-                  Usar
+                  Usar{item.id === 'rare-candy' ? ' no parceiro' : ''}
+                </CommandButton>
+              )}
+              {item.kind === 'stone' && (
+                <CommandButton
+                  disabled={evoTarget < 0}
+                  onClick={() => applyItem(item.id, evoTarget)}
+                >
+                  {evoTarget >= 0
+                    ? `Evoluir ${speciesById(state.team[evoTarget].speciesId).name}!`
+                    : 'Sem alvo no time'}
                 </CommandButton>
               )}
             </div>
@@ -510,6 +527,7 @@ export function DexDetailScreen({
         <button type="button" className="dex-detail-back" onClick={onClose}>
           ← Voltar à batalha
         </button>
+        <span className="dex-detail-paused">Batalha pausada enquanto você lê</span>
         <span className="dex-detail-number tabular">
           #{String(species.id).padStart(3, '0')} / 151
         </span>
@@ -685,7 +703,7 @@ export function RoulettePanel({ state }: { state: GameState }) {
   const cooldownLeft = Math.max(0, Math.ceil((state.roulette.freeReadyAt - now) / 1000));
   const today = rouletteDayKey(now);
   const extrasToday = state.roulette.extrasDay === today ? state.roulette.extrasToday : 0;
-  const batchCost = rouletteBatchCost(qty, extrasToday, state.stage);
+  const batchCost = rouletteBatchCost(qty, extrasToday, rouletteCostStage(state));
 
   const spin = (spins: number) => {
     if (spinning) return;

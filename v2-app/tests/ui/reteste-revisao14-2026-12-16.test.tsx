@@ -228,7 +228,7 @@ describe('reteste revisão 14 — UI', () => {
     expect(screen.queryByText(/Mega Charizard/)).toBeNull();
   });
 
-  it('falha de captura mostra toast claro', () => {
+  it('falha de captura mostra toast claro (após a animação)', () => {
     seed({
       enemy: { speciesId: 16, hp: 100000, maxHp: 100000, shiny: false, level: 5, boss: false },
       inventory: { 'poke-ball': 1 },
@@ -242,6 +242,8 @@ describe('reteste revisão 14 — UI', () => {
         success: false, shiny: false, isNew: false, toBox: false,
       } }],
     }));
+    expect(screen.queryByText(/Pidgey escapou da bola/)).toBeNull();
+    act(() => vi.advanceTimersByTime(1000));
     expect(screen.getAllByText(/Pidgey escapou da bola/).length).toBeGreaterThanOrEqual(2);
   });
 
