@@ -523,6 +523,7 @@ export function DexPanel({ state, onSelect }: { state: GameState; onSelect?: (sp
               type="button"
               className={`dex-cell ${caught ? 'is-caught' : seen ? 'is-seen' : 'is-unknown'} ${selectedId === species.id ? 'is-selected' : ''}`}
               onClick={() => { setSelectedId(species.id); onSelect?.(species.id); }}
+              aria-label={seen ? `${species.name}, número ${species.id}${caught ? ', capturado' : ', visto'}${shiny ? ', shiny' : ''}` : `Espécie desconhecida, número ${species.id}`}
               title={seen ? species.name : '???'}
             >
               <PokemonSprite

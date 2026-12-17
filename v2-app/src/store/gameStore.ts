@@ -589,7 +589,11 @@ export const useGameStore = create<GameStore>((set, get) => {
       apply(fresh);
       saveStore.save(fresh, Date.now());
     },
-    showToast: (text) => set({ toast: text }),
+    showToast: (text) => {
+      // Dedupe: repetir o mesmo aviso não reinicia timer nem reanuncia.
+      if (text && text === get().toast) return;
+      set({ toast: text });
+    },
   };
 });
 
