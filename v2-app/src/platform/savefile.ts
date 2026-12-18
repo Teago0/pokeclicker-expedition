@@ -1,6 +1,6 @@
 import type { LegacyPackage } from '../core/economy';
 import type { GameState } from '../core/types';
-import { parseSave, serializeSave } from './storage';
+import { inspectSave, serializeSave } from './storage';
 
 /** Export/import com prévia antes de sobrescrever (Fase 0 §3). */
 export function exportSave(state: GameState, now: number): string {
@@ -14,20 +14,36 @@ export interface ImportPreview {
   state: GameState;
 }
 
-export function previewImport(code: string): ImportPreview | null {
+export type ImportPreviewResult =
+  | { ok: true; preview: ImportPreview }
+  | { ok: false; reason: 'invalid' | 'future-schema' };
+
+export function previewImportResult(code: string): ImportPreviewResult {
   try {
     const raw = decodeURIComponent(escape(atob(code.trim())));
-    const state = parseSave(raw);
-    if (!state) return null;
+    const inspected = inspectSave(raw);
+    if (inspected.kind === 'future-schema') {
+      return { ok: false, reason: 'future-schema' };
+    }
+    if (inspected.kind !== 'ok') return { ok: false, reason: 'invalid' };
+    const { state } = inspected;
     return {
-      badges: state.badges.length,
-      pokedex: state.dexCaught.length,
-      stage: state.stage,
-      state,
+      ok: true,
+      preview: {
+        badges: state.badges.length,
+        pokedex: state.dexCaught.length,
+        stage: state.stage,
+        state,
+      },
     };
   } catch {
-    return null;
+    return { ok: false, reason: 'invalid' };
   }
+}
+
+export function previewImport(code: string): ImportPreview | null {
+  const result = previewImportResult(code);
+  return result.ok ? result.preview : null;
 }
 
 /**

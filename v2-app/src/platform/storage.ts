@@ -16,6 +16,8 @@ export const LEGACY_SAVE_KEY = 'pokeclicker_kanto_save_v5';
 export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  /** localStorage real tem; opcional para fakes antigos de teste. */
+  removeItem?: (key: string) => void;
 }
 
 interface SaveEnvelope {
@@ -227,63 +229,188 @@ export function sanitize(state: Partial<GameState>, now: number): GameState {
   return merged;
 }
 
-function parseSaveWithMeta(
-  raw: string | null,
-  now: number,
-): { state: GameState; savedAt: number } | null {
-  if (!raw) return null;
+export type SaveInspection =
+  | { kind: 'ok'; state: GameState; savedAt: number }
+  | { kind: 'future-schema'; savedAt: number; schemaVersion: number }
+  | { kind: 'invalid' };
+
+function schemaVersionOf(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+/**
+ * Inspeciona sem sanitizar schema futuro. Um build antigo nunca pode
+ * rebaixar e gravar por cima de um save criado por uma versão mais nova:
+ * qualquer marcador de schema acima do atual protege o slot inteiro,
+ * mesmo que o formato/checksum futuro já não seja compreendido aqui.
+ */
+export function inspectSave(raw: string | null, now = Date.now()): SaveInspection {
+  if (!raw) return { kind: 'invalid' };
   try {
     const envelope = JSON.parse(raw) as Partial<SaveEnvelope>;
-    if (!isRecord(envelope.state)) return null;
-    if (envelope.checksum !== checksum(JSON.stringify(envelope.state))) return null;
-    const state = envelope.state as Record<string, unknown>;
-    if (typeof state.money !== 'number') return null;
-    const savedAt = typeof envelope.savedAt === 'number' ? envelope.savedAt : 0;
-    if (envelope.schemaVersion === 1 || state.schemaVersion === 1) {
-      return { state: migrateV1(state as LegacyV1State, now), savedAt };
+    if (!isRecord(envelope)) return { kind: 'invalid' };
+    const state = isRecord(envelope.state) ? envelope.state : null;
+    const envelopeSchema = schemaVersionOf(envelope.schemaVersion);
+    const stateSchema = schemaVersionOf(state?.schemaVersion);
+    const futureSchema = Math.max(envelopeSchema ?? 0, stateSchema ?? 0);
+    const savedAt =
+      typeof envelope.savedAt === 'number' && Number.isFinite(envelope.savedAt)
+        ? envelope.savedAt
+        : 0;
+    if (futureSchema > SCHEMA_VERSION) {
+      return { kind: 'future-schema', savedAt, schemaVersion: futureSchema };
     }
-    return { state: sanitize(state as Partial<GameState>, now), savedAt };
+    if (!state) return { kind: 'invalid' };
+    if (envelope.checksum !== checksum(JSON.stringify(state))) return { kind: 'invalid' };
+    if (typeof state.money !== 'number') return { kind: 'invalid' };
+    if (envelopeSchema === 1 || stateSchema === 1) {
+      return { kind: 'ok', state: migrateV1(state as LegacyV1State, now), savedAt };
+    }
+    return { kind: 'ok', state: sanitize(state as Partial<GameState>, now), savedAt };
   } catch {
-    return null;
+    return { kind: 'invalid' };
   }
 }
 
 export function parseSave(raw: string | null, now = Date.now()): GameState | null {
-  return parseSaveWithMeta(raw, now)?.state ?? null;
+  const inspected = inspectSave(raw, now);
+  return inspected.kind === 'ok' ? inspected.state : null;
 }
 
 /** Alterna o slot a cada gravação: um save corrompido nunca apaga o anterior. */
 export class SaveStore {
   private nextSlot = 0;
+  private protectedSlots = new Set<number>();
   private storage: StorageLike;
 
   constructor(storage: StorageLike) {
     this.storage = storage;
   }
 
+  /** Há save de versão futura que este build deve preservar sem tocar. */
+  hasProtectedFutureSave(): boolean {
+    return this.protectedSlots.size > 0;
+  }
+
+  protectedFutureSlotCount(): number {
+    return this.protectedSlots.size;
+  }
+
   load(now = Date.now()): GameState | null {
     // Fase 5: entre dois slots válidos vence o MAIS NOVO (savedAt) — antes
     // o slot A antigo ganhava do B novo e o reload fazia rollback silencioso.
+    // Schema futuro não concorre nem é sobrescrito: se o outro slot tiver
+    // um save compreensível, ele carrega e continua sendo o único gravável.
     let best: { state: GameState; savedAt: number; slot: number } | null = null;
     SAVE_KEYS.forEach((key, slot) => {
-      const candidate = parseSaveWithMeta(this.storage.getItem(key), now);
-      if (candidate && (!best || candidate.savedAt > best.savedAt)) {
-        best = { ...candidate, slot };
+      let raw: string | null = null;
+      try {
+        raw = this.storage.getItem(key);
+      } catch {
+        raw = null;
+      }
+      const candidate = inspectSave(raw, now);
+      if (candidate.kind === 'future-schema') {
+        this.protectedSlots.add(slot);
+        return;
+      }
+      if (candidate.kind === 'ok' && (!best || candidate.savedAt > best.savedAt)) {
+        best = { state: candidate.state, savedAt: candidate.savedAt, slot };
       }
     });
     const winner = best as { state: GameState; savedAt: number; slot: number } | null;
-    if (winner) this.nextSlot = 1 - winner.slot;
+    if (winner) {
+      const other = 1 - winner.slot;
+      this.nextSlot = this.protectedSlots.has(other) ? winner.slot : other;
+    } else {
+      this.nextSlot = SAVE_KEYS.findIndex((_, slot) => !this.protectedSlots.has(slot));
+      if (this.nextSlot < 0) this.nextSlot = 0;
+    }
     return winner?.state ?? null;
   }
 
-  save(state: GameState, now: number): void {
-    try {
-      this.storage.setItem(SAVE_KEYS[this.nextSlot], serializeSave(state, now));
-      this.nextSlot = 1 - this.nextSlot;
-    } catch {
-      // Quota/modo privado: o jogo continua; o próximo autosave tenta de novo
-      // no outro slot sem derrubar a sessão.
-      this.nextSlot = 1 - this.nextSlot;
+  save(state: GameState, now: number): boolean {
+    let slot = this.nextSlot;
+    if (this.protectedSlots.has(slot)) {
+      slot = SAVE_KEYS.findIndex((_, candidate) => !this.protectedSlots.has(candidate));
+      if (slot < 0) return false;
+      this.nextSlot = slot;
     }
+    try {
+      this.storage.setItem(SAVE_KEYS[slot], serializeSave(state, now));
+    } catch {
+      // Quota/modo privado: o jogo continua e a próxima tentativa mira o
+      // MESMO slot. Alternar aqui faria a gravação seguinte ameaçar o
+      // último slot bom que ainda permite recuperar a coleção.
+      return false;
+    }
+    const other = 1 - slot;
+    this.nextSlot = this.protectedSlots.has(other) ? slot : other;
+    return true;
+  }
+
+  /**
+   * Import/reset são intenção explícita do jogador: o mesmo envelope vai
+   * para os dois slots para o estado anterior nunca ressuscitar se um
+   * slot corromper depois. Falha parcial tenta restaurar o conteúdo
+   * anterior do primeiro slot e retorna false para a UI não aplicar a
+   * troca como se estivesse persistida.
+   */
+  saveBoth(state: GameState, now: number): boolean {
+    if (this.protectedSlots.size > 0) return false;
+    const raw = serializeSave(state, now);
+    const previous: (string | null)[] = [null, null];
+    try {
+      previous[0] = this.storage.getItem(SAVE_KEYS[0]);
+      previous[1] = this.storage.getItem(SAVE_KEYS[1]);
+    } catch {
+      return false;
+    }
+    // Re-inspeciona imediatamente antes de escrever: a proteção de schema
+    // futuro não pode ser só cache do boot — outra aba pode ter gravado um
+    // schema mais novo depois que esta aba carregou. Achou, protege o slot
+    // e não toca em nenhum dos dois.
+    let foundFuture = false;
+    previous.forEach((slotRaw, slot) => {
+      if (inspectSave(slotRaw, now).kind === 'future-schema') {
+        this.protectedSlots.add(slot);
+        foundFuture = true;
+      }
+    });
+    if (foundFuture) return false;
+
+    let firstWritten = false;
+    try {
+      this.storage.setItem(SAVE_KEYS[0], raw);
+      firstWritten = true;
+      this.storage.setItem(SAVE_KEYS[1], raw);
+    } catch {
+      if (firstWritten) {
+        try {
+          if (previous[0] !== null) {
+            this.storage.setItem(SAVE_KEYS[0], previous[0]);
+          } else if (this.storage.removeItem) {
+            // Slot A estava vazio: sem remover, o envelope novo (savedAt
+            // maior) venceria o slot B no reload apesar do retorno false —
+            // num reset, isso apagaria a coleção que a UI disse ter mantido.
+            this.storage.removeItem(SAVE_KEYS[0]);
+          } else {
+            this.storage.setItem(SAVE_KEYS[0], '');
+          }
+        } catch {
+          // Último recurso: invalidar o slot recém-escrito para o outro
+          // slot (intacto) vencer no reload, em vez do envelope parcial.
+          try {
+            this.storage.setItem(SAVE_KEYS[0], '');
+          } catch {
+            // Sem transação no localStorage: o retorno false + aviso na UI
+            // deixam claro que a intenção não foi confirmada nos dois slots.
+          }
+        }
+      }
+      return false;
+    }
+    this.nextSlot = 0;
+    return true;
   }
 }

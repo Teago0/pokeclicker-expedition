@@ -142,8 +142,8 @@ interface GameStore {
   setMartSettings: (target: number, spendCap: number) => void;
   setAutoCaptureSettings: (ball: BallId, spendCap: number) => void;
   markAnimationSeen: (kind: 'mega' | 'rebirth') => void;
-  importState: (state: GameState) => void;
-  resetGame: () => void;
+  importState: (state: GameState) => boolean;
+  resetGame: () => boolean;
   showToast: (text: string | null) => void;
 }
 
@@ -167,16 +167,81 @@ let eventSeq = 0;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let admSnapshot: GameState | null = null;
 
+type SaveFailureKind = 'quota' | 'future-schema';
+const SAVE_FAILURE_MESSAGES: Record<SaveFailureKind, string> = {
+  quota:
+    'Não consegui salvar neste navegador — copie o backup no Menu para não perder a coleção.',
+  'future-schema':
+    'Há um save de uma versão mais nova preservado neste navegador. Atualize o jogo para continuar sem apagar esse progresso.',
+};
+const saveFailureToastsShown = new Set<SaveFailureKind>();
+let bootToast: string | null = null;
+
+function saveFailureKind(bothSlots: boolean): SaveFailureKind {
+  if (
+    saveStore.hasProtectedFutureSave() &&
+    (bothSlots || saveStore.protectedFutureSlotCount() >= 2)
+  ) {
+    return 'future-schema';
+  }
+  return 'quota';
+}
+
+function noteSaveFailure(kind: SaveFailureKind, deferToast = false): void {
+  if (saveFailureToastsShown.has(kind)) return;
+  saveFailureToastsShown.add(kind);
+  if (deferToast) {
+    bootToast = SAVE_FAILURE_MESSAGES[kind];
+    return;
+  }
+  useGameStore.getState().showToast(SAVE_FAILURE_MESSAGES[kind]);
+}
+
+function persistSave(state: GameState, now = Date.now(), bothSlots = false): boolean {
+  const saved = bothSlots ? saveStore.saveBoth(state, now) : saveStore.save(state, now);
+  if (!saved) noteSaveFailure(saveFailureKind(bothSlots));
+  return saved;
+}
+
+// Offline aplicado no boot é reivindicado na hora. Se a aba morrer antes
+// do autosave de 3 s, o mesmo período não pode pagar/capturar de novo.
+if (bootApplied) {
+  const persisted = saveStore.save(
+    { ...bootApplied.state, lastSeenAt: bootNow },
+    bootNow,
+  );
+  if (!persisted) noteSaveFailure(saveFailureKind(false), true);
+}
+if (!bootToast && saveStore.hasProtectedFutureSave()) {
+  noteSaveFailure('future-schema', true);
+}
+
+function cancelPendingSave(): void {
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+}
+
 function scheduleSave(state: GameState): void {
   if (admSnapshot) return; // ADM nunca grava no save real
   if (saveTimer) return;
   saveTimer = setTimeout(() => {
     saveTimer = null;
     if (admSnapshot) return;
+    const now = Date.now();
     const current = useGameStore.getState().state;
-    saveStore.save({ ...current, lastSeenAt: Date.now() }, Date.now());
+    persistSave({ ...current, lastSeenAt: now }, now);
   }, 3000);
   void state;
+}
+
+/** Flush imediato de saída/ocultação; cancela o debounce para não duplicar. */
+export function flushSave(): boolean {
+  if (admSnapshot) return false;
+  cancelPendingSave();
+  const now = Date.now();
+  const { state } = useGameStore.getState();
+  return persistSave({ ...state, lastSeenAt: now }, now);
 }
 
 function playEventSounds(events: GameEvent[]): void {
@@ -257,7 +322,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     uiPaused: false,
     uiPauseOwners: {},
     adm: false,
-    toast: null,
+    toast: bootToast,
 
     chooseStarter: (starterId) => {
       audio.unlock();
@@ -579,15 +644,26 @@ export const useGameStore = create<GameStore>((set, get) => {
           : { ...get().state, seenRebirthAnimation: true },
       ),
     importState: (state) => {
-      apply({ ...state, lastSeenAt: Date.now() });
-      saveStore.save({ ...state, lastSeenAt: Date.now() }, Date.now());
+      const now = Date.now();
+      const imported = { ...state, lastSeenAt: now };
+      // Só troca o estado em memória depois de confirmar os dois slots:
+      // importar sem persistir faria o save antigo ressuscitar no reload.
+      if (!persistSave(imported, now, true)) return false;
+      cancelPendingSave();
+      admSnapshot = null;
+      set({ adm: false, offlineReport: null });
+      apply(imported);
+      return true;
     },
     resetGame: () => {
+      const now = Date.now();
+      const fresh = newGame(now);
+      if (!persistSave(fresh, now, true)) return false;
+      cancelPendingSave();
       admSnapshot = null;
-      const fresh = newGame(Date.now());
       set({ adm: false, offlineReport: null });
       apply(fresh);
-      saveStore.save(fresh, Date.now());
+      return true;
     },
     showToast: (text) => {
       // Dedupe: repetir o mesmo aviso não reinicia timer nem reanuncia.
@@ -639,15 +715,19 @@ export function startLoop(): () => void {
   raf = requestAnimationFrame(frame);
 
   const flush = () => {
-    if (admSnapshot) return;
-    const { state } = useGameStore.getState();
-    saveStore.save({ ...state, lastSeenAt: Date.now() }, Date.now());
+    flushSave();
   };
-  document.addEventListener('visibilitychange', flush);
+  const flushWhenHidden = () => {
+    // Voltar a ficar visível não é saída: não grava nem mexe em lastSeenAt.
+    if (document.visibilityState === 'hidden') flushSave();
+  };
+  document.addEventListener('visibilitychange', flushWhenHidden);
+  window.addEventListener('pagehide', flush);
   window.addEventListener('beforeunload', flush);
   return () => {
     cancelAnimationFrame(raf);
-    document.removeEventListener('visibilitychange', flush);
+    document.removeEventListener('visibilitychange', flushWhenHidden);
+    window.removeEventListener('pagehide', flush);
     window.removeEventListener('beforeunload', flush);
   };
 }
