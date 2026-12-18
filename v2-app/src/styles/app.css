@@ -5563,3 +5563,18 @@ body {
   white-space: nowrap;
   border: 0;
 }
+
+/* ===== QA rev26 — cartão da Equipe (18/12/2026) =====
+   O override de grid do .member-card (46px + 1fr) assumia filhos diretos
+   ícone+info, mas o filho real é o botão .member-select (ícone+info dentro
+   dele): o botão caía na coluna de 46px e o texto quebrava um caractere
+   por linha, com o nome cortado na borda. O botão passa a ocupar a largura
+   toda do cartão; as ações já ocupavam 1 / -1. Slot vazio (ícone+texto
+   diretos) segue no grid original. */
+.member-card > .member-select {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.member-card .member-info strong {
+  overflow-wrap: break-word;
+}
