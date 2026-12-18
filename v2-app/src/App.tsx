@@ -156,7 +156,7 @@ export default function App() {
   const floaterTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
   const confettiCaptureId = useRef<number | null>(null);
   const [captureFx, setCaptureFx] = useState<{ id: number; speciesId: number; ball: string; success: boolean; shiny: boolean; revealed: boolean } | null>(null);
-  const lastNoBallsToast = useRef(0);
+  const noBallsToastShown = useRef(false);
   const [celebrations, setCelebrations] = useState<Celebration[]>([]);
   const [megaScene, setMegaScene] = useState<{ speciesId: number; megaSpriteId: number; megaName: string } | null>(null);
   const [goalSeal, setGoalSeal] = useState<{ id: number; text: string; reward: number } | null>(null);
@@ -206,11 +206,11 @@ export default function App() {
     return () => releaseUiPause('pokedex-detail');
   }, [dexDetailId, acquireUiPause, releaseUiPause]);
 
-  // Comprou/repôs bola comum: o próximo “sem bolas” pode avisar na hora,
-  // sem ficar preso no throttle do aviso anterior já resolvido.
+  // “Sem bolas” avisa uma vez por período sem estoque. Repor bola comum
+  // rearma o aviso; fechar o toast não faz ele voltar no próximo KO.
   const commonBalls = (state.inventory['poke-ball'] ?? 0) + (state.inventory['great-ball'] ?? 0) + (state.inventory['ultra-ball'] ?? 0);
   useEffect(() => {
-    if (commonBalls > 0) lastNoBallsToast.current = 0;
+    if (commonBalls > 0) noBallsToastShown.current = false;
   }, [commonBalls]);
 
   useEffect(() => {
@@ -404,16 +404,13 @@ export default function App() {
               : `${event.leader} venceu desta vez. Cure, farme um pouco e tente de novo — sem punição.`,
         });
       }
-      if (event.type === 'captureSkipped') {
-        const nowMs = Date.now();
-        if (nowMs - lastNoBallsToast.current > 30000) {
-          lastNoBallsToast.current = nowMs;
-          showToast(
-            event.masterOnly
-              ? 'Sem bolas comuns: a Master Ball ficou guardada (ela nunca sai sozinha). Compre bolas na Mochila.'
-              : 'Sem Pokébolas para capturar! Compre na Mochila.',
-          );
-        }
+      if (event.type === 'captureSkipped' && !noBallsToastShown.current) {
+        noBallsToastShown.current = true;
+        showToast(
+          event.masterOnly
+            ? 'Sem bolas comuns: a Master Ball ficou guardada (ela nunca sai sozinha). Compre bolas na Mochila.'
+            : 'Sem Pokébolas para capturar! Compre na Mochila.',
+        );
       }
       if (event.type === 'stageCleared' && event.eventText) {
         pushCelebration({ title: stageByIndex(event.stage).name, detail: event.eventText });
@@ -729,7 +726,7 @@ export default function App() {
         <aside className="team-column" aria-label="Time">
           <h2 className="title-font column-title">Time</h2>
           {state.team.map((member, index) => (
-            <div key={index} className={`team-mini ${index === state.partnerIndex ? 'is-partner' : ''} ${index === state.partnerIndex && megaForm ? 'is-mega-partner' : ''}`}>
+            <div key={index} className={`team-mini ${index === state.partnerIndex ? 'is-partner' : ''} ${index === state.partnerIndex && megaForm ? 'is-mega-partner' : ''}`} role="group" aria-label={`${speciesById(member.speciesId).name}, nível ${member.level}${index === state.partnerIndex ? ', parceiro' : ''}`}>
               <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={44} alt={speciesById(member.speciesId).name} />
               <div>
                 <strong>
@@ -972,9 +969,14 @@ export default function App() {
               )}
               <SegmentedBar fraction={goal.target > 0 ? goal.current / goal.target : 0} color="var(--blue)" />
               <span className="goal-progress tabular">
-                {goal.current}/{goal.target}
-                {!state.boss && stage.kind === 'route' && !state.clearedStages.includes(stage.index) &&
-                  ` · rota ${Math.min(state.stageKos, BALANCE.enemy.kosToAdvance)}/${BALANCE.enemy.kosToAdvance} KOs`}
+                <span className="sr-only">
+                  {`Progresso da meta: ${goal.current} de ${goal.target}${!state.boss && stage.kind === 'route' && !state.clearedStages.includes(stage.index) ? `. Rota: ${Math.min(state.stageKos, BALANCE.enemy.kosToAdvance)} de ${BALANCE.enemy.kosToAdvance} KOs` : ''}`}
+                </span>
+                <span aria-hidden="true">
+                  {goal.current}/{goal.target}
+                  {!state.boss && stage.kind === 'route' && !state.clearedStages.includes(stage.index) &&
+                    ` · rota ${Math.min(state.stageKos, BALANCE.enemy.kosToAdvance)}/${BALANCE.enemy.kosToAdvance} KOs`}
+                </span>
               </span>
             </DialogueBox>
             {goalSeal && (
@@ -1025,6 +1027,7 @@ export default function App() {
           <div className="command-grid" aria-label="Comandos de batalha">
             <CommandButton
               className="command-attack"
+              aria-label={`Atacar, ${damageNow.toFixed(1)} de dano. Segure para atacar continuamente.`}
               onClick={(e) => { if (e.detail === 0) click(); }}
               onPointerDown={(e) => { e.preventDefault(); startHold(); }}
               onPointerUp={stopHold}
@@ -1063,6 +1066,7 @@ export default function App() {
               </CommandButton>
             )}
             <CommandButton
+              aria-label={`Capturar com ${itemById(state.selectedBall).name}, ${state.inventory[state.selectedBall] ?? 0} no estoque`}
               onClick={onThrowBall}
               className={`command-capture ${(state.inventory[state.selectedBall] ?? 0) === 0 ? 'is-empty' : ''}`}
               aria-disabled={(state.inventory[state.selectedBall] ?? 0) === 0}
@@ -1120,12 +1124,17 @@ export default function App() {
               </CommandButton>
             )}
           <p className="dps-line tabular">
+            <span className="sr-only">
+              {`Clique ${damageNow.toFixed(1)}. ${teamAutoDamageUnlocked(state) ? `Time ${dpsNow.toFixed(1)} DPS` : 'Time sem dano automático'}. Pokédex ${state.dexCaught.filter((id) => id <= 151).length} de 151.`}
+            </span>
+            <span aria-hidden="true">
             Clique {damageNow.toFixed(1)} ·{' '}
             {teamAutoDamageUnlocked(state)
               ? `Time ${dpsNow.toFixed(1)} DPS${Math.abs(dpsNow - dpsBase) > 0.05 ? ` (base ${dpsBase.toFixed(1)} + tipo/buffs)` : ''}`
               : 'Time: capture 1 Pokémon p/ dano automático'}{' '}
             · Pokédex{' '}
             {state.dexCaught.filter((id) => id <= 151).length}/151
+            </span>
           </p>
             </>
           )}
@@ -1358,7 +1367,15 @@ export default function App() {
         <div className="stage-notices">
           {toast && (
             <div className="toast" role="status">
-              {toast}
+              <span className="toast-text">{toast}</span>
+              <button
+                type="button"
+                className="toast-close"
+                aria-label="Fechar aviso"
+                onClick={() => showToast(null)}
+              >
+                ×
+              </button>
             </div>
           )}
           {celebrations.length > 0 && (

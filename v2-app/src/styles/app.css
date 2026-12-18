@@ -5491,3 +5491,62 @@ body {
     background: rgb(29 43 58 / 0.92); padding: 6px; border-radius: 12px;
   }
 }
+/* ===== QA ao vivo rev24 — filtros/toast (17/12/2026) =====
+   Filtros da Pokédex quebram em linhas dentro do painel estreito, sem
+   rolagem horizontal escondida. Toast sobe para não cobrir a linha de
+   stats e ganha fechar tocável sem virar banner permanente. */
+.dex-controls .filter-row {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  padding-bottom: 0;
+}
+.dex-controls .filter-chip {
+  flex: 1 1 30%;
+  min-width: 0;
+  padding-inline: 8px;
+  white-space: normal;
+}
+.stage-notices, .stage.is-boss .stage-notices {
+  bottom: 76px;
+  pointer-events: none;
+}
+.stage-notices .toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+.toast-text { flex: 1 1 auto; min-width: 0; }
+.toast-close {
+  flex: 0 0 auto;
+  width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  color: inherit;
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.toast-close:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .stage-notices, .stage.is-boss .stage-notices {
+    bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+  }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
