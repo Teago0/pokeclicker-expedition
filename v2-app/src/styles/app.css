@@ -5578,3 +5578,19 @@ body {
 .member-card .member-info strong {
   overflow-wrap: break-word;
 }
+
+/* ===== Unslop (18/12/2026) — toast fora da grade de comandos =====
+   Com bottom: 76px o toast ("Gastly escapou da bola!") caía sobre a
+   segunda linha da grade, cobrindo o botão Mega. A grade + linha de DPS
+   ocupam ~192px a partir da base no desktop; 204px deixa o aviso acima
+   dela, ainda transitório e sem capturar clique fora do fechar.
+   220px (não 204) porque a animação de entrada desce 14px e encostava
+   na grade. No mobile, 158px pelo mesmo motivo. */
+.stage-notices, .stage.is-boss .stage-notices {
+  bottom: 220px;
+}
+@media (max-width: 760px) {
+  .stage-notices, .stage.is-boss .stage-notices {
+    bottom: calc(158px + env(safe-area-inset-bottom, 0px));
+  }
+}

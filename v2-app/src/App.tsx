@@ -35,7 +35,7 @@ import {
   TabIcon,
   TypeChip,
 } from './ui/components';
-import { formatMoney } from './ui/format';
+import { formatDecimal, formatMoney } from './ui/format';
 import { RollingMoney } from './ui/rollingMoney';
 import { useOverlayFailsafe } from './ui/useOverlayFailsafe';
 import { HoldAttackController } from './ui/holdAttack';
@@ -1050,7 +1050,7 @@ export default function App() {
           <div className="command-grid" aria-label="Comandos de batalha">
             <CommandButton
               className="command-attack"
-              aria-label={`Atacar, ${damageNow.toFixed(1)} de dano. Segure para atacar continuamente.`}
+              aria-label={`Atacar, ${formatDecimal(damageNow)} de dano. Segure para atacar continuamente.`}
               onClick={(e) => { if (e.detail === 0) click(); }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && e.repeat) e.preventDefault();
@@ -1062,7 +1062,7 @@ export default function App() {
               onContextMenu={(e) => e.preventDefault()}
             >
               Atacar
-              <span className="command-sub tabular">{damageNow.toFixed(1)} de dano · segure</span>
+              <span className="command-sub tabular">{formatDecimal(damageNow)} de dano · segure</span>
             </CommandButton>
             {state.boss ? (
               <CommandButton className="command-flee" onClick={fleeBoss}>
@@ -1151,12 +1151,12 @@ export default function App() {
             )}
           <p className="dps-line tabular">
             <span className="sr-only">
-              {`Clique ${damageNow.toFixed(1)}. ${teamAutoDamageUnlocked(state) ? `Time ${dpsNow.toFixed(1)} DPS` : 'Time sem dano automático'}. Pokédex ${state.dexCaught.filter((id) => id <= 151).length} de 151.`}
+              {`Clique ${formatDecimal(damageNow)}. ${teamAutoDamageUnlocked(state) ? `Time ${formatDecimal(dpsNow)} DPS` : 'Time sem dano automático'}. Pokédex ${state.dexCaught.filter((id) => id <= 151).length} de 151.`}
             </span>
             <span aria-hidden="true">
-            Clique {damageNow.toFixed(1)} ·{' '}
+            Clique {formatDecimal(damageNow)} ·{' '}
             {teamAutoDamageUnlocked(state)
-              ? `Time ${dpsNow.toFixed(1)} DPS${Math.abs(dpsNow - dpsBase) > 0.05 ? ` (base ${dpsBase.toFixed(1)} + tipo/buffs)` : ''}`
+              ? `Time ${formatDecimal(dpsNow)} DPS${Math.abs(dpsNow - dpsBase) > 0.05 ? ` (base ${formatDecimal(dpsBase)} + tipo/buffs)` : ''}`
               : 'Time: capture 1 Pokémon p/ dano automático'}{' '}
             · Pokédex{' '}
             {state.dexCaught.filter((id) => id <= 151).length}/151
