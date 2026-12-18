@@ -90,6 +90,9 @@ describe('tela de detalhe da Pokédex na área principal', () => {
   it('não visto aparece como ??? com silhueta', () => {
     const { container } = render(<App />);
     fireEvent.click(screen.getByRole('tab', { name: /Pokédex/ }));
+    for (let i = 0; i < 4; i++) {
+      fireEvent.click(screen.getByRole('button', { name: /PG SEG/ }));
+    }
     const cells = [...container.querySelectorAll('.dex-cell')];
     const unknown = cells.find((c) => c.textContent?.includes('#150'));
     fireEvent.click(unknown as Element);

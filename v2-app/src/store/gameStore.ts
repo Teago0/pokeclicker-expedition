@@ -54,6 +54,8 @@ export interface Settings {
   muted: boolean;
   volume: number;
   tutorialSeen: boolean;
+  /** Camada retrô opcional; desligada até o jogador ligar no Menu. */
+  zzfxEnabled: boolean;
 }
 
 const SETTINGS_KEY = 'pokeclicker_v2_settings';
@@ -63,12 +65,17 @@ function loadSettings(): Settings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<Settings>;
-      return { muted: parsed.muted ?? false, volume: parsed.volume ?? 0.7, tutorialSeen: parsed.tutorialSeen ?? false };
+      return {
+        muted: parsed.muted ?? false,
+        volume: parsed.volume ?? 0.7,
+        tutorialSeen: parsed.tutorialSeen ?? false,
+        zzfxEnabled: parsed.zzfxEnabled ?? false,
+      };
     }
   } catch {
     /* settings corrompidas voltam ao padrão */
   }
-  return { muted: false, volume: 0.7, tutorialSeen: false };
+  return { muted: false, volume: 0.7, tutorialSeen: false, zzfxEnabled: false };
 }
 
 interface GameStore {
@@ -94,6 +101,7 @@ interface GameStore {
   travel: (stage: number) => void;
   setBall: (ball: BallId) => void;
   setPartner: (index: number) => void;
+  renameMember: (index: number, nickname: string) => void;
   swapWithBox: (teamIndex: number, boxIndex: number) => void;
   bringFromBox: (boxIndex: number) => void;
   autoTeam: () => void;
@@ -113,6 +121,7 @@ interface GameStore {
   releaseUiPause: (owner: string) => void;
   markTutorialSeen: () => void;
   setVolume: (volume: number) => void;
+  setZzfxEnabled: (enabled: boolean) => void;
   toggleAdm: () => void;
   admGrant: (kind: 'money' | 'balls' | 'level' | 'unlock' | 'pm' | 'mega') => void;
   activateMega: () => void;
@@ -226,6 +235,7 @@ function playEventSounds(events: GameEvent[]): void {
 const settings = loadSettings();
 audio.muted = settings.muted;
 audio.volume = settings.volume;
+audio.zzfxEnabled = settings.zzfxEnabled;
 
 export const useGameStore = create<GameStore>((set, get) => {
   const apply = (state: GameState, events: GameEvent[] = []) => {
@@ -291,6 +301,17 @@ export const useGameStore = create<GameStore>((set, get) => {
       apply({ ...get().state, selectedBall: ball });
     },
     setPartner: (index) => apply(setPartner(get().state, index)),
+    renameMember: (index, nickname) => {
+      const state = get().state;
+      if (index < 0 || index >= state.team.length) return;
+      const clean = nickname.trim().slice(0, 12);
+      apply({
+        ...state,
+        team: state.team.map((member, i) =>
+          i === index ? { ...member, nickname: clean || undefined } : member,
+        ),
+      });
+    },
     swapWithBox: (teamIndex, boxIndex) => {
       const before = get().state;
       const after = swapWithBox(before, teamIndex, boxIndex);
@@ -388,6 +409,12 @@ export const useGameStore = create<GameStore>((set, get) => {
     setVolume: (volume) => {
       audio.setVolume(volume);
       const next = { ...get().settings, volume };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+      set({ settings: next });
+    },
+    setZzfxEnabled: (zzfxEnabled) => {
+      audio.setZzfxEnabled(zzfxEnabled);
+      const next = { ...get().settings, zzfxEnabled };
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       set({ settings: next });
     },

@@ -8,6 +8,8 @@ export interface MemberState {
   level: number;
   xp: number;
   shiny: boolean;
+  /** Apelido opcional do treinador; ausente em saves antigos. */
+  nickname?: string;
 }
 
 export interface EnemyState {

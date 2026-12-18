@@ -101,18 +101,21 @@ export function AngularTab({
   onClick,
   id,
   controls,
+  hotkey,
 }: {
   selected: boolean;
   children: ReactNode;
   onClick: () => void;
   id?: string;
   controls?: string;
+  hotkey?: string;
 }) {
   const label = typeof children === 'string' ? children : undefined;
   return (
     <button type="button" role="tab" id={id} aria-controls={controls} aria-selected={selected} className="angular-tab" data-label={label} onClick={onClick}>
       {label && <TabIcon label={label} />}
       <span className="tab-label">{children}</span>
+      {hotkey && <kbd className="tab-hotkey" data-hotkey={hotkey} aria-hidden="true" />}
     </button>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { APP_VERSION } from '../config/version';
 import { spriteUrl } from '../config/spriteBase';
-import { BALANCE, clickDamage, clickUpgradeCost, memberDps, rouletteBatchCost, xpForNextLevel } from '../config/balance';
+import { BALANCE, clickDamage, clickUpgradeCost, memberDps, partnerMaxHp, rouletteBatchCost, xpForNextLevel } from '../config/balance';
 import { nextSlotCost, priceOf, rouletteCostStage, rouletteDayKey, rouletteFreeReady } from '../core/economy';
 import { teamAutoDamageUnlocked } from '../core/engine';
 import { prestigeAvailable, prestigeReward } from '../core/prestige';
@@ -12,6 +12,7 @@ import { isLevitating } from '../data/levitation';
 import { MEGA_STONES, stonesForSpecies } from '../data/mega';
 import { SPECIES, speciesById } from '../data/pokemon';
 import { GYM_STAGES, STAGES, stageByIndex } from '../data/routes';
+import { celebrateWithConfetti, isRareRoulettePrize } from '../fx/juice';
 import { exportSave, previewImport } from '../platform/savefile';
 import { useGameStore } from '../store/gameStore';
 import { formatMoney } from './format';
@@ -42,7 +43,13 @@ export function TeamPanel({ state }: { state: GameState }) {
   const buySlot = useGameStore((s) => s.buySlot);
   const applyItem = useGameStore((s) => s.useItem);
   const [selected, setSelected] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuView, setMenuView] = useState<'menu' | 'dados' | 'apelido' | 'trocar' | 'item'>('menu');
+  const [nicknameDraft, setNicknameDraft] = useState('');
+  const renameMember = useGameStore((s) => s.renameMember);
   const slotCost = nextSlotCost(state);
+  const selectedMember = state.team[Math.min(selected, Math.max(0, state.team.length - 1))];
+  const selectedSpecies = selectedMember ? speciesById(selectedMember.speciesId) : null;
 
   return (
     <div className="panel">
@@ -61,17 +68,22 @@ export function TeamPanel({ state }: { state: GameState }) {
             <article
               key={`${member.speciesId}-${index}`}
               className={`member-card ${index === state.partnerIndex ? 'is-partner' : ''} ${index === selected ? 'is-selected' : ''}`}
-              onClick={() => setSelected(index)}
+              onClick={() => { setSelected(index); setMenuOpen(true); setMenuView('menu'); }}
             >
               <MenuIcon speciesId={member.speciesId} size={56} />
               <div className="member-info">
                 <strong>
-                  {species.name}
+                  {member.nickname || species.name}
                   {member.shiny && <span className="shiny-mark"> ✦</span>}
                   {index === state.partnerIndex && <span className="partner-tag">PARCEIRO</span>}
                 </strong>
                 <span className="member-meta">
                   Nv {member.level} · {teamAutoDamageUnlocked(state) ? `DPS ${memberDpsLabel(member.speciesId, member.level, member.shiny)}` : 'DPS bloqueado'}
+                </span>
+                <span className="party-hp-row">
+                  <span className="party-hp-label">PS</span>
+                  <span className="party-hp-bar" aria-hidden="true"><i /></span>
+                  <span className="tabular">{partnerMaxHp(member.level, species.power)}/{partnerMaxHp(member.level, species.power)}</span>
                 </span>
                 <span className="type-row">
                   {species.types.map((t) => (
@@ -109,6 +121,12 @@ export function TeamPanel({ state }: { state: GameState }) {
             </article>
           );
         })}
+        {Array.from({ length: Math.max(0, state.slotsUnlocked - state.team.length) }, (_, i) => (
+          <div key={`empty-${i}`} className="member-card is-empty-slot" aria-hidden="true">
+            <span className="empty-slot-ball" />
+            <span>Slot vazio</span>
+          </div>
+        ))}
         {slotCost !== null && (
           <CommandButton
             className="slot-buy"
@@ -122,6 +140,50 @@ export function TeamPanel({ state }: { state: GameState }) {
           </CommandButton>
         )}
       </div>
+      {menuOpen && selectedMember && selectedSpecies && (
+        <div className="party-context" role="menu" aria-label={`Ações para ${selectedMember.nickname || selectedSpecies.name}`}>
+          <p className="party-context-question">O que fazer com {selectedMember.nickname || selectedSpecies.name}?</p>
+          <div className="party-context-actions">
+            <button type="button" onClick={() => setMenuView('dados')}>Dados</button>
+            <button type="button" onClick={() => { setNicknameDraft(selectedMember.nickname ?? ''); setMenuView('apelido'); }}>Apelido</button>
+            <button type="button" onClick={() => setMenuView('trocar')}>Trocar</button>
+            <button type="button" onClick={() => setMenuView('item')}>Item</button>
+            <button type="button" onClick={() => setMenuOpen(false)}>Sair</button>
+          </div>
+          {menuView === 'dados' && (
+            <div className="summary-pills" aria-label="Resumo do Pokémon">
+              <span className="summary-pill is-up">Poder {selectedSpecies.power}</span>
+              <span className="summary-pill">DPS {memberDpsLabel(selectedMember.speciesId, selectedMember.level, selectedMember.shiny)}</span>
+              <span className="summary-pill is-down">Captura {Math.round(selectedSpecies.captureChance * 100)}%</span>
+              <span className="summary-pill">Item: Nenhum{selectedMember.shiny ? ' · ★ shiny' : ''}</span>
+            </div>
+          )}
+          {menuView === 'apelido' && (
+            <form className="nickname-form" onSubmit={(e) => { e.preventDefault(); renameMember(selected, nicknameDraft); setMenuView('menu'); }}>
+              <label>
+                Apelido (máx. 12)
+                <input value={nicknameDraft} maxLength={12} onChange={(e) => setNicknameDraft(e.target.value)} placeholder={selectedSpecies.name} />
+              </label>
+              <button type="submit">Salvar</button>
+              <button type="button" onClick={() => { renameMember(selected, ''); setNicknameDraft(''); }}>Limpar</button>
+            </form>
+          )}
+          {menuView === 'trocar' && (
+            <p className="panel-hint">
+              {state.box.length === 0
+                ? 'A Caixa está vazia: capture outro Pokémon para trocar.'
+                : 'Toque num Pokémon da Caixa abaixo para trocar com o selecionado.'}
+            </p>
+          )}
+          {menuView === 'item' && (
+            <div className="party-context-actions">
+              {(state.inventory['rare-candy'] ?? 0) > 0 ? (
+                <button type="button" onClick={() => applyItem('rare-candy', selected)}>Rare Candy ×{state.inventory['rare-candy']}</button>
+              ) : <span className="panel-hint">Nenhum item aplicável agora.</span>}
+            </div>
+          )}
+        </div>
+      )}
       <div className="panel-actions">
         <CommandButton onClick={autoTeam}>Equipar melhor time</CommandButton>
       </div>
@@ -383,6 +445,7 @@ export function DexPanel({ state, onSelect }: { state: GameState; onSelect?: (sp
   const [filter, setFilter] = useState<DexFilter>('todos');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [page, setPage] = useState(0);
 
   const visible = useMemo(
     () =>
@@ -400,13 +463,18 @@ export function DexPanel({ state, onSelect }: { state: GameState; onSelect?: (sp
   );
 
 
+  const pageSize = 30;
+  const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
+  const safePage = Math.min(page, pageCount - 1);
+  const paged = visible.slice(safePage * pageSize, safePage * pageSize + pageSize);
   return (
-    <div className="panel">
-      <div className="panel-head">
+    <div className="panel dex-panel-gen3">
+      <div className="panel-head dex-head-gen3">
         <h2 className="title-font">Pokédex</h2>
-        <span className="panel-sub">
-          {state.dexCaught.filter((id) => id <= 151).length}/151 capturados · {state.dexSeen.filter((id) => id <= 151).length} vistos ·{' '}
-          {state.dexShiny.length} shiny ✦
+        <span className="dex-counters" aria-label="Contadores da Pokédex">
+          <span>Vistos: {state.dexSeen.filter((id) => id <= 151).length}</span>
+          <span>Capturados: {state.dexCaught.filter((id) => id <= 151).length}/151</span>
+          <span>Shiny: {state.dexShiny.length} ✦</span>
         </span>
       </div>
       <div className="dex-controls">
@@ -414,7 +482,7 @@ export function DexPanel({ state, onSelect }: { state: GameState; onSelect?: (sp
           type="search"
           placeholder="Buscar espécie…"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setPage(0); }}
           aria-label="Buscar espécie"
         />
         <div className="filter-row">
@@ -423,7 +491,7 @@ export function DexPanel({ state, onSelect }: { state: GameState; onSelect?: (sp
               key={f}
               type="button"
               className={`filter-chip ${filter === f ? 'is-selected' : ''}`}
-              onClick={() => setFilter(f)}
+              onClick={() => { setFilter(f); setPage(0); }}
             >
               {f}
             </button>
@@ -437,7 +505,7 @@ export function DexPanel({ state, onSelect }: { state: GameState; onSelect?: (sp
             <button
               type="button"
               className="filter-chip"
-              onClick={() => { setSearch(''); setFilter('todos'); }}
+              onClick={() => { setSearch(''); setFilter('todos'); setPage(0); }}
             >
               Limpar busca e filtro
             </button>
@@ -445,7 +513,7 @@ export function DexPanel({ state, onSelect }: { state: GameState; onSelect?: (sp
         </div>
       )}
       <div className="dex-grid">
-        {visible.map((species) => {
+        {paged.map((species) => {
           const caught = state.dexCaught.includes(species.id);
           const seen = state.dexSeen.includes(species.id);
           const shiny = state.dexShiny.includes(species.id);
@@ -473,6 +541,13 @@ export function DexPanel({ state, onSelect }: { state: GameState; onSelect?: (sp
           );
         })}
       </div>
+      {pageCount > 1 && (
+        <nav className="dex-pagination" aria-label="Páginas da Pokédex">
+          <button type="button" disabled={safePage <= 0} onClick={() => setPage(safePage - 1)}>‹ PG ANT</button>
+          <span className="tabular">Página {safePage + 1}/{pageCount}</span>
+          <button type="button" disabled={safePage >= pageCount - 1} onClick={() => setPage(safePage + 1)}>PG SEG ›</button>
+        </nav>
+      )}
     </div>
   );
 }
@@ -531,6 +606,20 @@ export function DexDetailScreen({
   const showMega = megaOn && previewStone !== null;
   const evolvesFrom = SPECIES.find((s) => s.evolution?.toId === species.id);
   const habitats = STAGES.filter((stage) => stage.spawnIds.includes(species.id));
+  const profileAxes = [
+    { label: 'Poder', value: Math.min(1, species.power / 60) },
+    { label: 'Captura', value: Math.min(1, species.captureChance / 0.3) },
+    { label: 'Raridade', value: species.legendary ? 1 : 1 - species.captureChance },
+    { label: 'Evolução', value: species.evolution ? 0.65 : 1 },
+    { label: 'Tipos', value: species.types.length / 2 },
+    { label: 'Shiny', value: hasShiny ? 1 : 0.25 },
+  ];
+  const radarPoint = (value: number, index: number) => {
+    const angle = (Math.PI * 2 * index) / profileAxes.length - Math.PI / 2;
+    return `${80 + Math.cos(angle) * 58 * value},${80 + Math.sin(angle) * 58 * value}`;
+  };
+  const radarPolygon = profileAxes.map((axis, i) => radarPoint(axis.value, i)).join(' ');
+  const radarGrid = profileAxes.map((_, i) => radarPoint(1, i)).join(' ');
   const evoText = !species.evolution
     ? 'Não evolui.'
     : species.evolution.kind === 'level'
@@ -640,6 +729,27 @@ export function DexDetailScreen({
           ) : (
             <span className="dex-detail-unknown">Tipo desconhecido</span>
           )}
+          {seen && (
+            <>
+              <div className="summary-pills dex-summary-pills" aria-label="Características">
+                <span className="summary-pill is-up">Poder {species.power}</span>
+                <span className="summary-pill is-down">Captura {Math.round(species.captureChance * 100)}%</span>
+                <span className="summary-pill">Item: {previewStone ? previewStone.name : 'Nenhum'}</span>
+                {hasShiny && <span className="summary-pill is-star">★ shiny registrado</span>}
+              </div>
+              <figure className="stat-radar" aria-label="Radar de perfil da espécie">
+                <svg viewBox="0 0 160 160" role="img" aria-label={profileAxes.map((a) => `${a.label} ${Math.round(a.value * 100)}%`).join(', ')}>
+                  <polygon points={radarGrid} className="radar-grid" />
+                  <polygon points={radarPolygon} className="radar-shape" />
+                  {profileAxes.map((axis, i) => {
+                    const [x, y] = radarPoint(1.18, i).split(',').map(Number);
+                    return <text key={axis.label} x={x} y={y} textAnchor="middle" dominantBaseline="middle">{axis.label}</text>;
+                  })}
+                </svg>
+                <figcaption>Perfil derivado dos dados do jogo</figcaption>
+              </figure>
+            </>
+          )}
           <dl className="dex-detail-facts">
             <div>
               <dt>Status</dt>
@@ -689,6 +799,22 @@ export function DexDetailScreen({
           </dl>
         </div>
       </div>
+      {state.team.length > 0 && (
+        <nav className="dex-party-strip" aria-label="Seu time">
+          {state.team.map((member, index) => (
+            <button
+              key={`${member.speciesId}-${index}`}
+              type="button"
+              className={member.speciesId === species.id ? 'is-selected' : ''}
+              onClick={() => onNavigate(member.speciesId)}
+              title={member.nickname || speciesById(member.speciesId).name}
+            >
+              <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={40} alt="" />
+              <span>{member.nickname || speciesById(member.speciesId).name}</span>
+            </button>
+          ))}
+        </nav>
+      )}
       {megaCinematic && previewStone && (
         <MegaCinematic
           speciesId={species.id}
@@ -828,6 +954,7 @@ export function RoulettePanel({ state }: { state: GameState }) {
       setSpinning(false);
       setWonIds(won);
       setSummary(result.summary);
+      if (won.some(isRareRoulettePrize)) void celebrateWithConfetti('roulette');
     }, totalMs + 60);
   };
 
@@ -1061,6 +1188,7 @@ export function MenuPanel({ state }: { state: GameState }) {
   const settings = useGameStore((s) => s.settings);
   const setMuted = useGameStore((s) => s.setMuted);
   const setVolume = useGameStore((s) => s.setVolume);
+  const setZzfxEnabled = useGameStore((s) => s.setZzfxEnabled);
   const importState = useGameStore((s) => s.importState);
   const resetGame = useGameStore((s) => s.resetGame);
   const showToast = useGameStore((s) => s.showToast);
@@ -1104,6 +1232,15 @@ export function MenuPanel({ state }: { state: GameState }) {
         <label className="toggle-row">
           <input type="checkbox" checked={settings.muted} onChange={(e) => setMuted(e.target.checked)} />
           Silenciar efeitos
+        </label>
+        <label className="toggle-row">
+          <input
+            type="checkbox"
+            checked={settings.zzfxEnabled}
+            disabled={settings.muted}
+            onChange={(e) => setZzfxEnabled(e.target.checked)}
+          />
+          Efeitos retrô ZzFX (opcional)
         </label>
         <label className="toggle-row">
           Volume

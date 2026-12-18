@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { BALANCE, memberDps, partnerMaxHp, xpForNextLevel } from './config/balance';
 import { currentGoal } from './core/goals';
 import { activeBuff, clickDamageNow, partner, teamAutoDamageUnlocked, teamDps } from './core/engine';
@@ -12,6 +12,15 @@ import { IMPROVEMENTS } from './data/improvements';
 import { STARTER_IDS, speciesById, typeMatchup } from './data/pokemon';
 import { stageByIndex } from './data/routes';
 import { ParticleEngine } from './fx/particles';
+import {
+  animateCaptureTada,
+  animateEnemyImpact,
+  animatePartnerLunge,
+  celebrateWithConfetti,
+  floaterSlotForSequence,
+  prefersReducedMotion,
+  shouldConfettiCapture,
+} from './fx/juice';
 import { audio } from './platform/audio';
 import { startLoop, useGameStore } from './store/gameStore';
 import {
@@ -27,6 +36,7 @@ import {
   TypeChip,
 } from './ui/components';
 import { formatMoney } from './ui/format';
+import { RollingMoney } from './ui/rollingMoney';
 import { useOverlayFailsafe } from './ui/useOverlayFailsafe';
 import { HoldAttackController } from './ui/holdAttack';
 import { useNowMs } from './ui/useNow';
@@ -38,11 +48,13 @@ type Tab = 'batalha' | 'equipe' | 'mochila' | 'pokedex' | 'roleta' | 'jornada' |
 
 interface FloatingNumber {
   id: number;
+  slot: number;
   text: string;
   crit: boolean;
   superEffective: boolean;
   x: number;
   y: number;
+  drift: number;
   kind: 'damage' | 'money';
 }
 
@@ -98,6 +110,7 @@ export default function App() {
   const fleeBoss = useGameStore((s) => s.fleeBoss);
   const travel = useGameStore((s) => s.travel);
   const throwBall = useGameStore((s) => s.throwBall);
+  const setPartner = useGameStore((s) => s.setPartner);
   const applyItem = useGameStore((s) => s.useItem);
   const dismissOffline = useGameStore((s) => s.dismissOffline);
   const acceptLegacy = useGameStore((s) => s.acceptLegacy);
@@ -136,8 +149,12 @@ export default function App() {
   };
   const [ballClicks, setBallClicks] = useState(0);
   const [floaters, setFloaters] = useState<FloatingNumber[]>([]);
-  const [shakeKey, setShakeKey] = useState(0);
-  const [lungeKey, setLungeKey] = useState(0);
+  const [impact, setImpact] = useState<{ id: number; crit: boolean; superEffective: boolean } | null>(null);
+  const enemyImpactRef = useRef<HTMLSpanElement>(null);
+  const partnerLungeRef = useRef<HTMLSpanElement>(null);
+  const captureLabelRef = useRef<HTMLSpanElement>(null);
+  const floaterTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  const confettiCaptureId = useRef<number | null>(null);
   const [captureFx, setCaptureFx] = useState<{ id: number; speciesId: number; ball: string; success: boolean; shiny: boolean; revealed: boolean } | null>(null);
   const lastNoBallsToast = useRef(0);
   const [celebrations, setCelebrations] = useState<Celebration[]>([]);
@@ -153,8 +170,34 @@ export default function App() {
   );
   const lastEventSeq = useRef(0);
   const floaterId = useRef(0);
+  const lastDamageFloaterAt = useRef(0);
+
+  // Pool fixo de nós: rajada de cliques reutiliza 6 slots em rodízio,
+  // sem crescer a árvore nem acumular timers órfãos.
+  const pushFloater = useCallback(
+    (input: Omit<FloatingNumber, 'id' | 'slot'>, durationMs: number) => {
+      const id = ++floaterId.current;
+      const slot = floaterSlotForSequence(id);
+      const previousTimer = floaterTimers.current.get(slot);
+      if (previousTimer) clearTimeout(previousTimer);
+      setFloaters((current) => [
+        ...current.filter((floater) => floater.slot !== slot),
+        { ...input, id, slot },
+      ]);
+      const timer = setTimeout(() => {
+        floaterTimers.current.delete(slot);
+        setFloaters((current) => current.filter((floater) => floater.id !== id));
+      }, durationMs);
+      floaterTimers.current.set(slot, timer);
+    },
+    [],
+  );
 
   useEffect(() => startLoop(), []);
+  useEffect(() => () => {
+    for (const timer of floaterTimers.current.values()) clearTimeout(timer);
+    floaterTimers.current.clear();
+  }, []);
 
   // Detalhe da Pokédex é leitura: pausa DPS/consumo de bolas atrás dele.
   useEffect(() => {
@@ -193,6 +236,27 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [goalSeal]);
 
+  // Tada da captura só quando o resultado revela; confetti apenas para
+  // shiny/lendário, uma vez por tentativa.
+  useEffect(() => {
+    if (!captureFx?.revealed || !captureFx.success) return;
+    const frame = requestAnimationFrame(() => {
+      animateCaptureTada(captureLabelRef.current, prefersReducedMotion());
+    });
+    if (
+      confettiCaptureId.current !== captureFx.id
+      && shouldConfettiCapture({
+        success: captureFx.success,
+        shiny: captureFx.shiny,
+        legendary: Boolean(speciesById(captureFx.speciesId).legendary),
+      })
+    ) {
+      confettiCaptureId.current = captureFx.id;
+      void celebrateWithConfetti('capture');
+    }
+    return () => cancelAnimationFrame(frame);
+  }, [captureFx]);
+
   // FX a partir dos eventos do core (números flutuantes, shake, captura, festa).
   useEffect(() => {
     const fresh = events.filter((e) => e.seq > lastEventSeq.current);
@@ -204,47 +268,57 @@ export default function App() {
     }
     function handleFx(event: GameEvent) {
       if (event.type === 'enemyHit') {
-        setShakeKey((k) => k + 1);
-        setLungeKey((k) => k + 1);
-        const id = ++floaterId.current;
         const superEffective = event.matchup === 'super';
-        setFloaters((f) =>
-          [
-            ...f.slice(-13),
-            {
-              id,
-              text: `${Math.max(1, Math.round(event.damage))}${event.crit ? '!' : ''}`,
-              crit: event.crit,
-              superEffective,
-              x: 62 + Math.random() * 14,
-              y: 26 + Math.random() * 10,
-              kind: 'damage' as const,
-            },
-          ],
-        );
-        setTimeout(() => setFloaters((f) => f.filter((n) => n.id !== id)), 780);
+        const reducedMotion = prefersReducedMotion();
+        setImpact({ id: ++floaterId.current, crit: event.crit, superEffective });
+        animateEnemyImpact(enemyImpactRef.current, {
+          crit: event.crit,
+          superEffective,
+          reducedMotion,
+        });
+        animatePartnerLunge(partnerLungeRef.current, reducedMotion);
+        const nowMs = Date.now();
+        if (event.crit || nowMs - lastDamageFloaterAt.current >= 150) {
+          lastDamageFloaterAt.current = nowMs;
+          pushFloater(
+          {
+            text: `${Math.max(1, Math.round(event.damage))}${event.crit ? '!' : ''}`,
+            crit: event.crit,
+            superEffective,
+            x: 65 + Math.random() * 8,
+            y: 30 + Math.random() * 6,
+            drift: Math.round((Math.random() - 0.5) * 16),
+            kind: 'damage',
+          },
+          620,
+          );
+        }
         if (canvas && particlesRef.current) {
           const px = canvas.clientWidth * 0.69;
           const py = canvas.clientHeight * 0.42;
           if (event.crit) {
-            particlesRef.current.ring(px, py, '#ffcb05', 18, 210);
-            particlesRef.current.burst(px, py, '#fff3b0', 16, 'star', 1.15);
+            particlesRef.current.ring(px, py, '#ffcb05', 9, 150);
+            particlesRef.current.burst(px, py, '#fff3b0', 8, 'star', 0.85);
           } else if (superEffective) {
-            particlesRef.current.burst(px, py, '#ffb703', 14, 'star');
+            particlesRef.current.burst(px, py, '#ffb703', 7, 'star', 0.8);
           } else {
-            particlesRef.current.burst(px, py, '#ffffff', 7, 'pixel', 0.8);
+            particlesRef.current.burst(px, py, '#ffffff', 3, 'pixel', 0.6);
           }
         }
       }
       if (event.type === 'enemyDefeated') {
-        const id = ++floaterId.current;
-        setFloaters((f) => [
-          ...f.slice(-13),
-          // Revisão 5: sobre o sprite do inimigo, longe das placas de HP
-          // (em x66/y20 o +₽ nascia sobre os números do databox no mobile).
-          { id, text: `+₽ ${formatMoney(event.money)}`, crit: false, superEffective: false, x: 74, y: 44, kind: 'money' as const },
-        ]);
-        setTimeout(() => setFloaters((f) => f.filter((n) => n.id !== id)), 950);
+        // Revisão 5: sobre o sprite do inimigo, longe das placas de HP
+        // (em x66/y20 o +₽ nascia sobre os números do databox no mobile).
+        pushFloater(
+          {
+            text: `+₽ ${formatMoney(event.money)}`,
+            crit: false,
+            superEffective: false,
+            drift: -8,
+            x: 74, y: 44, kind: 'money',
+          },
+          760,
+        );
       }
       if (event.type === 'captureAttempt') {
         // Marco 2.5: a Pokébola lançada mata o hold na hora — o overlay
@@ -269,12 +343,12 @@ export default function App() {
           const py = canvas.clientHeight * 0.52;
           if (event.success) {
             setTimeout(() => {
-              particlesRef.current?.burst(px, py, '#ffcb05', 26, 'star', 1.1);
-              particlesRef.current?.ring(px, py, '#ffffff', 20, 190);
+              particlesRef.current?.burst(px, py, '#ffcb05', 13, 'star', 0.85);
+              particlesRef.current?.ring(px, py, '#ffffff', 10, 140);
             }, 650);
           } else {
             setTimeout(
-              () => particlesRef.current?.burst(px, py, '#9fb3c8', 12, 'circle', 0.7),
+              () => particlesRef.current?.burst(px, py, '#9fb3c8', 6, 'circle', 0.55),
               650,
             );
           }
@@ -298,8 +372,8 @@ export default function App() {
       }
       if (event.type === 'evolved') {
         if (canvas && particlesRef.current) {
-          particlesRef.current.fountain(canvas.clientWidth * 0.5, canvas.clientHeight * 0.62, '#e9d5ff', 34);
-          particlesRef.current.fountain(canvas.clientWidth * 0.5, canvas.clientHeight * 0.62, '#ffcb05', 22);
+          particlesRef.current.fountain(canvas.clientWidth * 0.5, canvas.clientHeight * 0.62, '#e9d5ff', 17);
+          particlesRef.current.fountain(canvas.clientWidth * 0.5, canvas.clientHeight * 0.62, '#ffcb05', 11);
         }
         pushCelebration({
           title: 'Evolução!',
@@ -309,14 +383,15 @@ export default function App() {
         });
       }
       if (event.type === 'bossWon') {
+        void celebrateWithConfetti('boss');
         pushCelebration({
           title: event.badge ? `Insígnia conquistada!` : `${event.leader} derrotado!`,
           detail: `${event.badge ? `${event.badge} · ` : ''}Prêmio de ₽ ${formatMoney(event.prize)}.`,
         });
         if (canvas && particlesRef.current) {
-          particlesRef.current.burst(canvas.clientWidth * 0.5, canvas.clientHeight * 0.35, '#ffcb05', 46);
-          particlesRef.current.burst(canvas.clientWidth * 0.3, canvas.clientHeight * 0.3, '#e3350d', 30);
-          particlesRef.current.burst(canvas.clientWidth * 0.7, canvas.clientHeight * 0.3, '#2a75bb', 30);
+          particlesRef.current.burst(canvas.clientWidth * 0.5, canvas.clientHeight * 0.35, '#ffcb05', 20);
+          particlesRef.current.burst(canvas.clientWidth * 0.3, canvas.clientHeight * 0.3, '#e3350d', 13);
+          particlesRef.current.burst(canvas.clientWidth * 0.7, canvas.clientHeight * 0.3, '#2a75bb', 13);
         }
       }
       if (event.type === 'bossLost') {
@@ -344,6 +419,7 @@ export default function App() {
         pushCelebration({ title: stageByIndex(event.stage).name, detail: event.eventText });
       }
       if (event.type === 'eggHatched') {
+        if (event.shiny) void celebrateWithConfetti('capture');
         pushCelebration({
           title: 'O ovo chocou!',
           detail: `Nasceu um ${speciesById(event.speciesId).name}${event.shiny ? ' SHINY ✦' : ''}!`,
@@ -375,14 +451,15 @@ export default function App() {
       if (event.type === 'synchronyStarted') {
         showToast('Sincronia! Dano e ₽ ampliados por alguns segundos.');
         if (canvas && particlesRef.current) {
-          particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#7ec8f7', 30);
-          particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#ffcb05', 18);
+          particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#7ec8f7', 14);
+          particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#ffcb05', 8);
         }
       }
       if (event.type === 'levelUp' && event.isPartner && canvas && particlesRef.current) {
-        particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#a7f3d0', 16);
+        particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#a7f3d0', 8);
       }
       if (event.type === 'leagueWon') {
+        void celebrateWithConfetti('league');
         pushCelebration({
           title: 'CAMPEÃO DE KANTO!',
           detail: 'Você venceu a Liga Pokémon! O pós-jogo (aves lendárias, Caverna de Cerulean) e o Rebirth estão desbloqueados.',
@@ -393,7 +470,7 @@ export default function App() {
       const id = ++floaterId.current;
       setCelebrations((list) => [...list.slice(-1), { ...c, id }]);
     }
-  }, [events, showToast, hold]);
+  }, [events, showToast, hold, pushFloater]);
 
   // Hold-to-attack: mouse/toque/teclado na mesma cadência, sem key-repeat.
   // Limpeza determinística (Marco 2.5): captura, pointerup/cancel/leave,
@@ -474,6 +551,13 @@ export default function App() {
         } else {
           s.showToast(`Mega Evolução: medidor em ${Math.floor(s.state.megaMeter)}% — clique para carregar.`);
         }
+      } else if (key === 'p' || key === 'b' || key === 'd' || key === 'j' || key === 'n') {
+        const st = useGameStore.getState().state;
+        if (key === 'p') selectTab('equipe');
+        else if (key === 'b') selectTab('mochila');
+        else if (key === 'd') selectTab('pokedex');
+        else if (key === 'n') selectTab('menu');
+        else if (st.maxStageUnlocked >= BALANCE.unlocks.journeyStage) selectTab('jornada');
       } else if (key === '[' || key === ']') {
         // Só abas desbloqueadas: cair numa travada deixava o painel vazio.
         const st = useGameStore.getState().state;
@@ -624,8 +708,8 @@ export default function App() {
             {rebirthReady && <span className="hud-feature-badge">REBIRTH</span>}
           </button>
         </nav>
-        <div className="hud-money tabular" aria-label="Dinheiro">
-          ₽ {formatMoney(state.money)}
+        <div className="hud-money tabular">
+          <RollingMoney value={state.money} />
         </div>
         <button
           type="button"
@@ -649,7 +733,7 @@ export default function App() {
               <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={44} alt={speciesById(member.speciesId).name} />
               <div>
                 <strong>
-                  {speciesById(member.speciesId).name}
+                  {member.nickname || speciesById(member.speciesId).name}
                   {member.shiny && ' ✦'}
                   {index === state.partnerIndex && megaForm && <span className="mega-partner-tag">MEGA</span>}
                 </strong>
@@ -735,6 +819,9 @@ export default function App() {
               {matchup === 'weak' && state.started && (
                 <div className="matchup-tag is-weak">Pouco efetivo…</div>
               )}
+              <span className="enemy-type-chips" aria-label={`Tipos: ${enemy.types.join(', ')}`}>
+                {enemy.types.map((t) => <TypeChip key={t} type={t} />)}
+              </span>
             </div>
             {state.boss && (
               <div className="boss-timer" aria-label="Tempo restante">
@@ -772,8 +859,15 @@ export default function App() {
               onPointerCancel={stopHold}
               onContextMenu={(e) => e.preventDefault()}
             >
-              <span key={shakeKey} className="enemy-shake">
+              <span ref={enemyImpactRef} className="enemy-shake">
                 <PokemonSprite speciesId={enemy.id} shiny={state.enemy.shiny} size={168} alt={enemy.name} anchored animated className={isLevitating(enemy.id) ? 'is-levitating' : 'is-grounded'} />
+                {impact && (
+                  <span
+                    key={impact.id}
+                    className={`enemy-impact-flash ${impact.crit ? 'is-crit' : ''} ${impact.superEffective ? 'is-super' : ''}`}
+                    aria-hidden="true"
+                  />
+                )}
               </span>
               {state.enemy.shiny && <span className="shiny-sparkle" aria-hidden="true">✦</span>}
               <span className="enemy-platform" aria-hidden="true" />
@@ -781,7 +875,7 @@ export default function App() {
             )}
             {partnerSpecies && partnerMember && (
               <div className={`partner-stand ${megaForm ? 'is-mega' : ''} ${megaScene ? 'is-hidden-by-mega' : ''}`}>
-                <span key={lungeKey} className="partner-lunge">
+                <span ref={partnerLungeRef} className="partner-lunge">
                   <PokemonSprite
                     speciesId={megaForm ? megaForm.megaSpriteId : partnerSpecies.id}
                     shiny={partnerMember.shiny}
@@ -795,7 +889,7 @@ export default function App() {
                 </span>
                 <span className="partner-platform" aria-hidden="true" />
                 <span className="partner-label">
-                  {megaForm ? megaForm.megaName : partnerSpecies.name} · Nv {partnerMember.level}
+                  {megaForm ? megaForm.megaName : partnerMember.nickname || partnerSpecies.name} · Nv {partnerMember.level}
                 </span>
               </div>
             )}
@@ -803,7 +897,11 @@ export default function App() {
               <span
                 key={floater.id}
                 className={`floating-number ${floater.crit ? 'is-crit' : ''} ${floater.superEffective ? 'is-super' : ''} ${floater.kind === 'money' ? 'is-money' : ''}`}
-                style={{ left: `${floater.x}%`, top: `${floater.y}%` }}
+                style={{
+                  left: `${floater.x}%`,
+                  top: `${floater.y}%`,
+                  '--floater-drift': `${floater.drift}px`,
+                } as CSSProperties}
                 aria-hidden="true"
               >
                 {floater.text}
@@ -822,7 +920,7 @@ export default function App() {
                   <ItemIcon itemId={captureFx.ball} size={44} />
                 </span>
                 {captureFx.revealed && (
-                <span className={`capture-label ${captureFx.success ? 'is-success' : 'is-fail'}`}>
+                <span ref={captureLabelRef} className={`capture-label ${captureFx.success ? 'is-success is-tada' : 'is-fail'}`}>
                   {captureFx.success
                     ? `Gotcha! ${speciesById(captureFx.speciesId).name} foi capturado!`
                     : `${speciesById(captureFx.speciesId).name} escapou da bola!`}
@@ -840,6 +938,28 @@ export default function App() {
               </div>
             )}
           </section>
+            {state.team.length > 0 && (
+              <nav className="party-overlay" aria-label="Time rápido">
+                {state.team.map((member, index) => {
+                  const fainted = Boolean(state.boss) && index === state.partnerIndex && (state.boss?.partnerHp ?? 1) <= 0;
+                  return (
+                    <button
+                      key={`${member.speciesId}-${index}`}
+                      type="button"
+                      className={`${index === state.partnerIndex ? 'is-active' : ''} ${fainted ? 'is-fainted' : ''}`}
+                      onClick={() => setPartner(index)}
+                      title={`${member.nickname || speciesById(member.speciesId).name} · Nv ${member.level}`}
+                      aria-label={`Parceiro: ${member.nickname || speciesById(member.speciesId).name}`}
+                      aria-pressed={index === state.partnerIndex}
+                    >
+                      <span className="party-overlay-ball" aria-hidden="true" />
+                      <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={38} alt="" />
+                      <span className="party-overlay-name">{member.nickname || speciesById(member.speciesId).name}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
 
           <div className="goal-strip">
             <DialogueBox>
@@ -916,12 +1036,12 @@ export default function App() {
               <span className="command-sub tabular">{damageNow.toFixed(1)} de dano · segure</span>
             </CommandButton>
             {state.boss ? (
-              <CommandButton onClick={fleeBoss}>
+              <CommandButton className="command-flee" onClick={fleeBoss}>
                 Fugir do chefe
                 <span className="command-sub">sem punição</span>
               </CommandButton>
             ) : isBossStage ? (
-              <CommandButton onClick={startBoss}>
+              <CommandButton className="command-pokemon" onClick={startBoss}>
                 Desafiar {stage.leader}
                 <span className="command-sub">
                   {stage.badge ?? 'batalha com timer'}
@@ -930,6 +1050,7 @@ export default function App() {
               </CommandButton>
             ) : (
               <CommandButton
+                className="command-pokemon"
                 disabled={state.stage >= state.maxStageUnlocked}
                 onClick={() => travel(state.stage + 1)}
               >
@@ -979,12 +1100,12 @@ export default function App() {
                 </span>
               </CommandButton>
             ) : (state.inventory['x-attack'] ?? 0) > 0 ? (
-              <CommandButton onClick={() => applyItem('x-attack')}>
+              <CommandButton className="command-item" onClick={() => applyItem('x-attack')}>
                 X-Attack ×{state.inventory['x-attack']}
                 <span className="command-sub">dano 2× por 60s</span>
               </CommandButton>
             ) : (
-              <CommandButton disabled={state.stage <= 1} onClick={() => travel(state.stage - 1)}>
+              <CommandButton className="command-flee" disabled={state.stage <= 1} onClick={() => travel(state.stage - 1)}>
                 Etapa anterior
                 <span className="command-sub">
                   {state.stage > 1 ? stageByIndex(state.stage - 1).name : 'início da jornada'}
@@ -1012,13 +1133,13 @@ export default function App() {
 
         <section className="side-column">
           <nav className="tabs" role="tablist" aria-label="Menus">
-            <AngularTab id="tab-equipe" controls="panel-equipe" selected={tab === 'equipe'} onClick={() => selectTab('equipe')}>Equipe</AngularTab>
-            <AngularTab id="tab-mochila" controls="panel-mochila" selected={tab === 'mochila'} onClick={() => selectTab('mochila')}>Mochila</AngularTab>
-            <AngularTab id="tab-pokedex" controls="panel-pokedex" selected={tab === 'pokedex'} onClick={() => selectTab('pokedex')}>Pokédex</AngularTab>
+            <AngularTab id="tab-equipe" controls="panel-equipe" selected={tab === 'equipe'} hotkey="P" onClick={() => selectTab('equipe')}>Equipe</AngularTab>
+            <AngularTab id="tab-mochila" controls="panel-mochila" selected={tab === 'mochila'} hotkey="B" onClick={() => selectTab('mochila')}>Mochila</AngularTab>
+            <AngularTab id="tab-pokedex" controls="panel-pokedex" selected={tab === 'pokedex'} hotkey="D" onClick={() => selectTab('pokedex')}>Pokédex</AngularTab>
             {journeyUnlocked && (
-              <AngularTab id="tab-jornada" controls="panel-jornada" selected={tab === 'jornada'} onClick={() => selectTab('jornada')}>Jornada</AngularTab>
+              <AngularTab id="tab-jornada" controls="panel-jornada" selected={tab === 'jornada'} hotkey="J" onClick={() => selectTab('jornada')}>Jornada</AngularTab>
             )}
-            <AngularTab id="tab-menu" controls="panel-menu" selected={tab === 'menu'} onClick={() => selectTab('menu')}>Menu</AngularTab>
+            <AngularTab id="tab-menu" controls="panel-menu" selected={tab === 'menu'} hotkey="N" onClick={() => selectTab('menu')}>Menu</AngularTab>
           </nav>
           <div key={tab} id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="panel-wrap">
             {tab === 'equipe' && <TeamPanel state={state} />}
@@ -1228,6 +1349,7 @@ export default function App() {
             markAnimationSeen('rebirth');
             setRebirthScene(null);
             selectTab('progresso');
+            void celebrateWithConfetti('rebirth');
           }}
         />
       )}
