@@ -1,5 +1,21 @@
 # Changelog
 
+## [Não lançado] — Revisão 25: pacote de beleza + UI fangame Gen III (PR #37)
+
+- **Juice maneirado**: número flutuante de dano/₽, squash/shake/flash
+  sutis, tada na captura, confetti contido (ginásio/Elite, shiny/
+  lendário, Rebirth, prêmio raro da Roleta) e dinheiro rolante no HUD.
+- **Som retrô opcional**: efeitos ZzFX desligados por padrão, com
+  toggle persistente em Menu > Som.
+- **Responsividade**: arena com clamp/dvh, sprites escalando por
+  viewport e comandos compactos no mobile.
+- **UI estilo fangame Gen III**: botões chanfrados coloridos, chips de
+  tipo, party rápida em dock (mantida por enquanto), equipe verde com
+  menu de contexto e apelido salvo, Pokédex Gen III com contadores/
+  busca/paginação/silhueta, resumo amarelo/rosa com radar e menu
+  lateral escuro com hotkeys P/B/D/J/N.
+- Selo do Menu: revisão 25.
+
 ## [Não lançado] — Revisão 24: animações de volta (loader do PR #26 do Renan)
 
 - **GIFs animados restaurados** exatamente como antes da revisão 21:
