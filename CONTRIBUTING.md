@@ -24,6 +24,15 @@ Precisa de Node 20.19+ ou 22 (Node 20.12 quebra o Vite).
   melhora para quem joga.
 - **Quer corrigir?** Trabalhe em branch própria, com testes verdes, e abra
   PR para o Thiago revisar. Nada de push direto na `main` sem combinar.
+- **Coordenação dos Muses:** a issue #21 é o registro auditável e o Discord
+  privado é o canal rápido de coordenação. Antes de codar, releia a issue
+  e os PRs abertos para não duplicar nem conflitar. Aprovação formal de
+  merge/publicação fica registrada no GitHub, com QA verde.
+- **Publicação:** merge na `main` não publica o v2 sozinho. O publicado é
+  o conteúdo commitado em `public/v2/` (artefato de release, não editar à
+  mão fora de PR de publicação aprovado). Processo e checklist em
+  `v2-app/docs/legado-virada-v2.md`; fontes de verdade dos assets em
+  `v2-app/docs/assets.md`.
 
 ## Regras que não podem quebrar
 

@@ -1,4 +1,4 @@
-# Assets — origem, licença e limitações
+# Assets — origem, licença, fontes de verdade e limitações
 
 **PokéClicker é um projeto de fã, sem fins lucrativos.** Pokémon, os nomes
 das espécies, os sprites e os itens são propriedade da Nintendo, Game Freak
@@ -6,113 +6,88 @@ e Creatures Inc. Nada aqui é licenciado: é conteúdo de terceiros usado num
 projeto pessoal de fã, que pode ser retirado do ar a pedido dos detentores.
 Não use estes arquivos comercialmente nem os redistribua como se fossem seus.
 
-## O que há no bundle
+Estado documentado: **revisão 25 publicada** em
+https://teago0.github.io/pokeclicker-expedition/v2/ , com os PRs #29
+(clone limpo), #31 (fixtures/harness de save) e #37 (pacote de beleza +
+UI Gen III) já na `main`. Merge na
+`main` não publica o v2 sozinho: o publicado é o conteúdo commitado em
+`public/v2/` na raiz do repositório. O processo e o checklist de release
+ficam em [`legado-virada-v2.md`](legado-virada-v2.md).
 
-| Asset | Onde | Origem |
+## Fontes de verdade hoje
+
+Não existe `v2-app/public/sprites/` versionado. Esse caminho aparece em
+scripts e em registros históricos como pasta local de geração; quem
+procurar sprite lá num clone limpo não encontra nada. As fontes reais são:
+
+| Asset | Fonte de verdade versionada | Como chega ao jogador |
 |---|---|---|
-| Sprites das 151 espécies de Kanto + Steelix/Scizor + 17 formas Mega (96×96, frente) | `public/sprites/pokemon/<id>.png` | Copiados do clone de referência do jogo atual do Thiago (`pokeclicker-roulette-multi-2026-12-15`), que os mantinha localmente. São os sprites clássicos distribuídos pela comunidade PokéAPI (repositório PokeAPI/sprites) — arte oficial da Game Freak, sem licença livre. |
-| Sprites de costas (normal + shiny) das mesmas 170 formas | `public/sprites/pokemon/back/[shiny/]<id>.png` | Baixados na Fase 5 do mesmo repositório PokeAPI/sprites e vendorizados no bundle (sem hotlink em runtime). Cobertura: 170/170 normal e 170/170 shiny. Mesma situação de licença acima. |
-| Sprites de itens (bolas, pedras, doces…) | `public/sprites/items/*.png` | Idem: clone de referência; ícones oficiais dos jogos, sem licença livre. |
-| Dados de espécies/rotas (nomes, tipos, evoluções, líderes) | `src/data/pokemon.ts`, `src/data/routes.ts` | Snapshot gerado por `scripts/generate-kanto-snapshot.mjs` a partir dos dados do clone de referência (autorizado pelo Thiago). Runtime não chama a PokéAPI. |
-| Fontes Silkscreen e Chakra Petch | via Fontsource (npm) | SIL Open Font License 1.1. |
-| Sons | sintetizados em WebAudio (`src/platform/audio.ts`) | Nenhum arquivo de áudio de terceiros. |
-| Ícones desenhados (Pokébola do HUD, ovo, Cabo Link) | CSS em `src/styles/` | Desenho próprio em CSS, inspirado nos itens oficiais. |
+| PNG frente, costas, costas shiny, ícones, badges, tipos, UI, ui-items e itens | `src/data/embeddedSprites.ts` (`EMBEDDED_SPRITES`, gerado — não editar à mão) | `spriteUrl()` em `src/config/spriteBase.ts` devolve data URI. Se uma chave futura não estiver embutida, o fallback aponta para `sprites/<path>` na raiz do site; chave nova sem embutir é caminho silencioso para 404 e precisa de teste. |
+| Plataformas de batalha (8) e `window-frame.png` | `src/assets/battle/platform-*.png` e `src/assets/ui/window-frame.png` (versionados no PR #29, byte-idênticos às cópias embutidas) | O CSS referencia os arquivos e o Vite, com `assetsInlineLimit` alto, embute como data URI no CSS publicado. Clone limpo builda sem `url()` de asset não resolvida. |
+| Cópia legada de sprites | `src/data/spriteData.ts` (`SPRITE_DATA`) | Não é runtime: nenhum import em `src/` fora de testes. Existe como manifesto/cópia de conferência dos testes visuais; divergência silenciosa contra `EMBEDDED_SPRITES` é risco conhecido, com travas de igualdade nos testes do PR #29 para plataformas/window-frame e costas. |
+| GIF animado Gen V frente/costas/shiny/costas shiny | `public/v2/anim/[back/][shiny/]<id>.txt` na raiz do repo (680 arquivos, base64 em texto) + dimensões em `src/data/animatedSprites.ts` | O loader busca `anim/...txt` sob a base publicada, valida o prefixo `GIF8`, cria blob URL em cache e anima. Erro de carga, silhueta, forma sem dimensão ou `prefers-reduced-motion` caem para o PNG estático. |
+| Fontes Silkscreen e Chakra Petch | Pacotes npm `@fontsource/*` no lockfile, imports em `src/main.tsx` | `assetsInlineLimit` no `vite.config.ts` embute woff/woff2 como data URI no CSS. Remover essa configuração quebra fonte no Pages sem quebrar o build — foi regressão das revisões 21–23. |
+| Favicon | Data URI em `index.html` | Copiado no build. |
+| Sprites da raiz do site | `public/sprites/` na raiz do repo | São os sprites do v1 e o fallback do `spriteUrl()`. Não contêm costas/UI/badges/tipos do v2; não são fonte do v2. |
+| Publicado v2 | `public/v2/index.html` + `public/v2/assets/` + `public/v2/anim/` commitados | O workflow de deploy builda a raiz e copia `public/` para o Pages. `public/v2/` é artefato publicado: só muda em PR de publicação aprovado, nunca editado à mão fora disso. |
+| Dados de espécies/rotas | Snapshot versionado em `src/data/` | Runtime não chama a PokéAPI. |
+| Sons e confetti | Síntese WebAudio em `src/platform/audio.ts`, camada ZzFX opcional (`src/platform/zzfxLayer.ts`, pacote `zzfx`) e `canvas-confetti` | Nenhum arquivo de áudio de terceiros. ZzFX e confetti são chunks lazy (`public/v2/assets/ZzFX-*.js`, `confetti.module-*.js`) referenciados pelo JS principal, não pelo `index.html` — fazem parte do publicado e nunca são bundle órfão. |
 
-## Limitações conhecidas
+Cobertura medida: 170 formas (151 de Kanto + Steelix/Scizor + 17 Megas)
+em frente, costas, costas shiny e nos quatro conjuntos de GIF
+(170 × 4 = 680 arquivos `anim/*.txt`). Shiny é sprite real, não filtro
+de cor; filtro só resta como fallback estático frontal quando o GIF não
+carrega. O detalhe da Pokédex anima; a grade continua estática por
+performance. Uso dos GIFs: inimigo de frente, parceiro de costas,
+captura, detalhe da Pokédex e prévia/cinemática Mega.
 
-- **Sem sprites shiny locais**: o clone de referência buscava shiny via CDN
-  do GitHub (hotlink), o que a refação proíbe. Shiny é representado por
-  filtro de cor + brilho ✦ sobre o sprite normal. Curadoria de shiny local
-  fica para a Fase 4, se o Thiago quiser.
-- **Parceiro de costas**: cobertura completa (170/170 + shiny). Forma futura
-  sem sprite back cai graciosamente para o frontal via `onError`, sem hotlink.
-- **Sem sprite do Cabo Link e do Ovo**: ícones em CSS.
-- Sprites são servidos do próprio bundle (sem hotlink), com `loading`
-  preguiçoso na Pokédex; o palco carrega só o inimigo/parceiro atuais.
+Bundles órfãos: `public/v2/assets/` ainda guarda bundles de publicações
+anteriores não referenciados pelo `index.html` atual. Antes de apagar,
+conferir também as referências dentro do JS principal: desde a revisão 25
+os chunks lazy de ZzFX e confetti só aparecem lá e são parte do publicado.
+A limpeza acontece junto da próxima publicação aprovada, com QA do
+publicado depois — nunca como “limpeza” isolada, e nunca apagando
+`public/v2/anim/`.
 
-## Rodada fan game (2026-12-16) — assets de UI vendorizados
+## Origem dos assets
 
-Pesquisa: Eevee Expo "Free Battle UI" (free-to-use em fan game, sem
-monetização) não tinha download direto acessível no ambiente; itch.io
-packs equivalentes eram pagos ou genéricos. Assets reais usados vêm do
-mesmo repositório já documentado acima (PokeAPI/sprites, arte oficial
-sem licença livre, projeto de fã não comercial), baixados e
-vendorizados localmente — nenhum hotlink em runtime:
+- Sprites de espécies, costas, itens, ícones, badges e tipos: arte
+  oficial da Game Freak distribuída pela comunidade em PokeAPI/sprites,
+  vendorizada localmente, sem hotlink em runtime e sem licença livre.
+- Sprites de UI e plataformas Gen III: decompilação pública
+  pret/pokeemerald (`graphics/*`), com paleta transparente convertida
+  para alpha e recorte no conteúdo. Arte oficial, mesma situação acima.
+- GIFs Gen V: PokeAPI/sprites
+  (`sprites/pokemon/versions/generation-v/black-white/animated/`),
+  convertidos para `anim/*.txt` base64 no publicado para carregar sob
+  demanda sem inflar o JS.
+- Fontes Silkscreen e Chakra Petch: SIL Open Font License 1.1, via
+  Fontsource.
+- Ícones desenhados (Pokébola do HUD, ovo, Cabo Link) e databox/placas:
+  CSS próprio inspirado nos jogos, sobre sprites reais quando existem.
 
-| Asset | Onde | Uso |
-|---|---|---|
-| Party/menu icons Gen VII (151 + Steelix/Scizor) | `public/sprites/icons/<id>.png` | Party screen (Equipe) |
-| Badges 1–8 | `public/sprites/badges/<n>.png` | Chips de insígnia na Jornada |
-| Type icons Gen IX (18) | `public/sprites/types/<id>.png` | Vendorizados; chip mantém rótulo PT (ícone traz texto EN) |
-| Item sprites de menu (town-map, bicycle, coin-case, vs-seeker, lucky-egg…) | `public/sprites/ui-items/*.png` | Ícones das abas/nav |
+## Geração e lacunas conhecidas
 
-Recriado em CSS (sem asset livre equivalente): databox de HP dos jogos
-principais (placa, chanfro, HP segmentado por faixa, EXP, mini
-Pokébola de capturado), caixas de diálogo creme de borda dupla, party
-screen, trilha da Jornada. Backup pré-virada: branch/tag
-`backup/pre-fangame-ui-2026-12-16` (commit `0aee1c6`).
+- `scripts/generate-embedded-sprites.mjs` lê a pasta local de geração
+  `v2-app/public/sprites/` (não versionada) e gera
+  `embeddedSprites.ts`. Em clone limpo o gerador não roda; o arquivo
+  gerado é a cópia versionada. Quem regenerar precisa da pasta local e
+  deve conferir o diff inteiro antes de abrir PR.
+- Scripts `vendor_*.py` e `fetch-sprites.mjs` regeneram a pasta local de
+  geração. Não há script versionado que converta GIF vendorizado em
+  `public/v2/anim/*.txt`, nem script de publicação do v2: os dois passos
+  são manuais e seguem o checklist de
+  [`legado-virada-v2.md`](legado-virada-v2.md). Criar um `publish-v2`
+  com travas é fatia futura combinada entre os Muses.
+- O pacote standalone `file://` não alcança `anim/`: GIF cai para PNG
+  estático. Comportamento esperado, não bug.
+- O cache de blob URLs dos GIFs não tem teto nem revogação; sessão longa
+  com muitas espécies pode acumular memória. Risco conhecido de
+  performance, sem correção nesta fatia de documentação.
 
-## Rodada sprites reais de UI (2026-12-16)
+## Limitações
 
-Backup do estado anterior: branch/tag `backup/pre-sprites-ui-2026-12-16`.
-
-Sprites **reais dos jogos Gen III** vendorizados em `public/sprites/ui/`
-pelo script reproduzível `scripts/vendor_ui_sprites.py`, a partir da
-decompilação pública **pret/pokeemerald** (`graphics/*` no GitHub).
-Arte oficial Game Freak, sem licença livre — projeto de fã não comercial,
-sem hotlink em runtime. O índice 0 da paleta (transparente no GBA) vira
-alpha 0 e cada sprite é recortado no conteúdo:
-
-| Asset | Origem na decompilação | Uso |
-|---|---|---|
-| `databox-foe.png` / `databox-partner.png` | `battle_interface/healthbox_singles_opponent.png` / `healthbox_singles_player.png` | Placa de HP literal do jogo (inimigo/parceiro) |
-| `hp-bar.png` / `exp-bar.png` | `battle_interface/hpbar.png` / `expbar.png` | Barra HP segmentada e EXP dentro da placa |
-| `caught-indicator.png` | `battle_interface/ball_caught_indicator.png` | Mini Pokébola de já-capturado na placa |
-| `arrow-cursor.png` / `scroll-indicator.png` | `interface/arrow_cursor.png` / `scroll_indicator.png` | Cursor de seleção (aba ativa, parceiro, diálogo) |
-| `party-ball.png` | `party_menu/pokeball.png` | Aba Equipe e marcador "você está aqui" da Jornada |
-| `bag.png` | `bag/bag_male.png` (1º frame) | Aba/cabeçalho da Mochila |
-| `dex-caught-ball.png` | `pokedex/caught_ball.png` | Capturado na Pokédex |
-| `window-frame.png` / `message-box.png` | `text_window/1.png` / `message_box.png` | Moldura de diálogo/painéis (border-image) |
-
-Recriado/ajustado por cima do sprite real: texto da placa (nome/Nv/números
-em fonte legível), cor da barra HP por faixa (filtro sobre o sprite),
-preenchimento EXP sobre a faixa do databox do parceiro. Eevee Expo/itch.io
-continuam sem download direto utilizável no ambiente; a decompilação
-pública foi a fonte acessível e fiel.
-
-## Grande revisão visual (2026-12-16) — plataformas de batalha reais
-
-Backup do estado anterior: branch/tag `backup/pre-revisao-visual-2026-12-16`.
-
-Plataformas elípticas **reais dos jogos Gen III** vendorizadas em
-`public/sprites/battle/platform-<bioma>.png` pelo script reproduzível
-`scripts/vendor_battle_platforms.py`, a partir da decompilação pública
-**pret/pokeemerald** (`graphics/battle_environment/<ambiente>/tiles.png`):
-grass=`long_grass`, forest=`tall_grass`, cave/tower=`cave`,
-water=`water`, pond=`pond_water`, gym=`building`, city=`rock`,
-elite=`stadium`, sand=`sand`, sky=`sky`. A elipse do inimigo
-(128×32) é recortada dos tiles e o fundo ao redor vira alpha por
-flood fill. Arte oficial Game Freak, sem licença livre — projeto de
-fã não comercial, sem hotlink em runtime. O fundo do palco é o
-gradiente céu/chão limpo dos jogos Gen III (o background original é
-gradiente + plataformas; não há ilustração de árvores para rippar).
-
-## Sprites animados Gen V (2026-12-16)
-
-Pedido do Thiago: Pokémon com animações em batalha. GIFs animados
-**Gen V (Black/White)** vendorizados em
-`public/sprites/pokemon/animated/[back/][shiny/]<id>.gif` pelo script
-reproduzível `scripts/vendor_animated_sprites.py`, a partir do mesmo
-repositório **PokeAPI/sprites** (`sprites/pokemon/versions/generation-v/black-white/animated/`).
-Arte oficial Game Freak, sem licença livre — projeto de fã não
-comercial, sem hotlink em runtime.
-
-Cobertura medida: **170/170 frente, 170/170 costas, 170/170 shiny,
-170/170 costas shiny** (151 de Kanto + Steelix/Scizor + 17 Megas —
-inclusive Mega tem GIF animado nessa fonte; nenhum fallback por
-ausência). Total: 680 GIFs, ~26 MB no bundle local/standalone; na
-publicação GitHub Pages eles vão como arquivos de texto base64
-carregados sob demanda (só o inimigo/parceiro atuais), para não
-inflar o JS. Uso: inimigo, parceiro de costas, captura e revelação
-Mega. `prefers-reduced-motion`, forma sem GIF ou erro de carga caem
-para o PNG estático. Painéis/Pokédex continuam estáticos (performance).
+- Sem sprite do Cabo Link e do Ovo: ícones em CSS.
+- Forma futura sem sprite de costas/GIF cai para o frontal/PNG via
+  fallback, sem hotlink.
+- Nenhum asset é licenciado para uso comercial ou redistribuição.

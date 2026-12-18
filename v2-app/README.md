@@ -2,7 +2,6 @@
 
 Refação completa do PokéClicker, do zero, para parecer um **jogo de Pokémon**
 (menus clássicos, caixa de diálogo creme, grade de comandos), não um painel.
-Plano e auditoria: [`../fase-0-analise-e-plano.md`](../fase-0-analise-e-plano.md).
 Decisões aprovadas e gates: [`docs/decisoes-e-gates.md`](docs/decisoes-e-gates.md).
 Origem dos assets: [`docs/assets.md`](docs/assets.md).
 
@@ -11,7 +10,7 @@ Origem dos assets: [`docs/assets.md`](docs/assets.md).
 > via snapshot local gerado do clone de referência — sem API em runtime.
 > Fontes Silkscreen e Chakra Petch (OFL, via Fontsource).
 
-## Estado: Fase 5 — balanceamento, QA e legado (16/12/2026, local, não publicado)
+## Estado: publicado em /v2/ — revisão 25 (17/12/2026)
 
 Kanto de ponta a ponta: escolha do inicial → rotas → 8 ginásios → Elite Four
 → Campeão → pós-jogo (aves lendárias, Caverna de Cerulean).
@@ -47,7 +46,7 @@ Kanto de ponta a ponta: escolha do inicial → rotas → 8 ginásios → Elite F
 - **Fase 5**: boot na Equipe (nunca no Menu), parceiro de costas com idle
   e lunge, selo de meta sem banner duplo, auditoria de balanceamento/farm,
   QA de zonas mortas, save robusto e roteiro de virada em
-  [`docs/legado-virada-v2.md`](docs/legado-virada-v2.md) (sem publicar).
+  [`docs/legado-virada-v2.md`](docs/legado-virada-v2.md).
 
 ## Rodar e testar
 
@@ -57,15 +56,14 @@ npm run dev        # desenvolvimento — abra o endereço que o Vite mostrar
 npm run check      # lint + type-check + testes unitários + build (rodar em todo commit)
 npm run sim        # bot casual sem Rebirth/Mega joga a campanha e reporta o ritmo
 npm run e2e        # Playwright: inicial → batalha → menus → save/reload (+ screenshots)
-npm run build      # build de produção (deploy estático; VITE_BASE=/v2/ p/ o Pages)
+npm run build      # build de produção; p/ publicar: VITE_BASE=/pokeclicker-expedition/v2/
 ```
 
-> **Limitação do ambiente de desenvolvimento (15/12/2026):** o Chromium do
-> Playwright neste ambiente não alcança o servidor local
-> (`ERR_CONNECTION_REFUSED` em 127.0.0.1), então o e2e e os screenshots
-> renderizados não rodaram aqui — o teste está escrito e gera
-> `docs/screenshots/fase2-desktop.png`/`fase2-mobile.png` onde o navegador
-> alcança o preview. Para ver o jogo: `npm run dev`.
+> Publicado: https://teago0.github.io/pokeclicker-expedition/v2/ — merge na
+> `main` não publica sozinho; o publicado é o conteúdo commitado em
+> `public/v2/` na raiz do repo. Processo e checklist de release em
+> [`docs/legado-virada-v2.md`](docs/legado-virada-v2.md); fontes de verdade
+> dos assets em [`docs/assets.md`](docs/assets.md).
 
 ## Simulador (ritmo medido)
 
@@ -90,9 +88,10 @@ src/
   ui/         design system + painéis (equipe, mochila, Pokédex, roleta…)
   fx/         partículas Canvas 2D com object pooling
   styles/     tokens do design system + layout/temas de palco
-public/sprites/  sprites locais curados (sem hotlink)
+src/assets/  plataformas de batalha + window-frame (embutidos no CSS no build)
+../public/v2/  artefato publicado commitado (index + assets + anim/ com 680 GIFs base64)
 tests/        core/ + sim/ (Vitest) · e2e/ (Playwright)
-scripts/      simulate-balance.ts, bot.ts, generate-kanto-snapshot.mjs
+scripts/      simulate-balance.ts, bot.ts, geradores de snapshot/sprites
 ```
 
 ## Regras que não se quebram
