@@ -135,7 +135,7 @@ export async function expectAnimatedMovement(img: Locator, label: string): Promi
       height: box.height,
     };
     const before = await screenshotPixels(img.page(), await img.page().screenshot({ clip }));
-    await img.page().waitForTimeout(650);
+    await img.page().waitForTimeout([420, 560, 730, 910][attempt] ?? 650);
     const after = await screenshotPixels(img.page(), await img.page().screenshot({ clip }));
     let different = 0;
     const pixels = before.length / 4;

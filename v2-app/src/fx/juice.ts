@@ -4,7 +4,7 @@
  * Regras: WAAPI/CSS só com transform/opacity, floaters em pool fixo e
  * confetti apenas em marcos raros. Nada aqui altera estado de jogo.
  */
-export const FLOATER_POOL_SIZE = 14;
+export const FLOATER_POOL_SIZE = 6;
 
 export type ConfettiKind = 'boss' | 'league' | 'capture' | 'rebirth' | 'roulette';
 
@@ -40,18 +40,18 @@ export function confettiPlan(
   if (reducedMotion) return null;
   const mobile = viewportWidth <= 760;
   const base: Record<ConfettiKind, number> = {
-    boss: 84,
-    league: 110,
-    capture: 58,
-    rebirth: 92,
-    roulette: 66,
+    boss: 42,
+    league: 56,
+    capture: 30,
+    rebirth: 48,
+    roulette: 34,
   };
   return {
-    particleCount: mobile ? Math.round(base[kind] * 0.55) : base[kind],
-    spread: kind === 'league' || kind === 'rebirth' ? 82 : 64,
-    startVelocity: mobile ? 30 : 38,
-    scalar: mobile ? 0.82 : 0.95,
-    ticks: 150,
+    particleCount: mobile ? Math.round(base[kind] * 0.6) : base[kind],
+    spread: kind === 'league' || kind === 'rebirth' ? 58 : 46,
+    startVelocity: mobile ? 21 : 26,
+    scalar: mobile ? 0.62 : 0.72,
+    ticks: 105,
     origin: { x: 0.5, y: kind === 'roulette' ? 0.42 : 0.58 },
     colors: POKEBALL_COLORS,
   };
@@ -121,24 +121,24 @@ export function animateEnemyImpact(
   element: HTMLElement | null,
   input: { crit: boolean; superEffective: boolean; reducedMotion: boolean },
 ): void {
-  const power = input.crit ? 1.45 : input.superEffective ? 1.22 : 1;
+  const power = input.crit ? 1.18 : input.superEffective ? 1.08 : 1;
   animate(
     element,
     [
       { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
       {
-        transform: `translate3d(${7 * power}px, ${-3 * power}px, 0) scale(${1 + 0.055 * power}, ${1 - 0.075 * power})`,
-        opacity: 0.88,
+        transform: `translate3d(${3.5 * power}px, ${-1.5 * power}px, 0) scale(${1 + 0.022 * power}, ${1 - 0.03 * power})`,
+        opacity: 0.94,
         offset: 0.32,
       },
       {
-        transform: `translate3d(${-5 * power}px, 1px, 0) scale(${1 - 0.035 * power}, ${1 + 0.045 * power})`,
+        transform: `translate3d(${-2.5 * power}px, 0.5px, 0) scale(${1 - 0.014 * power}, ${1 + 0.018 * power})`,
         opacity: 1,
         offset: 0.62,
       },
       { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
     ],
-    { duration: input.crit ? 240 : 185, easing: 'cubic-bezier(0.2, 1.35, 0.35, 1)' },
+    { duration: input.crit ? 170 : 135, easing: 'cubic-bezier(0.2, 1.35, 0.35, 1)' },
     input.reducedMotion,
   );
 }
@@ -148,11 +148,11 @@ export function animatePartnerLunge(element: HTMLElement | null, reducedMotion: 
     element,
     [
       { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
-      { transform: 'translate3d(18px, -8px, 0) scale(1.045, 0.955)', opacity: 1, offset: 0.38 },
-      { transform: 'translate3d(-3px, 1px, 0) scale(0.985, 1.02)', opacity: 1, offset: 0.72 },
+      { transform: 'translate3d(8px, -3px, 0) scale(1.018, 0.982)', opacity: 1, offset: 0.38 },
+      { transform: 'translate3d(-1.5px, 0.5px, 0) scale(0.994, 1.008)', opacity: 1, offset: 0.72 },
       { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
     ],
-    { duration: 260, easing: 'cubic-bezier(0.2, 1.3, 0.4, 1)' },
+    { duration: 180, easing: 'cubic-bezier(0.2, 1.3, 0.4, 1)' },
     reducedMotion,
   );
 }
@@ -161,12 +161,12 @@ export function animateCaptureTada(element: HTMLElement | null, reducedMotion: b
   animate(
     element,
     [
-      { transform: 'translate3d(0, 6px, 0) scale(0.82) rotate(-2deg)', opacity: 0 },
-      { transform: 'translate3d(0, -3px, 0) scale(1.08) rotate(1.5deg)', opacity: 1, offset: 0.55 },
-      { transform: 'translate3d(0, 1px, 0) scale(0.985) rotate(-0.6deg)', opacity: 1, offset: 0.78 },
+      { transform: 'translate3d(0, 3px, 0) scale(0.94) rotate(-0.8deg)', opacity: 0 },
+      { transform: 'translate3d(0, -1.5px, 0) scale(1.03) rotate(0.6deg)', opacity: 1, offset: 0.55 },
+      { transform: 'translate3d(0, 0.5px, 0) scale(0.995) rotate(-0.25deg)', opacity: 1, offset: 0.78 },
       { transform: 'translate3d(0, 0, 0) scale(1) rotate(0deg)', opacity: 1 },
     ],
-    { duration: 420, easing: 'cubic-bezier(0.2, 1.4, 0.4, 1)' },
+    { duration: 280, easing: 'cubic-bezier(0.2, 1.4, 0.4, 1)' },
     reducedMotion,
   );
 }

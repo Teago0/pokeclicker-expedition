@@ -60,3 +60,35 @@ test('pacote de beleza: GIF continua animado e reduced-motion desliga o flash', 
   await expect(page.locator('img[data-animated="true"]')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
 });
+
+test('UI fangame: party overlay, equipe verde com apelido e Pokédex paginada', async ({ page }) => {
+  const failures = trackNetworkFailures(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seedFixture(page, 'save-rev21-meio.json');
+  await page.goto('./');
+  await dismissOfflineReport(page);
+  await expect(page.locator('.party-overlay button').first()).toBeVisible();
+  await expect(page.locator('.enemy-type-chips .type-chip').first()).toBeVisible();
+  await page.screenshot({ path: 'test-results/ui-fangame-desktop.png' });
+
+  await page.getByRole('tab', { name: /Equipe/ }).click();
+  await page.locator('.member-card').first().click();
+  await expect(page.locator('.party-context')).toBeVisible();
+  await page.getByRole('button', { name: 'Apelido', exact: true }).click();
+  await page.getByLabel(/Apelido/).fill('Faísca');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.locator('.member-card').first()).toContainText('Faísca');
+  await page.screenshot({ path: 'test-results/ui-fangame-equipe.png' });
+
+  await page.getByRole('tab', { name: /Pokédex/ }).click();
+  await expect(page.locator('.dex-counters')).toContainText('Vistos:');
+  await expect(page.locator('.dex-pagination')).toContainText('Página 1/');
+  await page.getByRole('button', { name: /PG SEG/ }).click();
+  await expect(page.locator('.dex-pagination')).toContainText('Página 2/');
+  await page.locator('.dex-cell').first().click();
+  await expect(page.locator('.stat-radar')).toBeVisible();
+  await expect(page.locator('.dex-party-strip')).toBeVisible();
+  await page.screenshot({ path: 'test-results/ui-fangame-dex.png' });
+  await expectNoHorizontalOverflow(page);
+  expect(failures).toEqual([]);
+});

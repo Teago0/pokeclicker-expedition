@@ -176,6 +176,9 @@ export function sanitize(state: Partial<GameState>, now: number): GameState {
     !!m && Number.isInteger(m.speciesId) && m.speciesId >= 1 && m.speciesId <= 212;
   const cleanMember = (m: MemberState): MemberState => ({
     ...m,
+    nickname: typeof m.nickname === 'string' && m.nickname.trim()
+      ? m.nickname.trim().slice(0, 12)
+      : undefined,
     level: Math.min(999, Math.max(1, Math.floor(nonNegative(m.level)) || 1)),
     xp: nonNegative(m.xp),
     shiny: !!m.shiny,

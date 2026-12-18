@@ -101,6 +101,7 @@ interface GameStore {
   travel: (stage: number) => void;
   setBall: (ball: BallId) => void;
   setPartner: (index: number) => void;
+  renameMember: (index: number, nickname: string) => void;
   swapWithBox: (teamIndex: number, boxIndex: number) => void;
   bringFromBox: (boxIndex: number) => void;
   autoTeam: () => void;
@@ -300,6 +301,17 @@ export const useGameStore = create<GameStore>((set, get) => {
       apply({ ...get().state, selectedBall: ball });
     },
     setPartner: (index) => apply(setPartner(get().state, index)),
+    renameMember: (index, nickname) => {
+      const state = get().state;
+      if (index < 0 || index >= state.team.length) return;
+      const clean = nickname.trim().slice(0, 12);
+      apply({
+        ...state,
+        team: state.team.map((member, i) =>
+          i === index ? { ...member, nickname: clean || undefined } : member,
+        ),
+      });
+    },
     swapWithBox: (teamIndex, boxIndex) => {
       const before = get().state;
       const after = swapWithBox(before, teamIndex, boxIndex);

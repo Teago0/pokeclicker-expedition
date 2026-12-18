@@ -32,7 +32,7 @@ test('boot, inicial, batalha, menus e persistência', async ({ page }) => {
   await page.getByRole('tab', { name: 'Mochila' }).click();
   await expect(page.getByText('Bola de captura')).toBeVisible();
   await page.getByRole('tab', { name: 'Pokédex' }).click();
-  await expect(page.getByText(/\/151 capturados/)).toBeVisible();
+  await expect(page.getByText(/Capturados: \d+\/151/)).toBeVisible();
 
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.screenshot({ path: 'docs/screenshots/fase2-desktop.png' });

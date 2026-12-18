@@ -31,6 +31,7 @@ export function applyPrestige(
     level: 5,
     xp: 0,
     shiny: m.shiny,
+    nickname: m.nickname,
   });
   const everyone = [...state.team, ...state.box].map(resetMember);
   const starterIndex = everyone.findIndex((m) => m.speciesId === starterSpecies);

@@ -110,6 +110,7 @@ export default function App() {
   const fleeBoss = useGameStore((s) => s.fleeBoss);
   const travel = useGameStore((s) => s.travel);
   const throwBall = useGameStore((s) => s.throwBall);
+  const setPartner = useGameStore((s) => s.setPartner);
   const applyItem = useGameStore((s) => s.useItem);
   const dismissOffline = useGameStore((s) => s.dismissOffline);
   const acceptLegacy = useGameStore((s) => s.acceptLegacy);
@@ -169,8 +170,9 @@ export default function App() {
   );
   const lastEventSeq = useRef(0);
   const floaterId = useRef(0);
+  const lastDamageFloaterAt = useRef(0);
 
-  // Pool fixo de nós: rajada de cliques reutiliza 14 slots em rodízio,
+  // Pool fixo de nós: rajada de cliques reutiliza 6 slots em rodízio,
   // sem crescer a árvore nem acumular timers órfãos.
   const pushFloater = useCallback(
     (input: Omit<FloatingNumber, 'id' | 'slot'>, durationMs: number) => {
@@ -275,28 +277,32 @@ export default function App() {
           reducedMotion,
         });
         animatePartnerLunge(partnerLungeRef.current, reducedMotion);
-        pushFloater(
+        const nowMs = Date.now();
+        if (event.crit || nowMs - lastDamageFloaterAt.current >= 150) {
+          lastDamageFloaterAt.current = nowMs;
+          pushFloater(
           {
             text: `${Math.max(1, Math.round(event.damage))}${event.crit ? '!' : ''}`,
             crit: event.crit,
             superEffective,
-            x: 62 + Math.random() * 14,
-            y: 26 + Math.random() * 10,
-            drift: Math.round((Math.random() - 0.5) * 34),
+            x: 65 + Math.random() * 8,
+            y: 30 + Math.random() * 6,
+            drift: Math.round((Math.random() - 0.5) * 16),
             kind: 'damage',
           },
-          780,
-        );
+          620,
+          );
+        }
         if (canvas && particlesRef.current) {
           const px = canvas.clientWidth * 0.69;
           const py = canvas.clientHeight * 0.42;
           if (event.crit) {
-            particlesRef.current.ring(px, py, '#ffcb05', 18, 210);
-            particlesRef.current.burst(px, py, '#fff3b0', 16, 'star', 1.15);
+            particlesRef.current.ring(px, py, '#ffcb05', 9, 150);
+            particlesRef.current.burst(px, py, '#fff3b0', 8, 'star', 0.85);
           } else if (superEffective) {
-            particlesRef.current.burst(px, py, '#ffb703', 14, 'star');
+            particlesRef.current.burst(px, py, '#ffb703', 7, 'star', 0.8);
           } else {
-            particlesRef.current.burst(px, py, '#ffffff', 7, 'pixel', 0.8);
+            particlesRef.current.burst(px, py, '#ffffff', 3, 'pixel', 0.6);
           }
         }
       }
@@ -308,10 +314,10 @@ export default function App() {
             text: `+₽ ${formatMoney(event.money)}`,
             crit: false,
             superEffective: false,
-            drift: -18,
+            drift: -8,
             x: 74, y: 44, kind: 'money',
           },
-          950,
+          760,
         );
       }
       if (event.type === 'captureAttempt') {
@@ -337,12 +343,12 @@ export default function App() {
           const py = canvas.clientHeight * 0.52;
           if (event.success) {
             setTimeout(() => {
-              particlesRef.current?.burst(px, py, '#ffcb05', 26, 'star', 1.1);
-              particlesRef.current?.ring(px, py, '#ffffff', 20, 190);
+              particlesRef.current?.burst(px, py, '#ffcb05', 13, 'star', 0.85);
+              particlesRef.current?.ring(px, py, '#ffffff', 10, 140);
             }, 650);
           } else {
             setTimeout(
-              () => particlesRef.current?.burst(px, py, '#9fb3c8', 12, 'circle', 0.7),
+              () => particlesRef.current?.burst(px, py, '#9fb3c8', 6, 'circle', 0.55),
               650,
             );
           }
@@ -366,8 +372,8 @@ export default function App() {
       }
       if (event.type === 'evolved') {
         if (canvas && particlesRef.current) {
-          particlesRef.current.fountain(canvas.clientWidth * 0.5, canvas.clientHeight * 0.62, '#e9d5ff', 34);
-          particlesRef.current.fountain(canvas.clientWidth * 0.5, canvas.clientHeight * 0.62, '#ffcb05', 22);
+          particlesRef.current.fountain(canvas.clientWidth * 0.5, canvas.clientHeight * 0.62, '#e9d5ff', 17);
+          particlesRef.current.fountain(canvas.clientWidth * 0.5, canvas.clientHeight * 0.62, '#ffcb05', 11);
         }
         pushCelebration({
           title: 'Evolução!',
@@ -383,9 +389,9 @@ export default function App() {
           detail: `${event.badge ? `${event.badge} · ` : ''}Prêmio de ₽ ${formatMoney(event.prize)}.`,
         });
         if (canvas && particlesRef.current) {
-          particlesRef.current.burst(canvas.clientWidth * 0.5, canvas.clientHeight * 0.35, '#ffcb05', 46);
-          particlesRef.current.burst(canvas.clientWidth * 0.3, canvas.clientHeight * 0.3, '#e3350d', 30);
-          particlesRef.current.burst(canvas.clientWidth * 0.7, canvas.clientHeight * 0.3, '#2a75bb', 30);
+          particlesRef.current.burst(canvas.clientWidth * 0.5, canvas.clientHeight * 0.35, '#ffcb05', 20);
+          particlesRef.current.burst(canvas.clientWidth * 0.3, canvas.clientHeight * 0.3, '#e3350d', 13);
+          particlesRef.current.burst(canvas.clientWidth * 0.7, canvas.clientHeight * 0.3, '#2a75bb', 13);
         }
       }
       if (event.type === 'bossLost') {
@@ -445,12 +451,12 @@ export default function App() {
       if (event.type === 'synchronyStarted') {
         showToast('Sincronia! Dano e ₽ ampliados por alguns segundos.');
         if (canvas && particlesRef.current) {
-          particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#7ec8f7', 30);
-          particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#ffcb05', 18);
+          particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#7ec8f7', 14);
+          particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#ffcb05', 8);
         }
       }
       if (event.type === 'levelUp' && event.isPartner && canvas && particlesRef.current) {
-        particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#a7f3d0', 16);
+        particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#a7f3d0', 8);
       }
       if (event.type === 'leagueWon') {
         void celebrateWithConfetti('league');
@@ -545,6 +551,13 @@ export default function App() {
         } else {
           s.showToast(`Mega Evolução: medidor em ${Math.floor(s.state.megaMeter)}% — clique para carregar.`);
         }
+      } else if (key === 'p' || key === 'b' || key === 'd' || key === 'j' || key === 'n') {
+        const st = useGameStore.getState().state;
+        if (key === 'p') selectTab('equipe');
+        else if (key === 'b') selectTab('mochila');
+        else if (key === 'd') selectTab('pokedex');
+        else if (key === 'n') selectTab('menu');
+        else if (st.maxStageUnlocked >= BALANCE.unlocks.journeyStage) selectTab('jornada');
       } else if (key === '[' || key === ']') {
         // Só abas desbloqueadas: cair numa travada deixava o painel vazio.
         const st = useGameStore.getState().state;
@@ -720,7 +733,7 @@ export default function App() {
               <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={44} alt={speciesById(member.speciesId).name} />
               <div>
                 <strong>
-                  {speciesById(member.speciesId).name}
+                  {member.nickname || speciesById(member.speciesId).name}
                   {member.shiny && ' ✦'}
                   {index === state.partnerIndex && megaForm && <span className="mega-partner-tag">MEGA</span>}
                 </strong>
@@ -806,6 +819,9 @@ export default function App() {
               {matchup === 'weak' && state.started && (
                 <div className="matchup-tag is-weak">Pouco efetivo…</div>
               )}
+              <span className="enemy-type-chips" aria-label={`Tipos: ${enemy.types.join(', ')}`}>
+                {enemy.types.map((t) => <TypeChip key={t} type={t} />)}
+              </span>
             </div>
             {state.boss && (
               <div className="boss-timer" aria-label="Tempo restante">
@@ -873,7 +889,7 @@ export default function App() {
                 </span>
                 <span className="partner-platform" aria-hidden="true" />
                 <span className="partner-label">
-                  {megaForm ? megaForm.megaName : partnerSpecies.name} · Nv {partnerMember.level}
+                  {megaForm ? megaForm.megaName : partnerMember.nickname || partnerSpecies.name} · Nv {partnerMember.level}
                 </span>
               </div>
             )}
@@ -922,6 +938,28 @@ export default function App() {
               </div>
             )}
           </section>
+            {state.team.length > 0 && (
+              <nav className="party-overlay" aria-label="Time rápido">
+                {state.team.map((member, index) => {
+                  const fainted = Boolean(state.boss) && index === state.partnerIndex && (state.boss?.partnerHp ?? 1) <= 0;
+                  return (
+                    <button
+                      key={`${member.speciesId}-${index}`}
+                      type="button"
+                      className={`${index === state.partnerIndex ? 'is-active' : ''} ${fainted ? 'is-fainted' : ''}`}
+                      onClick={() => setPartner(index)}
+                      title={`${member.nickname || speciesById(member.speciesId).name} · Nv ${member.level}`}
+                      aria-label={`Parceiro: ${member.nickname || speciesById(member.speciesId).name}`}
+                      aria-pressed={index === state.partnerIndex}
+                    >
+                      <span className="party-overlay-ball" aria-hidden="true" />
+                      <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={38} alt="" />
+                      <span className="party-overlay-name">{member.nickname || speciesById(member.speciesId).name}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
 
           <div className="goal-strip">
             <DialogueBox>
@@ -998,12 +1036,12 @@ export default function App() {
               <span className="command-sub tabular">{damageNow.toFixed(1)} de dano · segure</span>
             </CommandButton>
             {state.boss ? (
-              <CommandButton onClick={fleeBoss}>
+              <CommandButton className="command-flee" onClick={fleeBoss}>
                 Fugir do chefe
                 <span className="command-sub">sem punição</span>
               </CommandButton>
             ) : isBossStage ? (
-              <CommandButton onClick={startBoss}>
+              <CommandButton className="command-pokemon" onClick={startBoss}>
                 Desafiar {stage.leader}
                 <span className="command-sub">
                   {stage.badge ?? 'batalha com timer'}
@@ -1012,6 +1050,7 @@ export default function App() {
               </CommandButton>
             ) : (
               <CommandButton
+                className="command-pokemon"
                 disabled={state.stage >= state.maxStageUnlocked}
                 onClick={() => travel(state.stage + 1)}
               >
@@ -1061,12 +1100,12 @@ export default function App() {
                 </span>
               </CommandButton>
             ) : (state.inventory['x-attack'] ?? 0) > 0 ? (
-              <CommandButton onClick={() => applyItem('x-attack')}>
+              <CommandButton className="command-item" onClick={() => applyItem('x-attack')}>
                 X-Attack ×{state.inventory['x-attack']}
                 <span className="command-sub">dano 2× por 60s</span>
               </CommandButton>
             ) : (
-              <CommandButton disabled={state.stage <= 1} onClick={() => travel(state.stage - 1)}>
+              <CommandButton className="command-flee" disabled={state.stage <= 1} onClick={() => travel(state.stage - 1)}>
                 Etapa anterior
                 <span className="command-sub">
                   {state.stage > 1 ? stageByIndex(state.stage - 1).name : 'início da jornada'}
@@ -1094,13 +1133,13 @@ export default function App() {
 
         <section className="side-column">
           <nav className="tabs" role="tablist" aria-label="Menus">
-            <AngularTab id="tab-equipe" controls="panel-equipe" selected={tab === 'equipe'} onClick={() => selectTab('equipe')}>Equipe</AngularTab>
-            <AngularTab id="tab-mochila" controls="panel-mochila" selected={tab === 'mochila'} onClick={() => selectTab('mochila')}>Mochila</AngularTab>
-            <AngularTab id="tab-pokedex" controls="panel-pokedex" selected={tab === 'pokedex'} onClick={() => selectTab('pokedex')}>Pokédex</AngularTab>
+            <AngularTab id="tab-equipe" controls="panel-equipe" selected={tab === 'equipe'} hotkey="P" onClick={() => selectTab('equipe')}>Equipe</AngularTab>
+            <AngularTab id="tab-mochila" controls="panel-mochila" selected={tab === 'mochila'} hotkey="B" onClick={() => selectTab('mochila')}>Mochila</AngularTab>
+            <AngularTab id="tab-pokedex" controls="panel-pokedex" selected={tab === 'pokedex'} hotkey="D" onClick={() => selectTab('pokedex')}>Pokédex</AngularTab>
             {journeyUnlocked && (
-              <AngularTab id="tab-jornada" controls="panel-jornada" selected={tab === 'jornada'} onClick={() => selectTab('jornada')}>Jornada</AngularTab>
+              <AngularTab id="tab-jornada" controls="panel-jornada" selected={tab === 'jornada'} hotkey="J" onClick={() => selectTab('jornada')}>Jornada</AngularTab>
             )}
-            <AngularTab id="tab-menu" controls="panel-menu" selected={tab === 'menu'} onClick={() => selectTab('menu')}>Menu</AngularTab>
+            <AngularTab id="tab-menu" controls="panel-menu" selected={tab === 'menu'} hotkey="N" onClick={() => selectTab('menu')}>Menu</AngularTab>
           </nav>
           <div key={tab} id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="panel-wrap">
             {tab === 'equipe' && <TeamPanel state={state} />}

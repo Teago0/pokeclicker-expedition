@@ -36,6 +36,7 @@ test('animação real: parceiro shiny de costas e inimigo de frente se movem', a
   await page.setViewportSize({ width: 390, height: 844 });
   await seedFixture(page, 'save-rev21-meio.json');
   await page.goto('./');
+  await dismissOfflineReport(page);
   await expectAnimatedMovement(page.locator('.partner-back'), 'parceiro shiny (costas)');
   await expectAnimatedMovement(page.locator('.enemy-sprite img'), 'inimigo (frente)');
 });
@@ -153,7 +154,7 @@ test('rede: zero respostas >=400 e zero requestfailed em /v2/', async ({ page })
     .getByRole('navigation', { name: 'Navegação' })
     .getByRole('button', { name: 'Pokédex' })
     .click();
-  await expect(page.getByText(/\/151 capturados/)).toBeVisible();
+  await expect(page.getByText(/Capturados: \d+\/151/)).toBeVisible();
   await page.waitForTimeout(2_000);
   expect(failures).toEqual([]);
 });
