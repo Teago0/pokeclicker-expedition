@@ -1,5 +1,12 @@
 # Changelog
 
+## [Não lançado] — Revisão 27: cartão da Equipe (PR #38)
+
+- **Correção** (#38): botão do cartão da Equipe ocupa a largura toda
+  do cartão; texto volta a ser horizontal (bug da revisão 26 achado
+  no QA do ledrão e confirmado pelo Thiago ao vivo).
+- Selo do Menu: revisão 27.
+
 ## [Não lançado] — Revisão 26: fila do ledrão (PRs #32, #34, #30, #33, #36)
 
 - **QA rev24** (#32): filtros da Pokédex, toast e textos acessíveis.
