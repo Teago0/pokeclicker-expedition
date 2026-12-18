@@ -113,7 +113,11 @@ describe('render seletivo — painéis pesados fora do tick', () => {
         state={{ ...state, inventory: { ...state.inventory, 'rare-candy': 2 } }}
       />,
     );
-    expect(screen.getByRole('button', { name: /Candy ×2/ })).toBeTruthy();
+    // Nome acessível muda com o PR #30 ("Usar Rare Candy em X (restam 2)");
+    // aceitar os dois mantém o teste verde sozinho e na fila combinada.
+    expect(
+      screen.getByRole('button', { name: /Candy ×2|Rare Candy.*restam 2/ }),
+    ).toBeTruthy();
   });
 
   it('Pokédex não re-renderiza no tick, mas registra captura nova', () => {
