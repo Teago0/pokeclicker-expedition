@@ -1,5 +1,18 @@
 # Changelog
 
+## [Não lançado] — Revisão 26: fila do ledrão (PRs #32, #34, #30, #33, #36)
+
+- **QA rev24** (#32): filtros da Pokédex, toast e textos acessíveis.
+- **Render seletivo** (#34): Equipe/Box e Pokédex só re-renderizam
+  quando o que a tela lê muda.
+- **Acessibilidade do núcleo** (#30): teclado e leitor de tela no
+  loop principal, Enter segurado sem furar a cadência.
+- **Escrita segura de save** (#33): saveBoth com rollback (inclusive
+  slot vazio), re-inspeção de slots antes de gravar e recusa de
+  schema futuro de outra aba sem tocar nos dados.
+- **Docs** (#36): assets e release documentados como são.
+- Selo do Menu: revisão 26.
+
 ## [Não lançado] — Revisão 25: pacote de beleza + UI fangame Gen III (PR #37)
 
 - **Juice maneirado**: número flutuante de dano/₽, squash/shake/flash
