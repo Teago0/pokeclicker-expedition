@@ -15,7 +15,7 @@ import { GYM_STAGES, STAGES, stageByIndex } from '../data/routes';
 import { celebrateWithConfetti, isRareRoulettePrize } from '../fx/juice';
 import { exportSave, previewImportResult } from '../platform/savefile';
 import { useGameStore } from '../store/gameStore';
-import { formatMoney } from './format';
+import { formatDecimal, formatMoney } from './format';
 import { MegaCinematic } from './progression';
 import { useNowMs } from './useNow';
 import {
@@ -32,7 +32,7 @@ import {
 /** Painéis dos menus (equipe, mochila/loja, Pokédex, roleta, jornada, menu). */
 
 function memberDpsLabel(speciesId: number, level: number, shiny: boolean): string {
-  return memberDps(speciesById(speciesId).power, level, shiny).toFixed(1);
+  return formatDecimal(memberDps(speciesById(speciesId).power, level, shiny));
 }
 
 function TeamPanelView({ state }: { state: GameState }) {
@@ -378,7 +378,7 @@ export function BagPanel({ state }: { state: GameState }) {
                 <strong>
                   Treino de clique Nv {state.clickUpgradeLevel}
                   {partnerMember &&
-                    ` · dano ${clickDamage(state.clickUpgradeLevel, partnerMember.level, speciesById(partnerMember.speciesId).power).toFixed(1)}`}
+                    ` · dano ${formatDecimal(clickDamage(state.clickUpgradeLevel, partnerMember.level, speciesById(partnerMember.speciesId).power))}`}
                 </strong>
                 <span>+1 de dano por clique. Marcos dobram nos Nv 10/25/50/100.</span>
               </div>
