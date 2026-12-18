@@ -47,9 +47,21 @@ function TeamPanelView({ state }: { state: GameState }) {
   const [menuView, setMenuView] = useState<'menu' | 'dados' | 'apelido' | 'trocar' | 'item'>('menu');
   const [nicknameDraft, setNicknameDraft] = useState('');
   const renameMember = useGameStore((s) => s.renameMember);
+  const pendingFocusIndex = useRef<number | null>(null);
   const slotCost = nextSlotCost(state);
-  const selectedMember = state.team[Math.min(selected, Math.max(0, state.team.length - 1))];
+  const selectedIndex = state.team.length ? Math.min(selected, state.team.length - 1) : 0;
+  const selectedMember = state.team[selectedIndex];
   const selectedSpecies = selectedMember ? speciesById(selectedMember.speciesId) : null;
+
+  useEffect(() => {
+    const index = pendingFocusIndex.current;
+    if (index === null) return;
+    pendingFocusIndex.current = null;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    document
+      .querySelector<HTMLButtonElement>(`[data-team-select-index="${index}"]`)
+      ?.focus();
+  }, [state.team, state.box]);
 
   return (
     <div className="panel">
@@ -59,7 +71,7 @@ function TeamPanelView({ state }: { state: GameState }) {
           {state.team.length}/{state.slotsUnlocked} slots · {teamAutoDamageUnlocked(state) ? 'o time ataca sozinho' : 'capture 1 Pokémon p/ dano automático'}
         </span>
       </div>
-      <div className="team-list">
+      <div className="team-list" role="group" aria-label="Selecionar membro do time para troca com a Caixa">
         {state.team.map((member, index) => {
           const species = speciesById(member.speciesId);
           const evo = species.evolution;
@@ -67,11 +79,19 @@ function TeamPanelView({ state }: { state: GameState }) {
           return (
             <article
               key={`${member.speciesId}-${index}`}
-              className={`member-card ${index === state.partnerIndex ? 'is-partner' : ''} ${index === selected ? 'is-selected' : ''}`}
+              className={`member-card ${index === state.partnerIndex ? 'is-partner' : ''} ${index === selectedIndex ? 'is-selected' : ''}`}
               onClick={() => { setSelected(index); setMenuOpen(true); setMenuView('menu'); }}
             >
+              <button
+                type="button"
+                className="member-select"
+                data-team-select-index={index}
+                aria-pressed={index === selectedIndex}
+                aria-label={`Selecionar ${species.name}, nível ${member.level}${member.shiny ? ', shiny' : ''}${index === state.partnerIndex ? ', parceiro' : ''}, para troca com a Caixa`}
+                onClick={() => setSelected(index)}
+              >
               <MenuIcon speciesId={member.speciesId} size={56} />
-              <div className="member-info">
+              <span className="member-info">
                 <strong>
                   {member.nickname || species.name}
                   {member.shiny && <span className="shiny-mark"> ✦</span>}
@@ -104,16 +124,17 @@ function TeamPanelView({ state }: { state: GameState }) {
                     Evolui para {speciesById(evo.toId).name} com {itemById(evo.itemId).name}
                   </span>
                 )}
-              </div>
+              </span>
+              </button>
               <div className="member-actions">
                 {index !== state.partnerIndex && (
-                  <CommandButton onClick={() => setPartner(index)}>Parceiro</CommandButton>
+                  <CommandButton aria-label={`Tornar ${species.name} o parceiro`} onClick={() => setPartner(index)}>Parceiro</CommandButton>
                 )}
                 {stoneReady && evo?.kind === 'item' && (
-                  <CommandButton onClick={() => applyItem(evo.itemId, index)}>Evoluir!</CommandButton>
+                  <CommandButton aria-label={`Evoluir ${species.name} com ${itemById(evo.itemId).name}`} onClick={() => applyItem(evo.itemId, index)}>Evoluir!</CommandButton>
                 )}
                 {(state.inventory['rare-candy'] ?? 0) > 0 && (
-                  <CommandButton onClick={() => applyItem('rare-candy', index)}>
+                  <CommandButton aria-label={`Usar Rare Candy em ${species.name} (restam ${state.inventory['rare-candy']})`} onClick={() => applyItem('rare-candy', index)}>
                     Candy ×{state.inventory['rare-candy']}
                   </CommandButton>
                 )}
@@ -195,15 +216,24 @@ function TeamPanelView({ state }: { state: GameState }) {
           {state.box.map((member, index) => {
             const species = speciesById(member.speciesId);
             const hasSlot = state.team.length < state.slotsUnlocked;
+            const selectedSpecies = selectedMember ? speciesById(selectedMember.speciesId) : null;
             return (
               <button
                 key={`${member.speciesId}-${index}`}
                 type="button"
                 className="box-member"
-                title={`${species.name} Nv ${member.level} — ${hasSlot ? 'trazer ao time' : 'trocar com o selecionado'}`}
-                onClick={() => (hasSlot ? bringFromBox(index) : swapWithBox(selected, index))}
+                aria-label={hasSlot || !selectedMember || !selectedSpecies
+                  ? `Trazer ${species.name}, nível ${member.level}${member.shiny ? ', shiny' : ''}, da Caixa para o time`
+                  : `Trocar ${species.name}, nível ${member.level}${member.shiny ? ', shiny' : ''}, da Caixa com ${selectedSpecies.name}, nível ${selectedMember.level}${selectedMember.shiny ? ', shiny' : ''}, do time`}
+                onClick={(event) => {
+                  if (document.activeElement === event.currentTarget) {
+                    pendingFocusIndex.current = hasSlot ? state.team.length : selectedIndex;
+                  }
+                  if (hasSlot) bringFromBox(index);
+                  else swapWithBox(selectedIndex, index);
+                }}
               >
-                <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={48} alt={species.name} />
+                <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={48} alt="" />
                 <span>
                   {species.name}
                   {member.shiny && ' ✦'}
@@ -528,11 +558,12 @@ function DexPanelView({ state, onSelect }: { state: GameState; onSelect?: (speci
           onChange={(e) => { setSearch(e.target.value); setPage(0); }}
           aria-label="Buscar espécie"
         />
-        <div className="filter-row">
+        <div className="filter-row" role="group" aria-label="Filtrar Pokédex">
           {(['todos', 'capturados', 'vistos', 'faltam', 'shiny'] as DexFilter[]).map((f) => (
             <button
               key={f}
               type="button"
+              aria-pressed={filter === f}
               className={`filter-chip ${filter === f ? 'is-selected' : ''}`}
               onClick={() => { setFilter(f); setPage(0); }}
             >

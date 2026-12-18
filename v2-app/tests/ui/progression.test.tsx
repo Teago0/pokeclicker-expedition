@@ -77,7 +77,7 @@ describe('Fase 3 UI — Mega, Rebirth e talentos', () => {
 
     // Trocar de parceiro encerra a forma — nunca transfere para o Pikachu.
     fireEvent.click(screen.getByRole('tab', { name: 'Equipe' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Parceiro' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tornar Pikachu o parceiro' }));
     expect(useGameStore.getState().state.partnerIndex).toBe(1);
     expect(useGameStore.getState().state.megaActiveStone).toBeNull();
 
