@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { TYPE_COLORS, type PokemonType } from '../../data/pokemon';
 import { itemById } from '../../data/items';
 import { spriteAnchorOffset } from '../../data/spriteBounds';
@@ -121,7 +121,7 @@ export function AngularTab({
 }
 
 /** Ícone de menu (party icon Gen VII) vendorizado da PokéAPI. */
-export function MenuIcon({ speciesId, size = 40 }: { speciesId: number; size?: number }) {
+export const MenuIcon = memo(function MenuIcon({ speciesId, size = 40 }: { speciesId: number; size?: number }) {
   return (
     <img
       src={spriteUrl(`icons/${speciesId}.png`)}
@@ -135,9 +135,9 @@ export function MenuIcon({ speciesId, size = 40 }: { speciesId: number; size?: n
       onError={(e) => { e.currentTarget.style.display = 'none'; }}
     />
   );
-}
+});
 
-export function SegmentedBar({ fraction, color }: { fraction: number; color: string }) {
+export const SegmentedBar = memo(function SegmentedBar({ fraction, color }: { fraction: number; color: string }) {
   const clamped = Number.isFinite(fraction) ? Math.max(0, Math.min(1, fraction)) : 0;
   return (
     <div className="segmented-bar" aria-hidden="true">
@@ -145,7 +145,7 @@ export function SegmentedBar({ fraction, color }: { fraction: number; color: str
       <div className="ticks" />
     </div>
   );
-}
+});
 
 /**
  * Placa de HP clássica. Invariante do Thiago: a placa do PARCEIRO só aparece
@@ -237,7 +237,7 @@ export function HpPlate({
  * GIF para a forma ou se o GIF falhar: nesses casos cai para o PNG
  * estático (shiny frontal estático = filtro de cor + brilho).
  */
-export function PokemonSprite({
+export const PokemonSprite = memo(function PokemonSprite({
   speciesId,
   shiny = false,
   silhouette = false,
@@ -337,9 +337,9 @@ export function PokemonSprite({
       {img}
     </span>
   );
-}
+});
 
-export function ItemIcon({ itemId, size = 32 }: { itemId: string; size?: number }) {
+export const ItemIcon = memo(function ItemIcon({ itemId, size = 32 }: { itemId: string; size?: number }) {
   const item = itemById(itemId);
   if (!item.sprite) {
     return (
@@ -357,7 +357,7 @@ export function ItemIcon({ itemId, size = 32 }: { itemId: string; size?: number 
       className="item-icon"
     />
   );
-}
+});
 
 const TYPE_ICON_IDS: Record<PokemonType, number> = {
   Normal: 1, Lutador: 2, Voador: 3, Veneno: 4, Terra: 5, Pedra: 6,
@@ -365,14 +365,14 @@ const TYPE_ICON_IDS: Record<PokemonType, number> = {
   Elétrico: 13, Psíquico: 14, Gelo: 15, Dragão: 16, Sombrio: 17, Fada: 18,
 };
 
-export function TypeChip({ type }: { type: PokemonType }) {
+export const TypeChip = memo(function TypeChip({ type }: { type: PokemonType }) {
   return (
     <span className="type-chip" style={{ background: TYPE_COLORS[type] }} title={type}>
       <img src={spriteUrl(`types/${TYPE_ICON_IDS[type]}.png`)} alt="" width={52} height={11} loading="lazy" draggable={false} aria-hidden="true" />
       <span className="type-chip-label">{type}</span>
     </span>
   );
-}
+});
 
 export function Modal({
   label,

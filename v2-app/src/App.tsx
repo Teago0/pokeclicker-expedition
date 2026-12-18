@@ -474,6 +474,22 @@ export default function App() {
   // blur/ocultar a janela e qualquer modal/overlay encerram o hold.
   const startHold = () => hold.start();
   const stopHold = () => hold.stop();
+  // Identidade estável: sem isto, o DexPanel memoizado re-renderizaria a
+  // cada tick só porque o App criou um callback novo.
+  const onDexSelect = useCallback(
+    (id: number) => {
+      hold.stop();
+      setDexDetailId(id);
+      if (window.innerWidth < 761) {
+        requestAnimationFrame(() =>
+          document
+            .querySelector('.dex-detail-screen')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        );
+      }
+    },
+    [hold],
+  );
   useEffect(() => {
     const stop = () => hold.stop();
     window.addEventListener('pointerup', stop);
@@ -1154,20 +1170,7 @@ export default function App() {
             {tab === 'equipe' && <TeamPanel state={state} />}
             {tab === 'mochila' && <BagPanel state={state} />}
             {tab === 'pokedex' && (
-              <DexPanel
-                state={state}
-                onSelect={(id) => {
-                  stopHold();
-                  setDexDetailId(id);
-                  if (window.innerWidth < 761) {
-                    requestAnimationFrame(() =>
-                      document
-                        .querySelector('.dex-detail-screen')
-                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-                    );
-                  }
-                }}
-              />
+              <DexPanel state={state} onSelect={onDexSelect} />
             )}
             {tab === 'roleta' && rouletteUnlocked && <RoulettePanel state={state} />}
             {tab === 'jornada' && journeyUnlocked && (

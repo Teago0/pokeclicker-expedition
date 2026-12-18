@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { APP_VERSION } from '../config/version';
 import { spriteUrl } from '../config/spriteBase';
 import { BALANCE, clickDamage, clickUpgradeCost, memberDps, partnerMaxHp, rouletteBatchCost, xpForNextLevel } from '../config/balance';
@@ -35,7 +35,7 @@ function memberDpsLabel(speciesId: number, level: number, shiny: boolean): strin
   return memberDps(speciesById(speciesId).power, level, shiny).toFixed(1);
 }
 
-export function TeamPanel({ state }: { state: GameState }) {
+function TeamPanelView({ state }: { state: GameState }) {
   const setPartner = useGameStore((s) => s.setPartner);
   const swapWithBox = useGameStore((s) => s.swapWithBox);
   const bringFromBox = useGameStore((s) => s.bringFromBox);
@@ -218,6 +218,49 @@ export function TeamPanel({ state }: { state: GameState }) {
     </div>
   );
 }
+
+/**
+ * Tick de batalha troca `state` a cada 100 ms, mas Equipe/Box só lê as
+ * fatias abaixo. Comparar só o que a tela mostra evita reconstruir uma
+ * Box grande quando só HP/relógio/moeda irrelevante mudaram. Dinheiro e
+ * inventário entram pelo efeito visível (consegue abrir slot? tem pedra/
+ * Candy?), não pelo objeto inteiro: gastar Pokébola não re-renderiza a Box.
+ */
+function teamPanelPropsEqual(
+  prev: { state: GameState },
+  next: { state: GameState },
+): boolean {
+  const a = prev.state;
+  const b = next.state;
+  if (
+    a.team !== b.team ||
+    a.box !== b.box ||
+    a.partnerIndex !== b.partnerIndex ||
+    a.slotsUnlocked !== b.slotsUnlocked ||
+    a.totalCaptures !== b.totalCaptures ||
+    a.dexCaught !== b.dexCaught ||
+    a.badges !== b.badges ||
+    a.leagueWins !== b.leagueWins ||
+    a.claimedGoals !== b.claimedGoals
+  ) {
+    return false;
+  }
+  const slotCost = nextSlotCost(b);
+  if (slotCost !== null && (a.money < slotCost) !== (b.money < slotCost)) return false;
+  if ((a.inventory['rare-candy'] ?? 0) !== (b.inventory['rare-candy'] ?? 0)) return false;
+  for (const member of b.team) {
+    const evo = speciesById(member.speciesId).evolution;
+    if (
+      evo?.kind === 'item' &&
+      (a.inventory[evo.itemId] ?? 0) !== (b.inventory[evo.itemId] ?? 0)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export const TeamPanel = memo(TeamPanelView, teamPanelPropsEqual);
 
 export function BagPanel({ state }: { state: GameState }) {
   const buyItem = useGameStore((s) => s.buyItem);
@@ -441,7 +484,7 @@ export function BagPanel({ state }: { state: GameState }) {
 
 type DexFilter = 'todos' | 'capturados' | 'vistos' | 'faltam' | 'shiny';
 
-export function DexPanel({ state, onSelect }: { state: GameState; onSelect?: (speciesId: number) => void }) {
+function DexPanelView({ state, onSelect }: { state: GameState; onSelect?: (speciesId: number) => void }) {
   const [filter, setFilter] = useState<DexFilter>('todos');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -553,6 +596,20 @@ export function DexPanel({ state, onSelect }: { state: GameState; onSelect?: (sp
   );
 }
 
+/** Pokédex só depende da coleção registrada; HP/tick não remonta a grade. */
+function dexPanelPropsEqual(
+  prev: { state: GameState; onSelect?: (speciesId: number) => void },
+  next: { state: GameState; onSelect?: (speciesId: number) => void },
+): boolean {
+  return (
+    prev.onSelect === next.onSelect &&
+    prev.state.dexSeen === next.state.dexSeen &&
+    prev.state.dexCaught === next.state.dexCaught &&
+    prev.state.dexShiny === next.state.dexShiny
+  );
+}
+
+export const DexPanel = memo(DexPanelView, dexPanelPropsEqual);
 
 /**
  * Tela de detalhe da Pokédex na ÁREA PRINCIPAL (palco/comandos), pedido
