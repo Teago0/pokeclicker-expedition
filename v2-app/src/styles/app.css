@@ -5302,26 +5302,37 @@ body {
 .command-grid .command-flee { background: linear-gradient(180deg, #55b6f2, #2478c8 55%, #174ea6); }
 .command-grid .command-item { background: linear-gradient(180deg, #ffe08a, #f59e0b 60%, #b45309); color: #2e2e3e; text-shadow: none; }
 .command-grid .command-button:active:not(:disabled) { transform: translateY(3px) scale(0.995); }
+/* Party rápida: dock integrado ao painel (sem faixa flutuante nem sprite vazando) */
 .party-overlay {
-  position: relative; z-index: 4; display: flex; gap: 4px; width: fit-content;
-  max-width: calc(100% - 12px); margin: -4px auto 0;
-  padding: 3px 6px; border-radius: 999px;
-  background: linear-gradient(90deg, rgb(90 62 38 / 0.78), rgb(36 74 122 / 0.82));
-  border: 2px solid rgb(255 246 216 / 0.85);
+  position: relative; z-index: 4; display: flex; justify-content: center; gap: 6px; width: 100%;
+  margin: 0; padding: 6px; border-radius: 14px;
+  background: #26384a; border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.14);
 }
 .party-overlay button {
-  position: relative; display: grid; justify-items: center; gap: 0;
-  min-width: 44px; padding: 1px 3px 2px; border: 0; border-radius: 10px;
-  background: transparent; color: #fff; font-size: 12px; font-weight: 800; line-height: 1.05;
+  position: relative; flex: 1 1 0; min-width: 0; max-width: 128px;
+  display: grid; grid-template-rows: 46px auto; justify-items: center; align-items: center; gap: 2px;
+  padding: 5px 2px 4px; border: 2px solid rgb(255 255 255 / 0.18); border-radius: 10px;
+  background: #314a63; color: #eaf4ff; font-size: 12px; font-weight: 800; line-height: 1.1;
+  cursor: pointer; transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
 }
-.party-overlay button .pokemon-sprite { position: relative; z-index: 1; margin-top: -10px; filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.4)); }
+.party-overlay button:hover { background: #3b5875; transform: translateY(-1px); }
+.party-overlay button:focus-visible { outline: 3px solid #f97316; outline-offset: 1px; }
+.party-overlay-ball, .party-overlay button .pokemon-sprite { grid-row: 1; grid-column: 1; }
 .party-overlay-ball {
-  position: absolute; top: 3px; width: 30px; height: 30px; border-radius: 50%;
-  background: linear-gradient(180deg, #e3350d 0 46%, #2e2e3e 46% 54%, #fff 54% 100%);
-  border: 2px solid #2e2e3e; opacity: 0.92;
+  width: 46px; height: 46px; border-radius: 50%;
+  background: linear-gradient(180deg, #f6c9bd 0 42%, #d8cfc0 42% 50%, #fff6d8 50% 100%);
+  border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.65);
 }
-.party-overlay-name { max-width: 72px; overflow-wrap: anywhere; text-shadow: 1px 1px 0 #202231; }
-.party-overlay button.is-active { background: rgb(255 203 5 / 0.28); outline: 2px solid var(--yellow); }
+.party-overlay button .pokemon-sprite { position: relative; z-index: 1; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35)); }
+.party-overlay-name {
+  grid-row: 2; width: 100%; padding-inline: 2px;
+  overflow-wrap: anywhere; text-align: center;
+}
+.party-overlay button.is-active {
+  background: #ffcb05; color: var(--ink); border-color: #e3350d;
+  box-shadow: 0 2px 0 #e3350d;
+}
 .party-overlay button.is-fainted .pokemon-sprite { filter: grayscale(1); opacity: 0.55; }
 
 /* Menu lateral escuro + hotkeys */
@@ -5416,8 +5427,10 @@ body {
   .partner-sprite.partner-back { width: clamp(96px, 30vw, 128px); height: clamp(96px, 30vw, 128px); }
   .partner-label { font-size: 12px; padding: 1px 7px; }
   .enemy-plate, .partner-plate { max-width: 52%; }
-  .party-overlay { bottom: 4px; gap: 2px; padding-inline: 4px; }
-  .party-overlay button { min-width: 40px; }
+  .party-overlay { gap: 4px; padding: 4px; border-radius: 12px; }
+  .party-overlay button { grid-template-rows: 40px; padding: 3px 1px; }
+  .party-overlay-ball { width: 40px; height: 40px; }
+  .party-overlay button .pokemon-sprite { width: 34px; height: 34px; }
   .party-overlay-name { display: none; }
   .command-grid { gap: 7px; }
   .command-grid .command-button { min-height: 52px; padding: 8px 10px 8px 24px; font-size: 15px; }
@@ -5439,6 +5452,8 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .party-overlay button.is-active { animation: none; }
+  .party-overlay button { transition: none; }
+  .party-overlay button:hover { transform: none; }
 }
 
 /* Correções do QA visual da rodada Gen III */

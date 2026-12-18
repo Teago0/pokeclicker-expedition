@@ -75,9 +75,9 @@ test('UI fangame: party overlay, equipe verde com apelido e Pokédex paginada', 
   await page.locator('.member-card').first().click();
   await expect(page.locator('.party-context')).toBeVisible();
   await page.getByRole('button', { name: 'Apelido', exact: true }).click();
-  await page.getByLabel(/Apelido/).fill('Faísca');
+  await page.getByLabel(/Apelido/).fill('Meu Apelido');
   await page.getByRole('button', { name: 'Salvar' }).click();
-  await expect(page.locator('.member-card').first()).toContainText('Faísca');
+  await expect(page.locator('.member-card').first()).toContainText('Meu Apelido');
   await page.screenshot({ path: 'test-results/ui-fangame-equipe.png' });
 
   await page.getByRole('tab', { name: /Pokédex/ }).click();
