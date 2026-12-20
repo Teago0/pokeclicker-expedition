@@ -124,7 +124,7 @@ describe('render seletivo — painéis pesados fora do tick', () => {
     const state = baseState();
     const onSelect = vi.fn();
     const view = render(<DexPanel state={state} onSelect={onSelect} />);
-    expect(screen.getByText(/Capturados: 2\/151/)).toBeTruthy();
+    expect(screen.getByText(/Capturados 2\/151/)).toBeTruthy();
     spriteUrlMock.mockClear();
 
     view.rerender(
@@ -142,7 +142,7 @@ describe('render seletivo — painéis pesados fora do tick', () => {
       />,
     );
     expect(spriteUrlMock).toHaveBeenCalled();
-    expect(screen.getByText(/Capturados: 3\/151/)).toBeTruthy();
+    expect(screen.getByText(/Capturados 3\/151/)).toBeTruthy();
 
     // Seleção continua funcionando depois dos bailouts.
     const pikachu = [...view.container.querySelectorAll('.dex-cell')].find((cell) =>

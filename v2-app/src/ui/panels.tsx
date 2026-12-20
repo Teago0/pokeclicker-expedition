@@ -15,7 +15,7 @@ import { GYM_STAGES, STAGES, stageByIndex } from '../data/routes';
 import { celebrateWithConfetti, isRareRoulettePrize } from '../fx/juice';
 import { exportSave, previewImportResult } from '../platform/savefile';
 import { useGameStore } from '../store/gameStore';
-import { formatMoney } from './format';
+import { formatDecimal, formatMoney } from './format';
 import { MegaCinematic } from './progression';
 import { useNowMs } from './useNow';
 import {
@@ -32,7 +32,7 @@ import {
 /** Painéis dos menus (equipe, mochila/loja, Pokédex, roleta, jornada, menu). */
 
 function memberDpsLabel(speciesId: number, level: number, shiny: boolean): string {
-  return memberDps(speciesById(speciesId).power, level, shiny).toFixed(1);
+  return formatDecimal(memberDps(speciesById(speciesId).power, level, shiny));
 }
 
 function TeamPanelView({ state }: { state: GameState }) {
@@ -92,16 +92,17 @@ function TeamPanelView({ state }: { state: GameState }) {
               >
               <MenuIcon speciesId={member.speciesId} size={56} />
               <span className="member-info">
-                <strong>
-                  {member.nickname || species.name}
+                <strong className="member-name">
+                  <span className="member-name-text">{member.nickname || species.name}</span>
                   {member.shiny && <span className="shiny-mark"> ✦</span>}
-                  {index === state.partnerIndex && <span className="partner-tag">PARCEIRO</span>}
                 </strong>
                 <span className="member-meta">
-                  Nv {member.level} · {teamAutoDamageUnlocked(state) ? `DPS ${memberDpsLabel(member.speciesId, member.level, member.shiny)}` : 'DPS bloqueado'}
+                  Nv {member.level}
+                  {index === state.partnerIndex && ' · parceiro'}
+                  {teamAutoDamageUnlocked(state) && ` · DPS ${memberDpsLabel(member.speciesId, member.level, member.shiny)}`}
                 </span>
                 <span className="party-hp-row">
-                  <span className="party-hp-label">PS</span>
+                  <span className="party-hp-label">HP</span>
                   <span className="party-hp-bar" aria-hidden="true"><i /></span>
                   <span className="tabular">{partnerMaxHp(member.level, species.power)}/{partnerMaxHp(member.level, species.power)}</span>
                 </span>
@@ -131,7 +132,7 @@ function TeamPanelView({ state }: { state: GameState }) {
                   <CommandButton aria-label={`Tornar ${species.name} o parceiro`} onClick={() => setPartner(index)}>Parceiro</CommandButton>
                 )}
                 {stoneReady && evo?.kind === 'item' && (
-                  <CommandButton aria-label={`Evoluir ${species.name} com ${itemById(evo.itemId).name}`} onClick={() => applyItem(evo.itemId, index)}>Evoluir!</CommandButton>
+                  <CommandButton aria-label={`Evoluir ${species.name} com ${itemById(evo.itemId).name}`} onClick={() => applyItem(evo.itemId, index)}>Evoluir</CommandButton>
                 )}
                 {(state.inventory['rare-candy'] ?? 0) > 0 && (
                   <CommandButton aria-label={`Usar Rare Candy em ${species.name} (restam ${state.inventory['rare-candy']})`} onClick={() => applyItem('rare-candy', index)}>
@@ -348,7 +349,7 @@ export function BagPanel({ state }: { state: GameState }) {
       </div>
       <p className="panel-hint">
         A bola comum escolhida é arremessada a cada selvagem derrotado (e
-        consumida). A Master Ball NUNCA sai sozinha: só no botão Capturar,
+        consumida). A Master Ball nunca sai sozinha: só no botão Capturar,
         com ela selecionada de propósito. Guarde para um lendário.
       </p>
       {commonBallCount === 0 && shopOpen && (
@@ -359,7 +360,7 @@ export function BagPanel({ state }: { state: GameState }) {
             className="filter-chip"
             onClick={() => document.getElementById('bag-shop')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
           >
-            Comprar bolas na PokéMart ↓
+            Comprar bolas na PokéMart
           </button>
         </div>
       )}
@@ -367,7 +368,7 @@ export function BagPanel({ state }: { state: GameState }) {
       <h3 id="bag-shop" className="title-font panel-subtitle">PokéMart</h3>
       {!shopOpen ? (
         <DialogueBox>
-          A loja abre ao chegar em {stageByIndex(BALANCE.unlocks.shopStage).name}. Junte ₽ derrotando selvagens!
+          A loja abre ao chegar em {stageByIndex(BALANCE.unlocks.shopStage).name}. Junte ₽ derrotando selvagens.
         </DialogueBox>
       ) : (
         <>
@@ -378,7 +379,7 @@ export function BagPanel({ state }: { state: GameState }) {
                 <strong>
                   Treino de clique Nv {state.clickUpgradeLevel}
                   {partnerMember &&
-                    ` · dano ${clickDamage(state.clickUpgradeLevel, partnerMember.level, speciesById(partnerMember.speciesId).power).toFixed(1)}`}
+                    ` · dano ${formatDecimal(clickDamage(state.clickUpgradeLevel, partnerMember.level, speciesById(partnerMember.speciesId).power))}`}
                 </strong>
                 <span>+1 de dano por clique. Marcos dobram nos Nv 10/25/50/100.</span>
               </div>
@@ -502,7 +503,7 @@ export function BagPanel({ state }: { state: GameState }) {
                 <strong>{owned ? stone.name : '???'}</strong>
                 <span>{owned ? `${stone.megaName} · ${speciesById(stone.speciesId).name}` : stone.hint}</span>
               </div>
-              {owned && <span className="owned-tag">NA MOCHILA</span>}
+              {owned && <span className="owned-tag">na mochila</span>}
             </div>
           );
         })}
@@ -544,16 +545,15 @@ function DexPanelView({ state, onSelect }: { state: GameState; onSelect?: (speci
     <div className="panel dex-panel-gen3">
       <div className="panel-head dex-head-gen3">
         <h2 className="title-font">Pokédex</h2>
-        <span className="dex-counters" aria-label="Contadores da Pokédex">
-          <span>Vistos: {state.dexSeen.filter((id) => id <= 151).length}</span>
-          <span>Capturados: {state.dexCaught.filter((id) => id <= 151).length}/151</span>
-          <span>Shiny: {state.dexShiny.length} ✦</span>
+        <span className="dex-counters tabular" aria-label="Contadores da Pokédex">
+          Vistos {state.dexSeen.filter((id) => id <= 151).length} · Capturados{' '}
+          {state.dexCaught.filter((id) => id <= 151).length}/151 · Shiny {state.dexShiny.length}
         </span>
       </div>
       <div className="dex-controls">
         <input
           type="search"
-          placeholder="Buscar espécie…"
+          placeholder="Nome da espécie"
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(0); }}
           aria-label="Buscar espécie"
@@ -718,7 +718,7 @@ export function DexDetailScreen({
     <section className="dex-detail-screen" aria-label={`Pokédex: ${seen ? species.name : 'desconhecido'}`}>
       <div className="dex-detail-head">
         <button type="button" className="dex-detail-back" onClick={onClose}>
-          ← Voltar à batalha
+          Voltar à batalha
         </button>
         <span className="dex-detail-paused">Batalha pausada enquanto você lê</span>
         <span className="dex-detail-number tabular">
@@ -766,7 +766,7 @@ export function DexDetailScreen({
               className="dex-mega-toggle"
               onClick={() => setMegaCinematic(true)}
             >
-              ✦ Mega Evoluir ({previewStone.name})
+              Mega Evoluir ({previewStone.name})
             </button>
           )}
           {seen && previewStone && megaOn && (
@@ -799,7 +799,7 @@ export function DexDetailScreen({
               className={`dex-shiny-toggle ${showShiny ? 'is-on' : ''}`}
               onClick={() => setShowShiny((v) => !v)}
             >
-              {showShiny ? '✦ Shiny' : 'Ver shiny ✦'}
+              {showShiny ? 'Shiny' : 'Ver shiny'}
             </button>
           )}
         </div>
@@ -824,7 +824,7 @@ export function DexDetailScreen({
                 <span className="summary-pill is-up">Poder {species.power}</span>
                 <span className="summary-pill is-down">Captura {Math.round(species.captureChance * 100)}%</span>
                 <span className="summary-pill">Item: {previewStone ? previewStone.name : 'Nenhum'}</span>
-                {hasShiny && <span className="summary-pill is-star">★ shiny registrado</span>}
+                {hasShiny && <span className="summary-pill is-star">shiny registrado</span>}
               </div>
               <figure className="stat-radar" aria-label="Radar de perfil da espécie">
                 <svg viewBox="0 0 160 160" role="img" aria-label={profileAxes.map((a) => `${a.label} ${Math.round(a.value * 100)}%`).join(', ')}>
@@ -842,7 +842,7 @@ export function DexDetailScreen({
           <dl className="dex-detail-facts">
             <div>
               <dt>Status</dt>
-              <dd>{caught ? 'Capturado!' : seen ? 'Visto, ainda não capturado.' : 'Ainda não encontrado em Kanto.'}</dd>
+              <dd>{caught ? 'Capturado.' : seen ? 'Visto, ainda não capturado.' : 'Ainda não encontrado em Kanto.'}</dd>
             </div>
             <div>
               <dt>Chance base de captura</dt>
@@ -882,7 +882,7 @@ export function DexDetailScreen({
             {hasShiny && (
               <div>
                 <dt>Shiny</dt>
-                <dd>Você já registrou a forma shiny ✦ desta espécie.</dd>
+                <dd>Você já registrou a forma shiny desta espécie.</dd>
               </div>
             )}
           </dl>
@@ -1117,7 +1117,7 @@ export function RoulettePanel({ state }: { state: GameState }) {
         </div>
         <div className="roulette-controls">
           <CommandButton disabled={!freeReady || spinning} onClick={() => spin(1)}>
-            {spinning ? 'Girando…' : freeReady ? 'Giro grátis!' : `Giro grátis em ${cooldownLeft}s`}
+            {spinning ? 'Girando…' : freeReady ? 'Giro grátis' : `Giro grátis em ${cooldownLeft}s`}
           </CommandButton>
           <div className="qty-row" role="radiogroup" aria-label="Quantidade de giros">
             {[1, 10, 25, 50, 100].map((n) => (
@@ -1254,7 +1254,7 @@ export function JourneyPanel({ state, onTravel }: { state: GameState; onTravel?:
                     {unlocked && ` · Nv ${stage.level}`}
                   </span>
                 </span>
-                {current && <span className="owned-tag">VOCÊ ESTÁ AQUI</span>}
+                {current && <span className="owned-tag">você está aqui</span>}
               </button>
             </li>
           );
@@ -1318,7 +1318,7 @@ export function MenuPanel({ state }: { state: GameState }) {
         <span className="panel-sub">{stage.name}</span>
       </div>
       <div className="menu-section">
-        <h3 className="title-font panel-subtitle">Som</h3>
+        <h3 className="panel-subtitle">Som</h3>
         <label className="toggle-row">
           <input type="checkbox" checked={settings.muted} onChange={(e) => setMuted(e.target.checked)} />
           Silenciar efeitos
@@ -1330,7 +1330,7 @@ export function MenuPanel({ state }: { state: GameState }) {
             disabled={settings.muted}
             onChange={(e) => setZzfxEnabled(e.target.checked)}
           />
-          Efeitos retrô ZzFX (opcional)
+          Efeitos retrô (opcional)
         </label>
         <label className="toggle-row">
           Volume
@@ -1347,17 +1347,17 @@ export function MenuPanel({ state }: { state: GameState }) {
         </label>
       </div>
       <div className="menu-section">
-        <h3 className="title-font panel-subtitle">Tutorial</h3>
+        <h3 className="panel-subtitle">Tutorial</h3>
         <CommandButton className="menu-action" onClick={() => setTutorialOpen(true)}>Rever tutorial</CommandButton>
       </div>
       <div className="menu-section">
-        <h3 className="title-font panel-subtitle">Save</h3>
+        <h3 className="panel-subtitle">Save</h3>
         <label>
           Exportar (copie e guarde)
           <textarea readOnly rows={3} value={exportCode} onFocus={(e) => e.target.select()} />
         </label>
         <div className="panel-actions">
-          <CommandButton className="menu-action" onClick={() => void copyCode(exportCode, 'Save copiado! Guarde em lugar seguro.')}>
+          <CommandButton className="menu-action" onClick={() => void copyCode(exportCode, 'Save copiado. Guarde em lugar seguro.')}>
             Copiar save
           </CommandButton>
         </div>
@@ -1402,7 +1402,7 @@ export function MenuPanel({ state }: { state: GameState }) {
                     <textarea readOnly rows={3} value={backupCode} onFocus={(e) => e.target.select()} />
                   </label>
                   <div className="modal-actions">
-                    <CommandButton onClick={() => void copyCode(backupCode, 'Backup do save atual copiado!')}>
+                    <CommandButton onClick={() => void copyCode(backupCode, 'Backup do save atual copiado.')}>
                       Copiar backup
                     </CommandButton>
                     <CommandButton
@@ -1424,7 +1424,7 @@ export function MenuPanel({ state }: { state: GameState }) {
                         setImportCode('');
                         setConfirmImport(false);
                         setBackupCode('');
-                        showToast('Save importado!');
+                        showToast('Save importado.');
                       }}
                     >
                       Confirmar: substituir save atual
@@ -1442,7 +1442,7 @@ export function MenuPanel({ state }: { state: GameState }) {
           ))}
       </div>
       <div className="menu-section danger-zone">
-        <h3 className="title-font panel-subtitle">Zona de Perigo</h3>
+        <h3 className="panel-subtitle">Zona de perigo</h3>
         <p className="panel-hint">
           Apagar o save é irreversível neste navegador. A coleção é sagrada:
           guarde o backup antes e confirme digitando REINICIAR (maiúsculas ou minúsculas).
@@ -1468,7 +1468,7 @@ export function MenuPanel({ state }: { state: GameState }) {
               <textarea readOnly rows={3} value={exportCode} onFocus={(e) => e.target.select()} />
             </label>
             <div className="modal-actions">
-              <CommandButton onClick={() => void copyCode(exportCode, 'Backup do save atual copiado!')}>
+              <CommandButton onClick={() => void copyCode(exportCode, 'Backup do save atual copiado.')}>
                 Copiar backup
               </CommandButton>
             </div>

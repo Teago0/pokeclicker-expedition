@@ -63,11 +63,11 @@ describe('Rodada UX — Roleta e Progresso no HUD', () => {
     seed({});
     render(<App />);
     const button = screen.getByRole('button', { name: /Roleta/ });
-    expect(button.textContent).toContain('giro grátis pronto!');
+    expect(button.textContent).toContain('giro grátis pronto');
     expect(button.className).toContain('is-ready');
     fireEvent.click(button);
     expect(button.getAttribute('aria-pressed')).toBe('true');
-    const freeSpin = screen.getByRole('button', { name: 'Giro grátis!' });
+    const freeSpin = screen.getByRole('button', { name: 'Giro grátis' });
     fireEvent.click(freeSpin);
     expect(useGameStore.getState().state.roulette.freeReadyAt).toBeGreaterThan(Date.now());
   });

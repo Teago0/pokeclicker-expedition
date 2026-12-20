@@ -91,13 +91,15 @@ describe('revisão 5 — pixels do databox, rail e floater', () => {
     }
   });
 
-  it('nome longo inteiro no rail TIME: rail maior, fonte 12px, sem ellipsis', () => {
-    expect(revisao5).toContain('.layout { grid-template-columns: 182px minmax(0, 1fr) 372px; }');
-    expect(revisao5).toContain('@media (max-width: 1240px) { .layout { grid-template-columns: 178px');
-    expect(revisao5).toContain('.team-mini strong {');
-    expect(revisao5).toContain('font-size: 12px');
-    expect(revisao5).toContain('overflow: visible');
-    expect(revisao5).not.toContain('text-overflow: ellipsis');
+  it('nome longo inteiro: rail saiu na reformulação, nome vive no dock e no card', () => {
+    // Reformulação 19/12: o trilho TIME foi removido (time 3x); a
+    // garantia original — nome de 10 letras inteiro, sem cortar —
+    // vale agora no dock rápido e no card da Equipe.
+    const camada = css.slice(css.indexOf('Reformulação Unslop'));
+    expect(camada).toContain('.layout { grid-template-columns: minmax(0, 1fr) 392px; }');
+    expect(camada).toMatch(/\.member-name \{[^}]*white-space: nowrap;/s);
+    expect(camada).toContain('.member-name-text { overflow: visible; }');
+    expect(app).not.toContain('team-column');
   });
 
   it('floater +₽ nasce sobre o inimigo, longe das placas de HP', () => {

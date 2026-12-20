@@ -23,7 +23,7 @@ interface AuthoredGoal {
 }
 
 const AUTHORED: AuthoredGoal[] = [
-  { id: 'first-ko', text: 'Derrote seu primeiro Pokémon selvagem!', reward: 30, progress: (s) => ({ current: Math.min(1, s.totalKos), target: 1 }) },
+  { id: 'first-ko', text: 'Derrote seu primeiro Pokémon selvagem', reward: 30, progress: (s) => ({ current: Math.min(1, s.totalKos), target: 1 }) },
   { id: 'first-capture', text: 'Capture um Pokémon para desbloquear o dano automático do time', reward: 50, progress: (s) => ({ current: Math.min(1, s.totalCaptures), target: 1 }) },
   { id: 'clear-route-1', text: `Limpe a Rota 1 derrotando ${BALANCE.enemy.kosToAdvance} Pokémon`, reward: 80, progress: (s) => ({ current: s.clearedStages.includes(1) ? BALANCE.enemy.kosToAdvance : s.stage === 1 ? s.stageKos : BALANCE.enemy.kosToAdvance, target: BALANCE.enemy.kosToAdvance }) },
   { id: 'first-upgrade', text: 'Compre um upgrade de clique na loja', reward: 100, progress: (s) => ({ current: Math.min(1, s.clickUpgradeLevel), target: 1 }) },
@@ -56,7 +56,7 @@ export function currentGoal(state: GameState): Goal {
     }
     return {
       id: 'league',
-      text: 'Atravesse a Victory Road e vença a Liga Pokémon!',
+      text: 'Atravesse a Victory Road e vença a Liga Pokémon',
       current: state.badges.length,
       target: 8,
       reward: 0,
@@ -72,7 +72,7 @@ export function currentGoal(state: GameState): Goal {
       reward: 0,
     };
   }
-  return { id: 'master', text: 'Você é um Mestre Pokémon de Kanto! Caçe shinies e revanches.', current: 151, target: 151, reward: 0 };
+  return { id: 'master', text: 'Você é um Mestre Pokémon de Kanto. Caçe shinies e revanches.', current: 151, target: 151, reward: 0 };
 }
 
 /** Concede recompensas das metas autorais cumpridas. Chamado após ações do core. */

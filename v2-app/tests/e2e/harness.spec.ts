@@ -154,7 +154,7 @@ test('rede: zero respostas >=400 e zero requestfailed em /v2/', async ({ page })
     .getByRole('navigation', { name: 'Navegação' })
     .getByRole('button', { name: 'Pokédex' })
     .click();
-  await expect(page.getByText(/Capturados: \d+\/151/)).toBeVisible();
+  await expect(page.getByText(/Capturados \d+\/151/)).toBeVisible();
   await page.waitForTimeout(2_000);
   expect(failures).toEqual([]);
 });

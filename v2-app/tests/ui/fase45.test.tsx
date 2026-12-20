@@ -84,7 +84,7 @@ describe('Fase 4.5 — alma do v1 + limpeza do v2', () => {
     const tab = screen.getByRole('button', { name: /Roleta/ });
     fireEvent.click(tab);
     expect(tab.getAttribute('aria-pressed')).toBe('true');
-    const freeSpin = screen.getByRole('button', { name: 'Giro grátis!' });
+    const freeSpin = screen.getByRole('button', { name: 'Giro grátis' });
     expect((freeSpin as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(freeSpin);
     expect(useGameStore.getState().state.roulette.freeReadyAt).toBeGreaterThan(Date.now());
@@ -136,7 +136,7 @@ describe('Fase 4.5 — alma do v1 + limpeza do v2', () => {
     act(() => vi.advanceTimersByTime(3400));
     expect(screen.queryByRole('dialog', { name: /Mega Evolução/ })).toBeNull();
     expect(container.querySelector('.partner-sprite.mega-contour-glow')).toBeTruthy();
-    expect(container.querySelector('.team-mini.is-mega-partner')?.textContent).toContain('MEGA');
+    expect(container.querySelector('.party-overlay button.is-active')?.textContent).toContain('Mega');
   });
 
   it('placa da rota mostra nome e subtítulo completos sem ellipsis', () => {

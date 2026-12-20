@@ -74,8 +74,8 @@ describe('Fase 5 — ajustes dos prints 4.5', () => {
       }),
     );
     const seal = container.querySelector('.goal-strip .goal-seal');
-    expect(seal?.textContent).toContain('Meta cumprida!');
-    expect(seal?.textContent).toContain('+₽ 300 resgatado!');
+    expect(seal?.textContent).toContain('Meta cumprida');
+    expect(seal?.textContent).toContain('+₽ 300 resgatado');
     expect(seal?.getAttribute('aria-label')).toContain('Vença Brock');
     // Nenhum toast/banner com a meta — objetivo visível continua único.
     expect(container.querySelector('.toast')).toBeNull();
@@ -286,7 +286,7 @@ describe('Fase 5 — fluxos críticos por cliques reais', () => {
     expect(reborn.masterPoints).toBeGreaterThan(0);
     // Roleta destravada na Rota 1 pós-Rebirth, giro grátis funciona.
     fireEvent.click(screen.getByRole('button', { name: /Roleta/ }));
-    const freeSpin = screen.getByRole('button', { name: 'Giro grátis!' });
+    const freeSpin = screen.getByRole('button', { name: 'Giro grátis' });
     expect((freeSpin as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(freeSpin);
     expect(useGameStore.getState().state.roulette.freeReadyAt).toBeGreaterThan(Date.now());

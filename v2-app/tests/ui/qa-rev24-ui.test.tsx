@@ -108,7 +108,11 @@ describe('QA ao vivo rev24 — filtros, toast e textos acessíveis', () => {
     expect(screen.getByRole('button', { name: /Atacar, .* de dano\. Segure/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Capturar com Poké Ball, 0 no estoque/ })).toBeTruthy();
     expect(screen.getByText(/Progresso da meta: .*\. Rota: 50 de 80 KOs/)).toBeTruthy();
-    expect(screen.getByText(/Clique .*\. Time .*\. Pokédex 1 de 151\./)).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'Charmander, nível 15, parceiro' })).toBeTruthy();
+    // Reformulação 19/12: rodapé duplicado e trilho TIME saíram; o
+    // parceiro se lê no dock rápido, com nome e nível visíveis.
+    const partnerButton = screen.getByRole('button', { name: 'Parceiro: Charmander' });
+    expect(partnerButton.getAttribute('aria-pressed')).toBe('true');
+    expect(partnerButton.textContent).toContain('Charmander');
+    expect(partnerButton.textContent).toContain('Nv 15');
   });
 });

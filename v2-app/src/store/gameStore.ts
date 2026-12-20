@@ -392,7 +392,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       const same =
         before.team.length === after.team.length &&
         before.team.every((m, i) => m.speciesId === after.team[i].speciesId);
-      get().showToast(same ? 'Seu time já é o melhor disponível.' : 'Melhor time equipado!');
+      get().showToast(same ? 'Seu time já é o melhor disponível.' : 'Melhor time equipado.');
       apply(after);
     },
     buyItem: (itemId, qty = 1) => {
@@ -426,9 +426,9 @@ export const useGameStore = create<GameStore>((set, get) => {
         if (after.box.length > 0 && after.team.length < after.slotsUnlocked) {
           const name = speciesById(after.box[0].speciesId).name;
           after = bringFromBox(after, 0);
-          get().showToast(`Slot aberto! ${name} saiu da Caixa e entrou no time.`);
+          get().showToast(`Slot aberto. ${name} saiu da Caixa e entrou no time.`);
         } else {
-          get().showToast('Slot do time aberto! Capture ou traga alguém da Caixa.');
+          get().showToast('Slot do time aberto. Capture ou traga alguém da Caixa.');
         }
       }
       apply(after);
@@ -574,7 +574,7 @@ export const useGameStore = create<GameStore>((set, get) => {
     selectMegaStone: (stoneId) => apply({ ...get().state, selectedMegaStone: stoneId }),
     claimFuji: (choiceStoneId) => {
       const { state, events } = claimFuji(get().state, choiceStoneId);
-      if (state.keyStone) get().showToast('Key Stone recebida! Mega Evolução liberada.');
+      if (state.keyStone) get().showToast('Key Stone recebida. Mega Evolução liberada.');
       apply(state, events);
     },
     claimStone: (stoneId) => {

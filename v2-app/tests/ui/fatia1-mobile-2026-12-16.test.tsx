@@ -57,7 +57,7 @@ describe('Fatia 1 enxuta mobile/UI — revisão 21', () => {
   it('apagar save fica na Zona de Perigo, com backup e REINICIAR digitado', () => {
     const state = seed();
     render(<MenuPanel state={state} />);
-    expect(screen.getByRole('heading', { name: 'Zona de Perigo' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Zona de perigo' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Apagar save e recomeçar/ }));
     expect(screen.getByLabelText('Backup do save atual')).toBeTruthy();
     const apagar = screen.getByRole('button', { name: 'Apagar tudo' }) as HTMLButtonElement;

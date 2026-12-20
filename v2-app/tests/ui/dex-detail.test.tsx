@@ -63,7 +63,7 @@ describe('tela de detalhe da Pokédex na área principal', () => {
     expect(container.querySelector('.dex-grid')).not.toBeNull();
     expect(screenEl?.textContent).toContain('Pikachu');
     expect(screenEl?.textContent).toContain('#025');
-    expect(screenEl?.textContent).toContain('Capturado!');
+    expect(screenEl?.textContent).toContain('Capturado.');
     expect(screenEl?.textContent).toContain('Chance base de captura');
     expect(screenEl?.textContent).toContain('Onde aparece');
     const img = screenEl?.querySelector('.dex-detail-sprite img');

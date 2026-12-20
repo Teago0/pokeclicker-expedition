@@ -28,11 +28,11 @@ test('boot, inicial, batalha, menus e persistência', async ({ page }) => {
   for (let i = 0; i < 16; i++) await attack.click();
 
   await page.getByRole('tab', { name: 'Equipe' }).click();
-  await expect(page.getByText('Charmander').first()).toBeVisible();
+  await expect(page.locator('.member-name-text', { hasText: 'Charmander' })).toBeVisible();
   await page.getByRole('tab', { name: 'Mochila' }).click();
   await expect(page.getByText('Bola de captura')).toBeVisible();
   await page.getByRole('tab', { name: 'Pokédex' }).click();
-  await expect(page.getByText(/Capturados: \d+\/151/)).toBeVisible();
+  await expect(page.getByText(/Capturados \d+\/151/)).toBeVisible();
 
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.screenshot({ path: 'docs/screenshots/fase2-desktop.png' });

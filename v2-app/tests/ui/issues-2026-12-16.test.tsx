@@ -120,7 +120,7 @@ describe('issues do teste de 16/12/2026', () => {
     expect(useGameStore.getState().state.enemy.hp).toBeLessThan(50);
   });
 
-  it('issue 5: Sincronia explicada e DPS com base + tipo/buffs', () => {
+  it('issue 5: Sincronia explicada no medidor (sem parágrafo permanente) e DPS no card da Equipe', () => {
     seed({
       totalCaptures: 1,
       // Charmander (Fogo) contra Pidgey (Normal/Voador) é neutro; Bulbasaur
@@ -129,10 +129,15 @@ describe('issues do teste de 16/12/2026', () => {
       enemy: { speciesId: 4, hp: 100000, maxHp: 100000, shiny: false, level: 5, boss: false },
       team: [{ speciesId: 7, level: 20, xp: 0, shiny: false }],
     });
-    render(<App />);
-    expect(screen.getByText(/Segure Atacar.*para encher a Sincronia/)).toBeTruthy();
-    expect(screen.getByText(new RegExp(`dano ${BALANCE.synchrony.damageMultiplier}×`))).toBeTruthy();
-    expect(screen.getByText(/DPS \(base .* \+ tipo\/buffs\)/)).toBeTruthy();
+    const { container } = render(<App />);
+    // Reformulação 19/12: a explicação não mora mais na tela; fica no
+    // title do medidor e no tutorial. O DPS do membro vive no card.
+    const meter = container.querySelector('.meter-row');
+    expect(meter?.getAttribute('title')).toMatch(/Clique para encher/);
+    expect(meter?.getAttribute('title')).toContain(`dano ${BALANCE.synchrony.damageMultiplier}×`);
+    expect(container.querySelector('.meter-hint')).toBeNull();
+    expect(container.querySelector('.dps-line')).toBeNull();
+    expect(screen.getByText(/Nv 20 · parceiro · DPS [\d.,]+/)).toBeTruthy();
   });
 
   it('issue 7: roleta travada diz onde abre e logo da Pokébola reage', () => {

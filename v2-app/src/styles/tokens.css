@@ -20,6 +20,14 @@
   --radius-m: 10px;
   --radius-l: 14px;
   --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Escala tipográfica única (reformulação 19/12/2026): chrome em
+     12/13/15, comando/título 17/20/24, display de batalha 32. */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-md: 17px;
+  --text-lg: 20px;
+  --text-xl: 24px;
 }
 
 * { box-sizing: border-box; }
@@ -41,7 +49,7 @@ button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
   border-radius: var(--radius-m);
   box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 4px var(--ink);
   padding: 14px 18px;
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1.45;
 }
 .dialogue-box .cursor-blink {
@@ -58,7 +66,7 @@ button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
   border: 3px solid var(--ink);
   border-radius: var(--radius-s);
   padding: 12px 16px 12px 30px;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   text-align: left;
   transition: transform 100ms var(--ease-ui), background 120ms var(--ease-ui);
@@ -120,7 +128,7 @@ button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
   transform: skewX(-8deg);
 }
 .hp-plate > * { transform: skewX(8deg); }
-.hp-plate .plate-name { font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; gap: 12px; }
+.hp-plate .plate-name { font-weight: 700; font-size: 17px; display: flex; justify-content: space-between; gap: 12px; }
 .hp-plate .plate-hp-text { font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; margin-top: 2px; }
 
 .title-font { font-family: var(--font-title); text-transform: uppercase; letter-spacing: 0.04em; }

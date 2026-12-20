@@ -81,7 +81,7 @@ test('UI fangame: party overlay, equipe verde com apelido e Pokédex paginada', 
   await page.screenshot({ path: 'test-results/ui-fangame-equipe.png' });
 
   await page.getByRole('tab', { name: /Pokédex/ }).click();
-  await expect(page.locator('.dex-counters')).toContainText('Vistos:');
+  await expect(page.locator('.dex-counters')).toContainText('Vistos ');
   await expect(page.locator('.dex-pagination')).toContainText('Página 1/');
   await page.getByRole('button', { name: /PG SEG/ }).click();
   await expect(page.locator('.dex-pagination')).toContainText('Página 2/');

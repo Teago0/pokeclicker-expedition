@@ -76,6 +76,37 @@ export function UiSprite({ name, className = '', width, height }: { name: string
   return <img src={spriteUrl(`ui/${name}`)} alt="" width={width} height={height} draggable={false} className={`ui-sprite ${className}`} aria-hidden="true" />;
 }
 
+/** Alto-falante em linha (chrome quieto, sem emoji do sistema). */
+export function SoundIcon({ muted }: { muted: boolean }) {
+  return (
+    <svg
+      className="sound-icon"
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none" />
+      {muted ? (
+        <>
+          <line x1="16" y1="9" x2="22" y2="15" />
+          <line x1="22" y1="9" x2="16" y2="15" />
+        </>
+      ) : (
+        <>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+          <path d="M18.4 5.6a9 9 0 0 1 0 12.8" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 export function CommandButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" {...props} className={`command-button ${props.className ?? ''}`} />;
 }

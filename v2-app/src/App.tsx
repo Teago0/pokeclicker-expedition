@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { BALANCE, memberDps, partnerMaxHp, xpForNextLevel } from './config/balance';
+import { BALANCE, partnerMaxHp, xpForNextLevel } from './config/balance';
 import { currentGoal } from './core/goals';
-import { activeBuff, clickDamageNow, partner, teamAutoDamageUnlocked, teamDps } from './core/engine';
+import { activeBuff, clickDamageNow, partner } from './core/engine';
 import { rouletteFreeReady, rouletteUnlocked as isRouletteUnlocked } from './core/economy';
 import { prestigeAvailable, prestigeReward } from './core/prestige';
 import { canActivateMega, megaActive, partnerMegaStone, synchronyActive } from './core/talents';
 import { isLevitating } from './data/levitation';
-import type { GameEvent, GameState } from './core/types';
+import type { GameEvent } from './core/types';
 import { itemById } from './data/items';
 import { IMPROVEMENTS } from './data/improvements';
 import { STARTER_IDS, speciesById, typeMatchup } from './data/pokemon';
@@ -32,10 +32,12 @@ import {
   Modal,
   PokemonSprite,
   SegmentedBar,
+  SoundIcon,
   TabIcon,
   TypeChip,
 } from './ui/components';
-import { formatMoney } from './ui/format';
+import { formatDecimal, formatMoney } from './ui/format';
+import { spriteUrl } from './config/spriteBase';
 import { RollingMoney } from './ui/rollingMoney';
 import { useOverlayFailsafe } from './ui/useOverlayFailsafe';
 import { HoldAttackController } from './ui/holdAttack';
@@ -66,34 +68,14 @@ interface Celebration {
   fromId?: number;
 }
 
-/** Dica contextual dos primeiros minutos (onboarding sem parede de texto). */
-function onboardingHint(state: GameState): string | null {
-  if (!state.started) return null;
-  if (state.totalKos === 0) return 'Clique ou segure no Pokémon selvagem para atacar (Espaço também funciona).';
-  if (state.totalCaptures === 0 && state.totalKos >= 1)
-    return 'Use Capturar (ou a tecla C): a primeira captura desbloqueia o dano automático do time!';
-  if (state.maxStageUnlocked <= 2 && (state.inventory['poke-ball'] ?? 0) <= 5 && state.money >= BALANCE.balls['poke-ball'].price)
-    return 'Suas Pokébolas estão acabando: a PokéMart na aba Mochila vende mais, desde a Rota 1.';
-  if (state.totalKos >= 10 && state.clickUpgradeLevel === 0)
-    return 'Na aba Mochila, a PokéMart vende bolas e treino de clique com o ₽ das batalhas.';
-  if (state.stage === 3 && !state.clearedStages.includes(3) && !state.boss)
-    return 'Brock espera no ginásio! O timer é a pressão: se estourar, farme um pouco e tente de novo.';
-  if (state.badges.length >= 4 && !state.fujiClaimed)
-    return 'O Sr. Fuji te espera no botão Progresso, no topo: Key Stone e a pedra do seu inicial!';
-  if (isRouletteUnlocked(state) && rouletteFreeReady(state, Date.now()))
-    return 'A Poké-Roleta desbloqueou: um giro grátis te espera!';
-  return null;
-}
-
-
 const TUTORIAL_STEPS = [
-  { icon: '⚔️', title: 'Clique para atacar', text: 'Segure o botão Atacar, o Pokémon selvagem ou Espaço — tudo ataca na mesma cadência e enche a Sincronia.' },
-  { icon: '◎', title: 'Capture manualmente', text: 'Use o botão Capturar (tecla C) a qualquer momento. A bola também é arremessada ao derrotar um selvagem.' },
-  { icon: '👥', title: 'Seu time ataca sozinho', text: 'A primeira captura desbloqueia o dano automático do time. Monte a equipe dos seus favoritos!' },
-  { icon: '✦', title: 'Sincronia e Mega', text: `Segurar o ataque enche a Sincronia; cheia, ela ativa sozinha por ${BALANCE.synchrony.activeSeconds}s com dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}×. Com a Key Stone do Sr. Fuji (4ª insígnia), o medidor Mega em 100% libera a Mega Evolução.` },
-  { icon: '⏱️', title: 'Ginásio tem timer', text: 'Ginásio e Liga têm tempo: se estourar, farme a rota e tente de novo, sem punição.' },
-  { icon: '🔥', title: 'Rebirth pós-Liga', text: 'Após vencer a Liga, o Rebirth opcional rende PM para talentos — sua coleção nunca é apagada.' },
-  { icon: '💾', title: 'Save e offline', text: 'O jogo salva sozinho e rende ₽, XP e capturas enquanto você está fora. Boa jornada!' },
+  { icon: 'items/x-attack.png', title: 'Clique para atacar', text: 'Segure o botão Atacar, o Pokémon selvagem ou Espaço — tudo ataca na mesma cadência e enche a Sincronia.' },
+  { icon: 'items/poke-ball.png', title: 'Capture manualmente', text: 'Use o botão Capturar (tecla C) a qualquer momento. A bola também é arremessada ao derrotar um selvagem.' },
+  { icon: 'ui/party-ball.png', title: 'Seu time ataca sozinho', text: 'A primeira captura desbloqueia o dano automático do time. Monte a equipe dos seus favoritos.' },
+  { icon: 'items/master-ball.png', title: 'Sincronia e Mega', text: `Segurar o ataque enche a Sincronia; cheia, ela ativa sozinha por ${BALANCE.synchrony.activeSeconds}s com dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}×. Com a Key Stone do Sr. Fuji (4ª insígnia), o medidor Mega em 100% libera a Mega Evolução.` },
+  { icon: 'badges/1.png', title: 'Ginásio tem timer', text: 'Ginásio e Liga têm tempo: se estourar, farme a rota e tente de novo, sem punição.' },
+  { icon: 'items/sacred-ash.png', title: 'Rebirth pós-Liga', text: 'Após vencer a Liga, o Rebirth opcional rende PM para talentos — sua coleção nunca é apagada.' },
+  { icon: 'ui/bag.png', title: 'Save e offline', text: 'O jogo salva sozinho e rende ₽, XP e capturas enquanto você está fora. Boa jornada.' },
 ];
 
 export default function App() {
@@ -356,10 +338,10 @@ export default function App() {
         // Toast/celebração esperam a animação: nada de spoiler com a bola no ar.
         setTimeout(() => {
           if (!event.success) {
-            showToast(`${speciesById(event.speciesId).name} escapou da bola!`);
+            showToast(`${speciesById(event.speciesId).name} escapou da bola.`);
           }
           if (event.success && useGameStore.getState().state.totalCaptures === 1) {
-            showToast('Dano automático do time desbloqueado! Agora seus Pokémon atacam junto.');
+            showToast('Dano automático do time desbloqueado. Agora seus Pokémon atacam junto.');
           }
           if (event.success && event.isNew) {
             pushCelebration({
@@ -409,7 +391,7 @@ export default function App() {
         showToast(
           event.masterOnly
             ? 'Sem bolas comuns: a Master Ball ficou guardada (ela nunca sai sozinha). Compre bolas na Mochila.'
-            : 'Sem Pokébolas para capturar! Compre na Mochila.',
+            : 'Sem Pokébolas para capturar. Compre na Mochila.',
         );
       }
       if (event.type === 'stageCleared' && event.eventText) {
@@ -446,7 +428,7 @@ export default function App() {
         });
       }
       if (event.type === 'synchronyStarted') {
-        showToast('Sincronia! Dano e ₽ ampliados por alguns segundos.');
+        showToast('Sincronia ativa: dano e ₽ ampliados por alguns segundos.');
         if (canvas && particlesRef.current) {
           particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#7ec8f7', 14);
           particlesRef.current.fountain(canvas.clientWidth * 0.2, canvas.clientHeight * 0.78, '#ffcb05', 8);
@@ -596,18 +578,10 @@ export default function App() {
   const partnerMember = partner(state);
   const partnerSpecies = partnerMember ? speciesById(partnerMember.speciesId) : null;
   const goal = currentGoal(state);
-  const hint = onboardingHint(state);
   const megaFormEarly = megaActive(state, now);
   const matchupTypes = megaFormEarly ? megaFormEarly.megaTypes : partnerSpecies?.types;
   const matchup = matchupTypes ? typeMatchup(matchupTypes, enemy.types) : 'neutral';
   const damageNow = clickDamageNow(state, now).damage;
-  const dpsNow = teamDps(state, now);
-  const dpsBase = teamAutoDamageUnlocked(state)
-    ? state.team.reduce(
-        (sum, m) => sum + memberDps(speciesById(m.speciesId).power, m.level, m.shiny),
-        0,
-      )
-    : 0;
   const buffChips = useMemo(() => {
     const chips: { label: string; seconds: number }[] = [];
     const kinds = [
@@ -694,15 +668,15 @@ export default function App() {
             aria-pressed={tab === 'roleta'}
             onClick={() => {
               if (rouletteUnlocked) selectTab('roleta');
-              else showToast(`A Poké-Roleta desbloqueia ao chegar em ${stageByIndex(BALANCE.unlocks.rouletteStage).name} — siga a Próxima Meta!`);
+              else showToast(`A Poké-Roleta desbloqueia ao chegar em ${stageByIndex(BALANCE.unlocks.rouletteStage).name} — siga a Próxima Meta.`);
             }}
           >
-            <span className="hud-feature-icon" aria-hidden="true">🎡</span>
+            <img src={spriteUrl('ui-items/coin-case.png')} alt="" width={28} height={28} draggable={false} className="hud-feature-icon" aria-hidden="true" />
             <span className="hud-feature-text">
               <strong>Roleta</strong>
-              <small>{rouletteUnlocked ? (rouletteFree ? 'giro grátis pronto!' : `grátis em ${Math.floor(rouletteCooldownSec / 60)}:${String(rouletteCooldownSec % 60).padStart(2, '0')}`) : `${stageByIndex(BALANCE.unlocks.rouletteStage).name.split(' & ')[1] ?? stageByIndex(BALANCE.unlocks.rouletteStage).name} abre`}</small>
+              <small>{rouletteUnlocked ? (rouletteFree ? 'giro grátis pronto' : `grátis em ${Math.floor(rouletteCooldownSec / 60)}:${String(rouletteCooldownSec % 60).padStart(2, '0')}`) : `${stageByIndex(BALANCE.unlocks.rouletteStage).name.split(' & ')[1] ?? stageByIndex(BALANCE.unlocks.rouletteStage).name} abre`}</small>
             </span>
-            {rouletteFree && <span className="hud-feature-badge">GRÁTIS</span>}
+            {rouletteFree && <span className="hud-feature-badge">grátis</span>}
           </button>
           <button
             type="button"
@@ -713,12 +687,12 @@ export default function App() {
               else showToast('Progresso (Mega Stones, talentos e Rebirth) abre com a 1ª insígnia.');
             }}
           >
-            <span className="hud-feature-icon" aria-hidden="true">✦</span>
+            <img src={spriteUrl('badges/8.png')} alt="" width={28} height={28} draggable={false} className="hud-feature-icon" aria-hidden="true" />
             <span className="hud-feature-text">
               <strong>Progresso</strong>
               <small>{progressUnlocked ? `${state.masterPoints} PM · ${state.badges.length}/8 insígnias` : '1ª insígnia abre'}</small>
             </span>
-            {rebirthReady && <span className="hud-feature-badge">REBIRTH</span>}
+            {rebirthReady && <span className="hud-feature-badge">rebirth</span>}
           </button>
         </nav>
         <div className="hud-money tabular">
@@ -733,52 +707,12 @@ export default function App() {
             setMuted(!settings.muted);
           }}
         >
-          {settings.muted ? '🔇' : '🔊'}
+          <SoundIcon muted={settings.muted} />
         </button>
         {adm && <div className="adm-badge">ADM</div>}
       </header>
 
       <div className="layout">
-        <aside className="team-column" aria-label="Time">
-          <h2 className="title-font column-title">Time</h2>
-          {state.team.map((member, index) => (
-            <div key={index} className={`team-mini ${index === state.partnerIndex ? 'is-partner' : ''} ${index === state.partnerIndex && megaForm ? 'is-mega-partner' : ''}`} role="group" aria-label={`${speciesById(member.speciesId).name}, nível ${member.level}${index === state.partnerIndex ? ', parceiro' : ''}`}>
-              <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={44} alt={speciesById(member.speciesId).name} />
-              <div>
-                <strong>
-                  {member.nickname || speciesById(member.speciesId).name}
-                  {member.shiny && ' ✦'}
-                  {index === state.partnerIndex && megaForm && <span className="mega-partner-tag">MEGA</span>}
-                </strong>
-                <span>
-                  Nv {member.level}
-                  {index === state.partnerIndex && ' · parceiro'}
-                </span>
-                <span className="team-mini-types">
-                  {speciesById(member.speciesId).types.map((t) => (
-                    <TypeChip key={t} type={t} />
-                  ))}
-                </span>
-                <SegmentedBar fraction={member.xp / xpForNextLevel(member.level)} color="var(--blue)" />
-              </div>
-            </div>
-          ))}
-          {state.eggs.length > 0 && (
-            <div className="egg-mini-list">
-              <h3 className="title-font column-title">Ovos</h3>
-              {state.eggs.map((egg, i) => (
-                <div key={i} className="egg-mini">
-                  <span className="item-icon-css item-icon-egg" aria-hidden="true" />
-                  <SegmentedBar fraction={egg.stepsDone / egg.stepsNeeded} color="var(--yellow)" />
-                  <span className="tabular">
-                    {Math.floor(egg.stepsDone)}/{egg.stepsNeeded}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </aside>
-
         <section className="center-column">
           {dexDetailId !== null ? (
             <DexDetailScreen
@@ -827,7 +761,7 @@ export default function App() {
                 side="foe"
               />
               {matchup === 'super' && state.started && (
-                <div className="matchup-tag is-super">Super efetivo!</div>
+                <div className="matchup-tag is-super">Super efetivo</div>
               )}
               {matchup === 'weak' && state.started && (
                 <div className="matchup-tag is-weak">Pouco efetivo…</div>
@@ -974,22 +908,29 @@ export default function App() {
                     >
                       <span className="party-overlay-ball" aria-hidden="true" />
                       <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={38} alt="" />
-                      <span className="party-overlay-name">{member.nickname || speciesById(member.speciesId).name}</span>
+                      <span className="party-overlay-name">
+                        {member.nickname || speciesById(member.speciesId).name}
+                        {member.shiny && ' ✦'}
+                        {index === state.partnerIndex && megaForm && <span className="mega-partner-tag">Mega</span>}
+                      </span>
+                      <span className="party-overlay-meta tabular">Nv {member.level}</span>
                     </button>
                   );
                 })}
+                {state.eggs.map((egg, i) => (
+                  <span key={`egg-${i}`} className="party-overlay-egg" role="img" aria-label={`Ovo: ${Math.floor(egg.stepsDone)} de ${egg.stepsNeeded} passos`}>
+                    <span className="item-icon-css item-icon-egg" aria-hidden="true" />
+                    <SegmentedBar fraction={egg.stepsDone / egg.stepsNeeded} color="var(--yellow)" />
+                    <span className="tabular">{Math.floor(egg.stepsDone)}/{egg.stepsNeeded}</span>
+                  </span>
+                ))}
               </nav>
             )}
 
           <div className="goal-strip">
             <DialogueBox>
-              <strong>Próxima Meta:</strong>{' '}
-              {hint ?? (
-                <>
-                  {goal.text}
-                  {goal.reward > 0 && <span className="goal-reward"> (+₽ {formatMoney(goal.reward)})</span>}
-                </>
-              )}
+              <strong>Próxima Meta:</strong> {goal.text}
+              {goal.reward > 0 && <span className="goal-reward"> (+₽ {formatMoney(goal.reward)})</span>}
               <SegmentedBar fraction={goal.target > 0 ? goal.current / goal.target : 0} color="var(--blue)" />
               <span className="goal-progress tabular">
                 <span className="sr-only">
@@ -1004,8 +945,8 @@ export default function App() {
             </DialogueBox>
             {goalSeal && (
               <div key={goalSeal.id} className="goal-seal" role="status" aria-label={`Meta cumprida: ${goalSeal.text}`}>
-                ✓ Meta cumprida!
-                {goalSeal.reward > 0 && <> +₽ {formatMoney(goalSeal.reward)} resgatado!</>}
+                Meta cumprida
+                {goalSeal.reward > 0 && <> +₽ {formatMoney(goalSeal.reward)} resgatado</>}
               </div>
             )}
           </div>
@@ -1016,21 +957,16 @@ export default function App() {
                 className={`meter-row ${syncOn ? 'is-active' : ''}`}
                 title={`Clique para encher. Cheia, ativa por ${BALANCE.synchrony.activeSeconds}s: dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}×.`}
               >
-                <span>Sincronia{syncOn ? ' ativa!' : ''}</span>
+                <span>Sincronia{syncOn ? ' ativa' : ''}</span>
                 <SegmentedBar
                   fraction={syncOn ? Math.max(0, (state.synchronyUntil - now) / (BALANCE.synchrony.activeSeconds * 1000)) : state.synchronyMeter / 100}
                   color="var(--blue)"
                 />
                 <span className="tabular">{syncOn ? `${Math.ceil((state.synchronyUntil - now) / 1000)}s` : `${Math.floor(state.synchronyMeter)}%`}</span>
               </div>
-              <p className="meter-hint">
-                {syncOn
-                  ? `Sincronia ativa: dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}×!`
-                  : `Segure Atacar, o selvagem ou Espaço para encher a Sincronia: cheia, dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}× por ${BALANCE.synchrony.activeSeconds}s.`}
-              </p>
               {(state.keyStone || state.megaStones.length > 0) && (
                 <div className={`meter-row ${state.megaMeter >= 100 && megaStone ? 'is-mega-ready' : ''}`}>
-                  <span>Mega{megaForm ? ' ativa!' : megaStone ? ` · ${megaStone.name}` : ' · sem pedra do parceiro'}</span>
+                  <span>Mega{megaForm ? ' ativa' : megaStone ? ` · ${megaStone.name}` : ' · sem pedra do parceiro'}</span>
                   <SegmentedBar
                     fraction={megaForm ? Math.max(0, (state.megaActiveUntil - now) / (BALANCE.mega.durationSeconds * 1000)) : state.megaMeter / 100}
                     color="var(--red)"
@@ -1050,7 +986,7 @@ export default function App() {
           <div className="command-grid" aria-label="Comandos de batalha">
             <CommandButton
               className="command-attack"
-              aria-label={`Atacar, ${damageNow.toFixed(1)} de dano. Segure para atacar continuamente.`}
+              aria-label={`Atacar, ${formatDecimal(damageNow)} de dano. Segure para atacar continuamente.`}
               onClick={(e) => { if (e.detail === 0) click(); }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && e.repeat) e.preventDefault();
@@ -1062,7 +998,7 @@ export default function App() {
               onContextMenu={(e) => e.preventDefault()}
             >
               Atacar
-              <span className="command-sub tabular">{damageNow.toFixed(1)} de dano · segure</span>
+              <span className="command-sub tabular">{formatDecimal(damageNow)} de dano · segure</span>
             </CommandButton>
             {state.boss ? (
               <CommandButton className="command-flee" onClick={fleeBoss}>
@@ -1118,7 +1054,7 @@ export default function App() {
                   activateMegaAction();
                 }}
               >
-                {megaForm ? `${megaForm.megaName} ativa!` : 'Mega Evoluir!'}
+                {megaForm ? `${megaForm.megaName} ativa` : 'Mega Evoluir'}
                 <span className="command-sub">
                   {megaForm
                     ? 'janela de poder alto'
@@ -1146,22 +1082,9 @@ export default function App() {
           {isBossStage && !state.boss && state.clearedStages.includes(stage.index) &&
             state.stage < state.maxStageUnlocked && (
               <CommandButton className="next-stage-button" onClick={() => travel(state.stage + 1)}>
-                Próxima etapa: {stageByIndex(state.stage + 1).name} →
+                Próxima etapa: {stageByIndex(state.stage + 1).name}
               </CommandButton>
             )}
-          <p className="dps-line tabular">
-            <span className="sr-only">
-              {`Clique ${damageNow.toFixed(1)}. ${teamAutoDamageUnlocked(state) ? `Time ${dpsNow.toFixed(1)} DPS` : 'Time sem dano automático'}. Pokédex ${state.dexCaught.filter((id) => id <= 151).length} de 151.`}
-            </span>
-            <span aria-hidden="true">
-            Clique {damageNow.toFixed(1)} ·{' '}
-            {teamAutoDamageUnlocked(state)
-              ? `Time ${dpsNow.toFixed(1)} DPS${Math.abs(dpsNow - dpsBase) > 0.05 ? ` (base ${dpsBase.toFixed(1)} + tipo/buffs)` : ''}`
-              : 'Time: capture 1 Pokémon p/ dano automático'}{' '}
-            · Pokédex{' '}
-            {state.dexCaught.filter((id) => id <= 151).length}/151
-            </span>
-          </p>
             </>
           )}
         </section>
@@ -1240,22 +1163,42 @@ export default function App() {
       {state.started && (tutorialOpen || !settings.tutorialSeen) && (
         <div className="tutorial-overlay" role="dialog" aria-modal="true" aria-label="Tutorial">
           <div className="tutorial-card" key={tutorialStep}>
-            <div className="tutorial-icon" aria-hidden="true">{TUTORIAL_STEPS[tutorialStep].icon}</div>
-            <h2 className="title-font">{TUTORIAL_STEPS[tutorialStep].title}</h2>
-            <p>{TUTORIAL_STEPS[tutorialStep].text}</p>
-            <div className="tutorial-dots" aria-hidden="true">
-              {TUTORIAL_STEPS.map((_, i) => (
-                <span key={i} className={i === tutorialStep ? 'is-active' : ''} />
-              ))}
-            </div>
-            <div className="modal-actions">
-              <CommandButton onClick={() => { setTutorialStep(0); markTutorialSeen(); }}>Pular tutorial</CommandButton>
-              {tutorialStep < TUTORIAL_STEPS.length - 1 ? (
-                <CommandButton onClick={() => setTutorialStep(tutorialStep + 1)}>Próximo</CommandButton>
-              ) : (
-                <CommandButton onClick={() => { setTutorialStep(0); markTutorialSeen(); }}>Começar a jogar!</CommandButton>
-              )}
-            </div>
+            <DialogueBox>
+              <p className="tutorial-line">
+                <img
+                  src={spriteUrl(TUTORIAL_STEPS[tutorialStep].icon)}
+                  alt=""
+                  width={40}
+                  height={40}
+                  draggable={false}
+                  className="tutorial-sprite"
+                  aria-hidden="true"
+                />
+                <span>
+                  <strong className="tutorial-title">{TUTORIAL_STEPS[tutorialStep].title}</strong>
+                  {TUTORIAL_STEPS[tutorialStep].text}
+                </span>
+              </p>
+              <div className="tutorial-actions">
+                <span className="tutorial-step tabular" aria-label={`Passo ${tutorialStep + 1} de ${TUTORIAL_STEPS.length}`}>
+                  {tutorialStep + 1}/{TUTORIAL_STEPS.length}
+                </span>
+                <button type="button" className="tutorial-skip" onClick={() => { setTutorialStep(0); markTutorialSeen(); }}>
+                  Pular tutorial
+                </button>
+                {tutorialStep < TUTORIAL_STEPS.length - 1 ? (
+                  <button type="button" className="tutorial-next" onClick={() => setTutorialStep(tutorialStep + 1)}>
+                    Próximo
+                    <img src={spriteUrl('ui/arrow-cursor.png')} alt="" width={16} height={13} draggable={false} aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button type="button" className="tutorial-next" onClick={() => { setTutorialStep(0); markTutorialSeen(); }}>
+                    Começar a jogar
+                    <img src={spriteUrl('ui/arrow-cursor.png')} alt="" width={16} height={13} draggable={false} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </DialogueBox>
           </div>
         </div>
       )}
@@ -1275,9 +1218,13 @@ export default function App() {
                   className="starter-choice"
                   onClick={() => chooseStarter(id)}
                 >
-                  <PokemonSprite speciesId={id} size={96} alt={speciesById(id).name} />
+                  <PokemonSprite speciesId={id} size={112} alt={speciesById(id).name} />
                   <strong>{speciesById(id).name}</strong>
-                  <span>{speciesById(id).types.join(' / ')}</span>
+                  <span className="type-row starter-types">
+                    {speciesById(id).types.map((t) => (
+                      <TypeChip key={t} type={t} />
+                    ))}
+                  </span>
                 </button>
               ))}
             </div>

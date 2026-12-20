@@ -55,11 +55,11 @@ describe('pacote de beleza — HUD e som opcional', () => {
     expect(columns[columns.length - 1].style.transform).toBe('translateY(-6em)');
   });
 
-  it('ZzFX nasce desligado e o toggle do Menu persiste a escolha', () => {
+  it('efeitos retrô nascem desligados e o toggle do Menu persiste a escolha', () => {
     expect(useGameStore.getState().settings.zzfxEnabled).toBe(false);
     render(<App />);
     fireEvent.click(screen.getByRole('tab', { name: 'Menu' }));
-    const toggle = screen.getByLabelText(/Efeitos retrô ZzFX/);
+    const toggle = screen.getByLabelText(/Efeitos retrô \(opcional\)/);
     expect((toggle as HTMLInputElement).checked).toBe(false);
     fireEvent.click(toggle);
     expect(useGameStore.getState().settings.zzfxEnabled).toBe(true);
