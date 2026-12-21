@@ -5578,3 +5578,16 @@ body {
 .member-card .member-info strong {
   overflow-wrap: break-word;
 }
+
+/* ===== Unslop item 1 — nome quebrando na Equipe (21/12/2026) =====
+   A lista em 2 colunas (party verde clássica) não cabe no painel lateral
+   de ~392px: cada cartão fica com ~174px e, descontados padding/borda e o
+   ícone de 56px, sobram ~84px para o texto — "Charmeleon" a 16px precisa
+   de ~105px, então o nome quebrava e o cartão ficava alto/estreito mesmo
+   depois da correção da rev26. Uma coluna (como já era no mobile ≤760px)
+   dá ~266px ao texto: nome + tag PARCEIRO cabem numa linha. O botão de
+   abrir slot, filho direto da grade, também passa a ocupar a largura
+   toda em vez de meia coluna. */
+.team-list {
+  grid-template-columns: minmax(0, 1fr);
+}
