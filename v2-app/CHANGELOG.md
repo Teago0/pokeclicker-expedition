@@ -1,5 +1,16 @@
 # Changelog
 
+## [Não lançado] — Revisão 28.1: hotfix dos sprites minúsculos/parados
+
+- **Causa**: o build da revisão 28 saiu sem `VITE_BASE`, então os GIFs
+  eram buscados em `/anim/*.txt` (404 no GitHub Pages) e o PNG estático
+  herdava o padding proporcional do GIF — sprite minúsculo e parado no
+  inimigo, parceiro e Pokédex (achado do Renan/ledrão).
+- **Correção**: republicação com `VITE_BASE=/pokeclicker-expedition/v2/`
+  conferido no bundle + defesa no código: padding proporcional só com o
+  GIF na tela; fallback estático ocupa a caixa inteira.
+- Selo do Menu: revisão 28.1.
+
 ## [Não lançado] — Revisão 28: Unslop toast/números + Equipe em uma coluna (PRs #39, #41)
 
 - **Toast e números** (#39): aviso fora da grade de comandos/Mega e
