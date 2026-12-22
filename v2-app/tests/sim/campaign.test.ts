@@ -19,11 +19,11 @@ describe('simulação de campanha (bot casual sem Rebirth/Mega)', () => {
   it('ritmo: 1ª insígnia em minutos, campanha em horas (não dias de grind)', () => {
     expect(report.badgeTimes[0]).toBeGreaterThan(120);
     expect(report.badgeTimes[0]).toBeLessThan(900);
-    // Faixa da Fase 5: Liga sem Rebirth/Mega em 40–45 min de bot perfeito.
-    expect(report.totalSeconds).toBeGreaterThanOrEqual(40 * 60);
-    expect(report.totalSeconds).toBeLessThanOrEqual(45 * 60);
-    expect(prestigeGain(report.finalState.runLifetimeMoney, report.finalState.runBadges)).toBeGreaterThanOrEqual(19);
-    expect(prestigeGain(report.finalState.runLifetimeMoney, report.finalState.runBadges)).toBeLessThanOrEqual(23);
+    // Faixa da rev29 fatia 1 (proposta §6): Liga sem Rebirth/Mega em 35–50 min.
+    expect(report.totalSeconds).toBeGreaterThanOrEqual(35 * 60);
+    expect(report.totalSeconds).toBeLessThanOrEqual(50 * 60);
+    expect(prestigeGain(report.finalState.runLifetimeMoney, report.finalState.runBadges)).toBeGreaterThanOrEqual(20);
+    expect(prestigeGain(report.finalState.runLifetimeMoney, report.finalState.runBadges)).toBeLessThanOrEqual(28);
     expect(report.bossLosses).toBeLessThan(10);
   });
 
@@ -38,14 +38,14 @@ describe('simulação de campanha (bot casual sem Rebirth/Mega)', () => {
     expect(acceleration).toBeLessThanOrEqual(0.25);
   });
 
-  it('árvore completa acelera ~30–40%', () => {
+  it('árvore completa acelera ~25–40% (rev29: base mais forte, ganho relativo menor)', () => {
     const full = runSimulation(12, 20261215, {
       initialState: rebirthScenarioState(report.finalState, 'full'),
       useMega: true,
     });
     expect(full.leagueWon).toBe(true);
     const acceleration = 1 - full.totalSeconds / report.totalSeconds;
-    expect(acceleration).toBeGreaterThanOrEqual(0.3);
+    expect(acceleration).toBeGreaterThanOrEqual(0.25);
     expect(acceleration).toBeLessThanOrEqual(0.4);
   });
 

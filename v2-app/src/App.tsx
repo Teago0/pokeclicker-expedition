@@ -90,7 +90,7 @@ const TUTORIAL_STEPS = [
   { icon: '⚔️', title: 'Clique para atacar', text: 'Segure o botão Atacar, o Pokémon selvagem ou Espaço — tudo ataca na mesma cadência e enche a Sincronia.' },
   { icon: '◎', title: 'Capture manualmente', text: 'Use o botão Capturar (tecla C) a qualquer momento. A bola também é arremessada ao derrotar um selvagem.' },
   { icon: '👥', title: 'Seu time ataca sozinho', text: 'A primeira captura desbloqueia o dano automático do time. Monte a equipe dos seus favoritos!' },
-  { icon: '✦', title: 'Sincronia e Mega', text: `Segurar o ataque enche a Sincronia; cheia, ela ativa sozinha por ${BALANCE.synchrony.activeSeconds}s com dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}×. Com a Key Stone do Sr. Fuji (4ª insígnia), o medidor Mega em 100% libera a Mega Evolução.` },
+  { icon: '✦', title: 'Sincronia e Mega', text: `Segurar o ataque enche a Sincronia; cheia, ela ativa sozinha por ${BALANCE.synchrony.activeSeconds}s com dano ${formatDecimal(BALANCE.synchrony.damageMultiplier)}× e ₽ ${formatDecimal(BALANCE.synchrony.moneyMultiplier)}×. Com a Key Stone do Sr. Fuji (4ª insígnia), o medidor Mega em 100% libera a Mega Evolução.` },
   { icon: '⏱️', title: 'Ginásio tem timer', text: 'Ginásio e Liga têm tempo: se estourar, farme a rota e tente de novo, sem punição.' },
   { icon: '🔥', title: 'Rebirth pós-Liga', text: 'Após vencer a Liga, o Rebirth opcional rende PM para talentos — sua coleção nunca é apagada.' },
   { icon: '💾', title: 'Save e offline', text: 'O jogo salva sozinho e rende ₽, XP e capturas enquanto você está fora. Boa jornada!' },
@@ -620,7 +620,7 @@ export default function App() {
       const mult = activeBuff(state, kind, now);
       if (mult > 1) {
         chips.push({
-          label: `${label} ${mult}×`,
+          label: `${label} ${formatDecimal(mult)}×`,
           seconds: Math.max(0, Math.ceil((state.buffs[`${kind}Until`] - now) / 1000)),
         });
       }
@@ -1014,7 +1014,7 @@ export default function App() {
             <div className="meter-strip" aria-label="Medidores">
               <div
                 className={`meter-row ${syncOn ? 'is-active' : ''}`}
-                title={`Clique para encher. Cheia, ativa por ${BALANCE.synchrony.activeSeconds}s: dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}×.`}
+                title={`Clique para encher. Cheia, ativa por ${BALANCE.synchrony.activeSeconds}s: dano ${formatDecimal(BALANCE.synchrony.damageMultiplier)}× e ₽ ${formatDecimal(BALANCE.synchrony.moneyMultiplier)}×.`}
               >
                 <span>Sincronia{syncOn ? ' ativa!' : ''}</span>
                 <SegmentedBar
@@ -1025,8 +1025,8 @@ export default function App() {
               </div>
               <p className="meter-hint">
                 {syncOn
-                  ? `Sincronia ativa: dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}×!`
-                  : `Segure Atacar, o selvagem ou Espaço para encher a Sincronia: cheia, dano ${BALANCE.synchrony.damageMultiplier}× e ₽ ${BALANCE.synchrony.moneyMultiplier}× por ${BALANCE.synchrony.activeSeconds}s.`}
+                  ? `Sincronia ativa: dano ${formatDecimal(BALANCE.synchrony.damageMultiplier)}× e ₽ ${formatDecimal(BALANCE.synchrony.moneyMultiplier)}×!`
+                  : `Segure Atacar, o selvagem ou Espaço para encher a Sincronia: cheia, dano ${formatDecimal(BALANCE.synchrony.damageMultiplier)}× e ₽ ${formatDecimal(BALANCE.synchrony.moneyMultiplier)}× por ${BALANCE.synchrony.activeSeconds}s.`}
               </p>
               {(state.keyStone || state.megaStones.length > 0) && (
                 <div className={`meter-row ${state.megaMeter >= 100 && megaStone ? 'is-mega-ready' : ''}`}>
