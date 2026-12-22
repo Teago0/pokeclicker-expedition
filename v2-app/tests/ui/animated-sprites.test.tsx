@@ -105,4 +105,21 @@ describe('sprites animados Gen V', () => {
     fireEvent.error(img);
     expect(container.querySelector('img')?.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
   });
+
+  it('hotfix rev28: fetch do GIF falhando, PNG estático sem padding proporcional', async () => {
+    mockReducedMotion(false);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 404, text: async () => '' })),
+    );
+    // Espécie pequena (Pidgey): com o bug, o padding do GIF encolhia o PNG.
+    const { container } = render(
+      <PokemonSprite speciesId={16} size={168} alt="Pidgey" anchored animated />,
+    );
+    const img = container.querySelector('img') as HTMLImageElement;
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(img.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+    expect(img.getAttribute('data-animated')).toBeNull();
+    expect(img.style.padding).toBe('');
+  });
 });

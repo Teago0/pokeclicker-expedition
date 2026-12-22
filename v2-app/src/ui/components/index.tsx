@@ -285,7 +285,10 @@ export const PokemonSprite = memo(function PokemonSprite({
   // responsiva, object-fit: contain + padding proporcional a
   // max(largura,altura)/96 mantém o tamanho relativo entre espécies
   // (Bulbasaur pequeno, Charizard grande) com os pés na base da caixa.
-  const animPad = useAnimated
+  // Hotfix rev28: padding proporcional SÓ com o GIF na tela. Se o fetch
+  // falhar (ex.: base errada no build), o PNG estático ocupa a caixa
+  // inteira — nunca minúsculo com padding de GIF recortado.
+  const animPad = showingAnimated
     ? Math.max(0, (1 - Math.max(dims[0], dims[1]) / 96) / 2) * 100
     : 0;
   // Revisão 18: sprite Mega grande preenche a caixa e o drop-shadow do
@@ -303,7 +306,7 @@ export const PokemonSprite = memo(function PokemonSprite({
       draggable={false}
       data-animated={showingAnimated || undefined}
       style={
-        useAnimated || glowPad
+        showingAnimated || glowPad
           ? {
               padding: `${animPad * 2 + glowPad}% ${animPad + glowPad}% ${glowPad}%`,
               boxSizing: 'border-box',
