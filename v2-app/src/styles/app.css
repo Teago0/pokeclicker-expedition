@@ -5578,3 +5578,32 @@ body {
 .member-card .member-info strong {
   overflow-wrap: break-word;
 }
+
+/* ===== Unslop (18/12/2026) — toast fora da grade de comandos =====
+   Com bottom: 76px o toast ("Gastly escapou da bola!") caía sobre a
+   segunda linha da grade, cobrindo o botão Mega. A grade + linha de DPS
+   ocupam ~192px a partir da base no desktop; 204px deixa o aviso acima
+   dela, ainda transitório e sem capturar clique fora do fechar.
+   220px (não 204) porque a animação de entrada desce 14px e encostava
+   na grade. No mobile, 158px pelo mesmo motivo. */
+.stage-notices, .stage.is-boss .stage-notices {
+  bottom: 220px;
+}
+@media (max-width: 760px) {
+  .stage-notices, .stage.is-boss .stage-notices {
+    bottom: calc(158px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ===== Unslop item 1 — nome quebrando na Equipe (21/12/2026) =====
+   A lista em 2 colunas (party verde clássica) não cabe no painel lateral
+   de ~392px: cada cartão fica com ~174px e, descontados padding/borda e o
+   ícone de 56px, sobram ~84px para o texto — "Charmeleon" a 16px precisa
+   de ~105px, então o nome quebrava e o cartão ficava alto/estreito mesmo
+   depois da correção da rev26. Uma coluna (como já era no mobile ≤760px)
+   dá ~266px ao texto: nome + tag PARCEIRO cabem numa linha. O botão de
+   abrir slot, filho direto da grade, também passa a ocupar a largura
+   toda em vez de meia coluna. */
+.team-list {
+  grid-template-columns: minmax(0, 1fr);
+}

@@ -1,5 +1,13 @@
 # Changelog
 
+## [Não lançado] — Revisão 28: Unslop toast/números + Equipe em uma coluna (PRs #39, #41)
+
+- **Toast e números** (#39): aviso fora da grade de comandos/Mega e
+  decimais em pt-BR (vírgula) ao lado dos milhares com ponto.
+- **Equipe em uma coluna** (#41): nome do Pokémon sem quebrar em
+  duas linhas no painel lateral (item 1 do Unslop).
+- Selo do Menu: revisão 28.
+
 ## [Não lançado] — Revisão 27: cartão da Equipe (PR #38)
 
 - **Correção** (#38): botão do cartão da Equipe ocupa a largura toda
