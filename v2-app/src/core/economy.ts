@@ -29,6 +29,7 @@ export function priceOf(state: GameState, itemId: string): number {
     candiesBought: state.candiesBought,
     eggsBought: state.eggsBought,
     shopDiscount: shopDiscount(state),
+    referenceStage: rouletteCostStage(state),
   });
 }
 

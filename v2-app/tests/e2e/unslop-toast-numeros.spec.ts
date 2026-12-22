@@ -60,7 +60,8 @@ test('decimais com vírgula pt-BR e GIF animado (desktop)', async ({ page }) => 
 
   const dpsLine = await page.locator('.dps-line').innerText();
   expect(dpsLine).toMatch(/Clique [\d.]+,\d/);
-  expect(dpsLine).not.toMatch(/\d\.\d/);
+  // Ponto de milhar (1.234,5) é pt-BR correto; o que não pode é ponto decimal.
+  expect(dpsLine.replace(/\d{1,3}(\.\d{3})+,\d/g, '')).not.toMatch(/\d\.\d/);
   const attackSub = await page.locator('.command-attack .command-sub').innerText();
   expect(attackSub).toMatch(/^[\d.]+,\d de dano/);
 

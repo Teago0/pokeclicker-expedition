@@ -16,11 +16,11 @@ describe('fórmulas-semente (sem ajudantes)', () => {
     expect(moneyReward(enemyHp(5))).toBeGreaterThan(moneyReward(enemyHp(1)));
   });
 
-  it('upgrade de clique encarece e marcos dobram o dano', () => {
+  it('upgrade de clique encarece e marcos multiplicam ×1,6 (rev29 fatia 1)', () => {
     expect(clickUpgradeCost(1)).toBeGreaterThan(clickUpgradeCost(0));
     const before = clickDamage(9, 1);
     const after = clickDamage(10, 1);
-    expect(after).toBeGreaterThan(before * 1.8);
+    expect(after / before).toBeCloseTo((11 / 10) * BALANCE.click.milestoneMultiplier, 5);
   });
 
   it('roleta: lote limitado a 100 e custo crescente', () => {

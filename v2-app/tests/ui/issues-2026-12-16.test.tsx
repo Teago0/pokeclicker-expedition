@@ -7,6 +7,7 @@ import { BALANCE } from '../../src/config/balance';
 import type { GameState } from '../../src/core/types';
 import { exportSave } from '../../src/platform/savefile';
 import { useGameStore } from '../../src/store/gameStore';
+import { formatDecimal } from '../../src/ui/format';
 
 /**
  * Regressões do teste manual de 16/12/2026 (issues 1–8): loja aberta na
@@ -131,7 +132,7 @@ describe('issues do teste de 16/12/2026', () => {
     });
     render(<App />);
     expect(screen.getByText(/Segure Atacar.*para encher a Sincronia/)).toBeTruthy();
-    expect(screen.getByText(new RegExp(`dano ${BALANCE.synchrony.damageMultiplier}×`))).toBeTruthy();
+    expect(screen.getByText(new RegExp(`dano ${formatDecimal(BALANCE.synchrony.damageMultiplier)}×`))).toBeTruthy();
     expect(screen.getByText(/DPS \(base .* \+ tipo\/buffs\)/)).toBeTruthy();
   });
 

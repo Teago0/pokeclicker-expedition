@@ -1,5 +1,20 @@
 # Changelog
 
+## [Não lançado] — Revisão 29: balanceamento fatia 1 + decimais da Sincronia (PRs #44, #43)
+
+- **Redistribuição clique/time** (#44, fatia 1 da proposta de
+  balanceamento rev29): time bem mais forte (`dpsPerPower` 0,045→0,18
+  calibrado pela simulação), marcos de clique ×2→×1,6, slots 5/6 mais
+  baratos (₽18 mil/₽90 mil), Sincronia ×2,0 com tetos de grupo
+  (Sincronia ×2, Buffs ×3), X-Attack com preço dinâmico, Ultra Ball
+  ₽350/×4 e offline 0,6→0,3. Clique cai de 84–94% para 40–59% do DPS
+  do meio em diante; Liga do bot em 39,3 min, PM 20.
+- **Decimais pt-BR** (#43): multiplicadores da Sincronia e chips de
+  buff com vírgula (ex.: 1,8×), só exibição.
+- Publicada a partir da main com o hotfix 28.1, rebuild com
+  `VITE_BASE=/pokeclicker-expedition/v2/` conferido no bundle.
+- Selo do Menu: revisão 29.
+
 ## [Não lançado] — Revisão 28.1: hotfix dos sprites minúsculos/parados
 
 - **Causa**: o build da revisão 28 saiu sem `VITE_BASE`, então os GIFs

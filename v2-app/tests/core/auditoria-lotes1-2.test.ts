@@ -3,7 +3,7 @@ import { BALANCE, rouletteBatchCost } from '../../src/config/balance';
 import {
   chooseStarter, clickAttack, fleeBoss, newGame, startStoneChallenge, throwBall, tick,
 } from '../../src/core/engine';
-import { rouletteCostStage, spinRoulette, useItem } from '../../src/core/economy';
+import { priceOf, rouletteCostStage, spinRoulette, useItem } from '../../src/core/economy';
 import { stoneAction } from '../../src/core/progression';
 import { seededRng } from '../../src/core/rng';
 import type { GameState } from '../../src/core/types';
@@ -107,7 +107,7 @@ describe('auditoria Lote 1 — bugs graves', () => {
       (inv['great-ball'] ?? 0) * BALANCE.balls['great-ball'].price +
       (inv['rare-candy'] ?? 0) * BALANCE.items['rare-candy'] +
       (inv.egg ?? 0) * BALANCE.items.egg +
-      (inv['x-attack'] ?? 0) * BALANCE.items['x-attack'];
+      (inv['x-attack'] ?? 0) * priceOf(veteran, 'x-attack');
     const moneyGained = result.state.money - (veteran.money - result.cost);
     expect(itemValue + moneyGained).toBeLessThan(result.cost);
   });

@@ -27,4 +27,14 @@ describe('unslop — toast e números (18/12/2026)', () => {
     expect(rev24).toBeGreaterThan(-1);
     expect(fix).toBeGreaterThan(rev24);
   });
+
+  it('multiplicadores da Sincronia e chips de buff com vírgula (QA rev28)', () => {
+    expect(formatDecimal(2.5)).toBe('2,5');
+    expect(formatDecimal(1.8)).toBe('1,8');
+    const app = readFileSync(new URL('../../src/App.tsx', import.meta.url), 'utf8');
+    expect(app).not.toContain('${BALANCE.synchrony.damageMultiplier}×');
+    expect(app).not.toContain('${BALANCE.synchrony.moneyMultiplier}×');
+    expect(app).toContain('formatDecimal(BALANCE.synchrony.damageMultiplier)');
+    expect(app).toContain('formatDecimal(mult)');
+  });
 });
