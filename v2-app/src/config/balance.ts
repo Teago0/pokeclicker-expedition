@@ -66,8 +66,9 @@ export const BALANCE = {
     /** Upgrade de clique: custo = upgradeBaseCost * upgradeCostGrowth^nível, +1 dano. */
     upgradeBaseCost: 120,
     upgradeCostGrowth: 1.26,
-    /** Níveis em que o dano de clique dobra (marcos que saltam). */
+    /** Níveis-marco do clique: cada um multiplica o dano (rev29 fatia 1: ×1,6, não dobra). */
     milestoneLevels: [10, 25, 50, 100] as readonly number[],
+    milestoneMultiplier: 1.6,
     critChance: 0.05,
     critMultiplier: 3,
     /** Vantagem de tipo do parceiro contra o inimigo. */
@@ -78,12 +79,12 @@ export const BALANCE = {
   team: {
     /** Slots do time: 2 iniciais, até 6. Custo em ₽ por slot (índice = slot-1). */
     maxSlots: 6,
-    slotCosts: [0, 0, 400, 4_000, 30_000, 180_000] as readonly number[],
+    slotCosts: [0, 0, 400, 2_500, 18_000, 90_000] as readonly number[],
     /**
      * DPS de um membro = power * dpsPerPower * levelGrowth^(nível-1).
      * Sem ajudantes: é daqui que vem o idle. Shiny bate mais forte.
      */
-    dpsPerPower: 0.045,
+    dpsPerPower: 0.18,
     levelGrowth: 1.09,
     shinyDpsMultiplier: 1.5,
     maxLevel: 100,
@@ -94,9 +95,9 @@ export const BALANCE = {
     xpBase: 18,
     xpGrowth: 1.24,
     /** Dano de clique escala com nível e poder da espécie do parceiro. */
-    damagePerLevel: 0.05,
-    powerFactorBase: 0.75,
-    powerFactorDivisor: 40,
+    damagePerLevel: 0.035,
+    powerFactorBase: 0.85,
+    powerFactorDivisor: 60,
     /** HP do parceiro em batalha de chefe (placa só aparece aí, à direita). */
     hpBase: 60,
     hpPerLevel: 14,
@@ -117,7 +118,7 @@ export const BALANCE = {
   balls: {
     'poke-ball': { price: 30, multiplier: 1 },
     'great-ball': { price: 120, multiplier: 1.8 },
-    'ultra-ball': { price: 400, multiplier: 3 },
+    'ultra-ball': { price: 350, multiplier: 4 },
     'master-ball': { price: 0, multiplier: Number.POSITIVE_INFINITY },
   } as Record<string, { price: number; multiplier: number }>,
 
@@ -130,7 +131,6 @@ export const BALANCE = {
     'moon-stone': 800,
     'link-cable': 1_000,
     'rare-candy': 500,
-    'x-attack': 300,
     'lucky-egg': 600,
     'oran-berry': 150,
     'sacred-ash': 900,
@@ -141,11 +141,29 @@ export const BALANCE = {
 
   /** Buffs temporários: repetidos SOMAM duração (multiplicador é o maior). */
   buffs: {
-    xAttack: { multiplier: 2, seconds: 60 },
+    xAttack: { multiplier: 2, seconds: 45 },
     luckyEgg: { multiplier: 2, seconds: 300 },
     rouletteDamage: { multiplier: 3, seconds: 30 },
     rouletteMoney: { multiplier: 2, seconds: 60 },
     rouletteShiny: { multiplier: 8, seconds: 60 },
+  },
+
+  /**
+   * Grupos de multiplicadores com teto (rev29 fatia 1, ideia adaptada do
+   * PokéTide): dentro do grupo os bônus competem; nenhum grupo estoura o
+   * teto. Cartas são fatia futura — os tetos já moram aqui.
+   */
+  groups: {
+    synchronyCap: 2.0,
+    buffCap: 3.0,
+    cardClickCap: 0.60,
+    cardTeamCap: 0.80,
+    cardMoneyCap: 0.50,
+  },
+
+  /** X-Attack: preço dinâmico em KOs de renda da etapa de referência. */
+  itemsDynamic: {
+    xAttackPriceKills: 8,
   },
 
   eggs: {
@@ -230,7 +248,7 @@ export const BALANCE = {
   },
 
   offline: {
-    efficiency: 0.6,
+    efficiency: 0.3,
     capHours: 8,
     /** Tetos maiores vêm de talentos de prestígio (QoL horizontal, Fase 3). */
     prestigeCapHours: [12, 24] as readonly number[],
@@ -268,7 +286,7 @@ export const BALANCE = {
     decayDelayMs: 1000,
     respiroDelayMs: 3000,
     activeSeconds: 10,
-    damageMultiplier: 2.5,
+    damageMultiplier: 2.0,
     moneyMultiplier: 1.8,
     /** Carga Guardada: reserva que já nasce enchendo o próximo ciclo. */
     cargaReserveBonus: 40,
@@ -406,7 +424,7 @@ export function clickDamage(upgradeLevel: number, partnerLevel: number, partnerP
   const base = BALANCE.click.baseDamage + upgradeLevel;
   const levelFactor = 1 + BALANCE.partner.damagePerLevel * (partnerLevel - 1);
   const powerFactor = BALANCE.partner.powerFactorBase + partnerPower / BALANCE.partner.powerFactorDivisor;
-  return base * 2 ** milestones * levelFactor * powerFactor;
+  return base * BALANCE.click.milestoneMultiplier ** milestones * levelFactor * powerFactor;
 }
 
 /** DPS passivo de um membro do time (antes de tipo/buffs). */
@@ -429,10 +447,13 @@ export function xpForNextLevel(level: number): number {
 /** Preço de um item na loja, já com desconto de melhoria e escala de candy/ovo. */
 export function itemPrice(
   itemId: string,
-  opts: { candiesBought?: number; eggsBought?: number; shopDiscount?: number } = {},
+  opts: { candiesBought?: number; eggsBought?: number; shopDiscount?: number; referenceStage?: number } = {},
 ): number {
   const ball = BALANCE.balls[itemId];
   let price = ball ? ball.price : (BALANCE.items[itemId] ?? 0);
+  if (itemId === 'x-attack') {
+    price = BALANCE.itemsDynamic.xAttackPriceKills * moneyReward(enemyHp(opts.referenceStage ?? 1));
+  }
   if (itemId === 'rare-candy') price *= BALANCE.candyPriceGrowth ** (opts.candiesBought ?? 0);
   if (itemId === 'egg') price *= BALANCE.eggPriceGrowth ** (opts.eggsBought ?? 0);
   price *= 1 - (opts.shopDiscount ?? 0);

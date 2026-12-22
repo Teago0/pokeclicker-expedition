@@ -148,7 +148,10 @@ export function partner(state: GameState): MemberState | undefined {
 /** Multiplicador de buff ativo no instante `now` (1 = sem buff). */
 export function activeBuff(state: GameState, kind: 'damage' | 'money' | 'xp' | 'shiny', now: number): number {
   const until = state.buffs[`${kind}Until`];
-  return now < until ? state.buffs[`${kind}Mult`] : 1;
+  if (now >= until) return 1;
+  const mult = state.buffs[`${kind}Mult`];
+  // Grupo Buffs tem teto (rev29 fatia 1): X-Attack + Frenesi não passam de ×3.
+  return kind === 'damage' ? Math.min(mult, BALANCE.groups.buffCap) : mult;
 }
 
 /** Aplica/estende um buff: repetidos somam duração, vale o maior multiplicador. */
@@ -743,7 +746,7 @@ export function clickDamageNow(state: GameState, now: number): { damage: number;
     clickDamage(state.clickUpgradeLevel, p.level, partnerSpecies.power) *
     typeMult *
     activeBuff(state, 'damage', now) *
-    (synchronyActive(state, now) ? BALANCE.synchrony.damageMultiplier : 1) *
+    (synchronyActive(state, now) ? Math.min(BALANCE.synchrony.damageMultiplier, BALANCE.groups.synchronyCap) : 1) *
     megaDamageMultiplier(state, now);
   return { damage, matchup };
 }
