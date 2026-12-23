@@ -1,5 +1,14 @@
 # Changelog
 
+## [Não lançado] — Revisão 30: badge GRÁTIS da Roleta removido (PR #47)
+
+- **Unslop item 5, fatia mínima** (#47, Renan/ledrão): removido o badge
+  **GRÁTIS** do botão Roleta no HUD — o texto "giro grátis pronto!" já
+  diz o estado. CSS/pulso e badge REBIRTH intactos.
+- Publicada a partir da main pós-merge do #47, rebuild com
+  `VITE_BASE=/pokeclicker-expedition/v2/` conferido no bundle.
+- Selo do Menu: revisão 30.
+
 ## [Não lançado] — Revisão 29: balanceamento fatia 1 + decimais da Sincronia (PRs #44, #43)
 
 - **Redistribuição clique/time** (#44, fatia 1 da proposta de
