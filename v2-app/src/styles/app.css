@@ -5607,3 +5607,26 @@ body {
 .team-list {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* ===== Plataformas menores e centradas (23/12/2026) =====
+   Print do Thiago: elipse larga demais para o sprite (Charmeleon
+   encostado à esquerda da dele, Kakuna no canto da dele, plataforma
+   vazia sobrando). Causa medida: os sprites encolheram nas rodadas
+   responsivas (caixa 168/156px desktop, 133/129px mobile), mas as
+   plataformas ficaram nos tamanhos da rodada das "elipses GRANDES"
+   (308/296px desktop ≈ 1,9× a caixa; 196/190px mobile, encostando
+   uma na outra num palco de 352px). O centro já era o da caixa
+   (left: 50% + translateX(-50%)); com a elipse menor, o sprite
+   volta a ler como centrado nela. Âncoras (bottom) intactas:
+   plataforma atrás do sprite, parceiro de costas, inimigo e
+   chefe/ginásio nos mesmos lugares — só largura/altura mudam. */
+.enemy-platform { width: 232px; height: 58px; }
+.partner-platform { width: 220px; height: 55px; }
+.stage.is-boss .enemy-platform { width: 224px; height: 56px; }
+.stage.is-boss .partner-platform { width: 216px; height: 54px; }
+@media (max-width: 760px) {
+  .enemy-platform { width: 164px; height: 42px; }
+  .partner-platform { width: 158px; height: 40px; }
+  .stage.is-boss .enemy-platform { width: 148px; height: 38px; }
+  .stage.is-boss .partner-platform { width: 144px; height: 37px; }
+}
