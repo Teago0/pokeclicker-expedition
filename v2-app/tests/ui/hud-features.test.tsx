@@ -64,6 +64,8 @@ describe('Rodada UX — Roleta e Progresso no HUD', () => {
     render(<App />);
     const button = screen.getByRole('button', { name: /Roleta/ });
     expect(button.textContent).toContain('giro grátis pronto!');
+    // Unslop item 5: sem badge GRÁTIS redundante (o texto já diz o estado).
+    expect(button.textContent).not.toContain('GRÁTIS');
     expect(button.className).toContain('is-ready');
     fireEvent.click(button);
     expect(button.getAttribute('aria-pressed')).toBe('true');

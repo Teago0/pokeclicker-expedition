@@ -702,7 +702,6 @@ export default function App() {
               <strong>Roleta</strong>
               <small>{rouletteUnlocked ? (rouletteFree ? 'giro grátis pronto!' : `grátis em ${Math.floor(rouletteCooldownSec / 60)}:${String(rouletteCooldownSec % 60).padStart(2, '0')}`) : `${stageByIndex(BALANCE.unlocks.rouletteStage).name.split(' & ')[1] ?? stageByIndex(BALANCE.unlocks.rouletteStage).name} abre`}</small>
             </span>
-            {rouletteFree && <span className="hud-feature-badge">GRÁTIS</span>}
           </button>
           <button
             type="button"
