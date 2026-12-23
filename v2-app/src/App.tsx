@@ -98,6 +98,31 @@ const TUTORIAL_STEPS = [
   { icon: '💾', title: 'Save e offline', text: 'O jogo salva sozinho e rende ₽, XP e capturas enquanto você está fora. Boa jornada!' },
 ];
 
+
+/** Alterna uma regra; saindo de sempre/nunca, começa só com ela. */
+function toggleAutoRule(
+  config: GameState['autoCapture'],
+  key: 'shiny' | 'newSpecies' | 'rare',
+): GameState['autoCapture'] {
+  if (config.mode !== 'rules') {
+    return { ...config, mode: 'rules', shiny: false, newSpecies: false, rare: false, [key]: true };
+  }
+  return { ...config, [key]: !config[key] };
+}
+
+/** Rótulo curto do modo ativo da autobola (indicador junto do Capturar). */
+function autoCaptureLabel(config: GameState['autoCapture']): string {
+  if (!config || config.mode === 'always') return 'sempre';
+  if (config.mode === 'never') return 'nunca';
+  const parts: string[] = [];
+  if (config.shiny) parts.push('shiny');
+  if (config.newSpecies) parts.push('nova');
+  if (config.rare) {
+    parts.push(config.rareTier === 'legendary' ? 'lendário' : config.rareTier === 'rare' ? 'rara+' : 'muito rara+');
+  }
+  return parts.length > 0 ? parts.join(' ou ') : 'nunca (sem regra)';
+}
+
 export default function App() {
   const state = useGameStore((s) => s.state);
   const events = useGameStore((s) => s.events);
@@ -112,6 +137,8 @@ export default function App() {
   const fleeBoss = useGameStore((s) => s.fleeBoss);
   const travel = useGameStore((s) => s.travel);
   const throwBall = useGameStore((s) => s.throwBall);
+  const setAutoCapture = useGameStore((s) => s.setAutoCapture);
+  const [autoCaptureOpen, setAutoCaptureOpen] = useState(false);
   const setPartner = useGameStore((s) => s.setPartner);
   const applyItem = useGameStore((s) => s.useItem);
   const dismissOffline = useGameStore((s) => s.dismissOffline);
@@ -374,12 +401,20 @@ export default function App() {
         }
         // Toast/celebração esperam a animação: nada de spoiler com a bola no ar.
         setTimeout(() => {
+          // Um toast só: motivo + fallback + resultado (antes o "escapou"
+          // sobrescrevia o motivo no mesmo tick e o fallback sumia).
+          const parts: string[] = [];
+          if (event.autoReason) parts.push(`Pokébola automática: ${event.autoReason}`);
+          if (event.fallbackBall) {
+            parts.push(`Bola escolhida zerada — usei ${itemById(event.fallbackBall).name}.`);
+          }
           if (!event.success) {
-            showToast(`${speciesById(event.speciesId).name} escapou da bola!`);
+            parts.push(`${speciesById(event.speciesId).name} escapou da bola!`);
           }
           if (event.success && useGameStore.getState().state.totalCaptures === 1) {
-            showToast('Dano automático do time desbloqueado! Agora seus Pokémon atacam junto.');
+            parts.push('Dano automático do time desbloqueado! Agora seus Pokémon atacam junto.');
           }
+          if (parts.length > 0) showToast(parts.join(' '));
           if (event.success && event.isNew) {
             pushCelebration({
               title: 'Nova espécie!',
@@ -1138,8 +1173,8 @@ export default function App() {
                   : !effectiveBall
                     ? 'sem bolas comuns — compre na Mochila'
                     : effectiveBall !== state.selectedBall
-                      ? `${itemById(state.selectedBall).name} zerada — fallback`
-                      : 'lançar a bola agora'}
+                      ? `${itemById(state.selectedBall).name} zerada — fallback · auto: ${autoCaptureLabel(state.autoCapture)}`
+                      : `lançar agora · auto: ${autoCaptureLabel(state.autoCapture)}`}
               </span>
             </CommandButton>
             {megaStone ? (
@@ -1187,6 +1222,68 @@ export default function App() {
               Liga vencida! Progresso: talentos e Rebirth →
             </CommandButton>
           )}
+
+          <div className="autobola">
+            <button
+              type="button"
+              className="autobola-toggle"
+              aria-expanded={autoCaptureOpen}
+              onClick={() => setAutoCaptureOpen((open) => !open)}
+            >
+              Pokébola automática: <strong>{autoCaptureLabel(state.autoCapture)}</strong>
+              <span aria-hidden="true">{autoCaptureOpen ? ' ▴' : ' ▾'}</span>
+            </button>
+            {autoCaptureOpen && (
+              <div className="autobola-panel" role="group" aria-label="Configuração da Pokébola automática">
+                <div className="autobola-row">
+                  <button type="button" aria-pressed={state.autoCapture.mode === 'always'}
+                    className={state.autoCapture.mode === 'always' ? 'is-on' : ''}
+                    onClick={() => setAutoCapture({ ...state.autoCapture, mode: 'always' })}>
+                    Sempre
+                  </button>
+                  <button type="button" aria-pressed={state.autoCapture.mode === 'never'}
+                    className={state.autoCapture.mode === 'never' ? 'is-on' : ''}
+                    onClick={() => setAutoCapture({ ...state.autoCapture, mode: 'never' })}>
+                    Nunca
+                  </button>
+                </div>
+                <p className="autobola-hint">Ou só quando for (pode combinar):</p>
+                <div className="autobola-row">
+                  <button type="button" aria-pressed={state.autoCapture.mode === 'rules' && state.autoCapture.shiny}
+                    className={state.autoCapture.mode === 'rules' && state.autoCapture.shiny ? 'is-on' : ''}
+                    onClick={() => setAutoCapture(toggleAutoRule(state.autoCapture, 'shiny'))}>
+                    ✦ Shiny
+                  </button>
+                  <button type="button" aria-pressed={state.autoCapture.mode === 'rules' && state.autoCapture.newSpecies}
+                    className={state.autoCapture.mode === 'rules' && state.autoCapture.newSpecies ? 'is-on' : ''}
+                    onClick={() => setAutoCapture(toggleAutoRule(state.autoCapture, 'newSpecies'))}>
+                    Espécie nova
+                  </button>
+                  <button type="button" aria-pressed={state.autoCapture.mode === 'rules' && state.autoCapture.rare}
+                    className={state.autoCapture.mode === 'rules' && state.autoCapture.rare ? 'is-on' : ''}
+                    onClick={() => setAutoCapture(toggleAutoRule(state.autoCapture, 'rare'))}>
+                    Raridade alta
+                  </button>
+                </div>
+                {state.autoCapture.mode === 'rules' && state.autoCapture.rare && (
+                  <div className="autobola-row" role="radiogroup" aria-label="A partir de qual raridade">
+                    {([['rare', 'Rara'], ['very-rare', 'Muito rara'], ['legendary', 'Só lendário']] as const).map(([tier, label]) => (
+                      <button key={tier} type="button" role="radio"
+                        aria-checked={state.autoCapture.rareTier === tier}
+                        className={state.autoCapture.rareTier === tier ? 'is-on' : ''}
+                        onClick={() => setAutoCapture({ ...state.autoCapture, mode: 'rules', rareTier: tier })}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <p className="autobola-hint">
+                  Vale no KO e no retorno offline (espécie nova/raridade). O botão Capturar
+                  sempre lança na mão, e a Master Ball nunca sai sozinha.
+                </p>
+              </div>
+            )}
+          </div>
           <p className="dps-line tabular">
             <span className="sr-only">
               {`Clique ${formatDecimal(damageNow)}. ${teamAutoDamageUnlocked(state) ? `Time ${formatDecimal(dpsNow)} DPS` : 'Time sem dano automático'}. Pokédex ${state.dexCaught.filter((id) => id <= 151).length} de 151.`}

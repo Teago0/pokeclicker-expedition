@@ -100,6 +100,7 @@ interface GameStore {
   fleeBoss: () => void;
   travel: (stage: number) => void;
   setBall: (ball: BallId) => void;
+  setAutoCapture: (config: GameState['autoCapture']) => void;
   setPartner: (index: number) => void;
   renameMember: (index: number, nickname: string) => void;
   swapWithBox: (teamIndex: number, boxIndex: number) => void;
@@ -365,6 +366,7 @@ export const useGameStore = create<GameStore>((set, get) => {
       }
       apply({ ...get().state, selectedBall: ball });
     },
+    setAutoCapture: (config) => apply({ ...get().state, autoCapture: config }),
     setPartner: (index) => apply(setPartner(get().state, index)),
     renameMember: (index, nickname) => {
       const state = get().state;

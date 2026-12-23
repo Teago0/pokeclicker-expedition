@@ -71,9 +71,13 @@ export const BALANCE = {
     milestoneMultiplier: 1.6,
     critChance: 0.05,
     critMultiplier: 3,
-    /** Vantagem de tipo do parceiro contra o inimigo. */
-    superEffectiveMultiplier: 1.5,
-    notVeryEffectiveMultiplier: 0.75,
+    /**
+     * Vantagem de tipo do parceiro contra o inimigo (fatia 2, tipos
+     * suavizados): super ×1,6 recompensa cobertura; fraco ×0,6 pune de
+     * forma legível, sem parede. Vale para clique e time.
+     */
+    superEffectiveMultiplier: 1.6,
+    notVeryEffectiveMultiplier: 0.6,
   },
 
   team: {
@@ -156,6 +160,8 @@ export const BALANCE = {
   groups: {
     synchronyCap: 2.0,
     buffCap: 3.0,
+    /** Clamp do grupo Tipo (fatia 2): [mínimo, máximo] do multiplicador. */
+    typeCap: [0.3, 2.4] as readonly [number, number],
     cardClickCap: 0.60,
     cardTeamCap: 0.80,
     cardMoneyCap: 0.50,

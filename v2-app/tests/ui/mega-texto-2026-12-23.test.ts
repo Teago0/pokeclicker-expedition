@@ -12,7 +12,10 @@ const fix = css.slice(fixStart);
 
 describe('texto do botão Mega Evoluir legível', () => {
   it('correção vem depois do texto creme antigo', () => {
-    expect(fixStart).toBeGreaterThan(css.lastIndexOf('color: #fffbe6'));
+    // Autobola usa o mesmo creme depois; o que importa é a correção vir
+    // depois das regras antigas do Mega (creme sobre creme).
+    expect(fixStart).toBeGreaterThan(css.indexOf('.command-mega.is-ready'));
+    expect(fix).toContain('.command-grid .command-mega.is-active:disabled');
   });
 
   it('pronto em violeta escuro sobre creme, sub legível', () => {
