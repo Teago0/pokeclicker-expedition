@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { autoCaptureReason, chooseStarter, clickAttack, isRareSpecies, newGame, throwBall } from '../../src/core/engine';
 import { seededRng } from '../../src/core/rng';
@@ -90,5 +91,15 @@ describe('autobola: regras combináveis (OU)', () => {
     const clean = sanitize(junk as never, 1000).autoCapture;
     expect(clean.mode).toBe('always');
     expect(clean.rareTier).toBe('very-rare');
+  });
+
+  it('toast combina motivo + fallback + resultado num só (cross-review ledrão)', () => {
+    const app = readFileSync(new URL('../../src/App.tsx', import.meta.url), 'utf8');
+    expect(app).toContain("parts.push(`Pokébola automática: ${event.autoReason}`)");
+    expect(app).toContain('parts.push(`Bola escolhida zerada');
+    expect(app).toContain('escapou da bola!');
+    expect(app).toContain("showToast(parts.join(' '))");
+    const css = readFileSync(new URL('../../src/styles/app.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.autobola-panel \{[\s\S]*?position: absolute/);
   });
 });

@@ -5609,14 +5609,18 @@ body {
 }
 
 /* Autobola (2026-12-23): config junto do Capturar, caixa creme Gen III. */
-.autobola { margin-top: 8px; }
+.autobola { margin-top: 8px; position: relative; }
 .autobola-toggle {
   width: 100%; min-height: 40px; padding: 8px 12px; cursor: pointer;
   font: inherit; font-size: 13.5px; color: #2b2118; text-align: center;
   background: #fffbe6; border: 3px double #2b2118; border-radius: 8px;
 }
 .autobola-panel {
-  margin-top: 6px; padding: 10px; background: #fffbe6; color: #2b2118;
+  /* Overlay: abrir o painel não empurra a grade de comandos (regressão
+     e2e unslop-toast desktop, grade subia 56px sob o toast). */
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 40;
+  padding: 10px; background: #fffbe6; color: #2b2118;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.35);
   border: 3px double #2b2118; border-radius: 8px;
   display: flex; flex-direction: column; gap: 8px;
 }
@@ -5628,3 +5632,9 @@ body {
 }
 .autobola-row button.is-on { background: #2a75bb; color: #fffbe6; }
 .autobola-hint { margin: 0; font-size: 12.5px; line-height: 1.35; }
+
+/* Autobola no fluxo abaixo da grade sobe a grade ~56px no desktop; o
+   toast do palco sobe junto pra nunca cobrir os comandos. */
+@media (min-width: 761px) {
+  .stage-notices, .stage.is-boss .stage-notices { bottom: 276px; }
+}

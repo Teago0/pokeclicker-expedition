@@ -382,17 +382,20 @@ export default function App() {
         }
         // Toast/celebração esperam a animação: nada de spoiler com a bola no ar.
         setTimeout(() => {
-          if (event.autoReason) {
-            showToast(`Pokébola automática: ${event.autoReason}`);
-          } else if (event.fallbackBall) {
-            showToast(`Bola escolhida zerada — usei ${itemById(event.fallbackBall).name}.`);
+          // Um toast só: motivo + fallback + resultado (antes o "escapou"
+          // sobrescrevia o motivo no mesmo tick e o fallback sumia).
+          const parts: string[] = [];
+          if (event.autoReason) parts.push(`Pokébola automática: ${event.autoReason}`);
+          if (event.fallbackBall) {
+            parts.push(`Bola escolhida zerada — usei ${itemById(event.fallbackBall).name}.`);
           }
           if (!event.success) {
-            showToast(`${speciesById(event.speciesId).name} escapou da bola!`);
+            parts.push(`${speciesById(event.speciesId).name} escapou da bola!`);
           }
           if (event.success && useGameStore.getState().state.totalCaptures === 1) {
-            showToast('Dano automático do time desbloqueado! Agora seus Pokémon atacam junto.');
+            parts.push('Dano automático do time desbloqueado! Agora seus Pokémon atacam junto.');
           }
+          if (parts.length > 0) showToast(parts.join(' '));
           if (event.success && event.isNew) {
             pushCelebration({
               title: 'Nova espécie!',
@@ -1223,7 +1226,7 @@ export default function App() {
                     Raridade alta
                   </button>
                 </div>
-                {state.autoCapture.rare && (
+                {state.autoCapture.mode === 'rules' && state.autoCapture.rare && (
                   <div className="autobola-row" role="radiogroup" aria-label="A partir de qual raridade">
                     {([['rare', 'Rara'], ['very-rare', 'Muito rara'], ['legendary', 'Só lendário']] as const).map(([tier, label]) => (
                       <button key={tier} type="button" role="radio"
