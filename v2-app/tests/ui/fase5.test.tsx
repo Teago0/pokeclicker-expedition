@@ -271,7 +271,8 @@ describe('Fase 5 — fluxos críticos por cliques reais', () => {
       roulette: { freeReadyAt: 0, extrasToday: 0, extrasDay: '' },
     });
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /Progresso/ }));
+    // Botão do HUD (o CTA pós-Campeão também menciona Progresso).
+    fireEvent.click(screen.getByRole('button', { name: /Progresso.*PM/ }));
     fireEvent.click(screen.getByRole('button', { name: /Renascer por \d+ PM/ }));
     expect(screen.getAllByText(/Reseta:/).length).toBeGreaterThanOrEqual(1);
     fireEvent.click(screen.getByRole('button', { name: 'Renascer' }));

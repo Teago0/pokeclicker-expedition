@@ -1,5 +1,26 @@
 # Changelog
 
+## [Não lançado] — Revisão 31: palco Kanto Vivo + juice, plataformas/Mega, lote pequeno (PRs #52, #51, #50)
+
+- **Palco Kanto Vivo + juice** (#52, construção conjunta Renan/ledrão +
+  Thiago/Muse): cenário em camadas CSS por bioma (rota/grama, Floresta
+  de Viridian, Ginásio de Pewter), sprites heróis com sombra/contato,
+  placa de rota de madeira legível no mobile, deck de comandos console;
+  entrada do inimigo deslizando, dano na cor do tipo, burst no KO, HP
+  respondendo e pulsando quando baixo, captura com anel dourado.
+  Reduced-motion respeitado.
+- **Plataformas menores/centradas + texto do Mega** (#51): elipses
+  232/220px desktop, 164/158px mobile; texto do Mega pronto em violeta
+  escuro sobre creme e ativo em creme claro sobre o fundo roxo escuro.
+- **Lote pequeno** (#50): Progresso/talentos pausa a batalha, botão
+  Capturar mostra a bola que o lançamento realmente usa, CTA
+  pós-Campeão para talentos e Rebirth.
+- Fora desta revisão: fatia 2 de balanceamento (#48), aguardando
+  playtest e decisão da Sincronia.
+- Publicada a partir da integração dos três PRs sobre a revisão 30,
+  rebuild com `VITE_BASE=/pokeclicker-expedition/v2/` conferido no
+  bundle. Selo do Menu: revisão 31.
+
 ## [Não lançado] — Revisão 30: badge GRÁTIS da Roleta removido (PR #47)
 
 - **Unslop item 5, fatia mínima** (#47, Renan/ledrão): removido o badge
