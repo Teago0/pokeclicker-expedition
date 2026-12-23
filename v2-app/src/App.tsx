@@ -9,7 +9,7 @@ import { isLevitating } from './data/levitation';
 import type { GameEvent, GameState } from './core/types';
 import { itemById } from './data/items';
 import { IMPROVEMENTS } from './data/improvements';
-import { STARTER_IDS, speciesById, typeMatchup } from './data/pokemon';
+import { STARTER_IDS, TYPE_COLORS, speciesById, typeMatchup } from './data/pokemon';
 import { stageByIndex } from './data/routes';
 import { ParticleEngine } from './fx/particles';
 import {
@@ -56,6 +56,8 @@ interface FloatingNumber {
   y: number;
   drift: number;
   kind: 'damage' | 'money';
+  /** Cor do tipo primário do parceiro (juice fase 1); money ignora. */
+  color?: string;
 }
 
 interface Celebration {
@@ -280,8 +282,10 @@ export default function App() {
         const nowMs = Date.now();
         if (event.crit || nowMs - lastDamageFloaterAt.current >= 150) {
           lastDamageFloaterAt.current = nowMs;
+          const partnerNow = partner(useGameStore.getState().state);
           pushFloater(
           {
+            color: partnerNow ? TYPE_COLORS[speciesById(partnerNow.speciesId).types[0]] : undefined,
             text: `${Math.max(1, Math.round(event.damage))}${event.crit ? '!' : ''}`,
             crit: event.crit,
             superEffective,
@@ -307,6 +311,12 @@ export default function App() {
         }
       }
       if (event.type === 'enemyDefeated') {
+        if (canvas && particlesRef.current) {
+          const px = canvas.clientWidth * 0.69;
+          const py = canvas.clientHeight * 0.42;
+          particlesRef.current.ring(px, py, '#ffffff', 11, 170);
+          particlesRef.current.burst(px, py, '#ffe45e', 10, 'star', 0.9);
+        }
         // Revisão 5: sobre o sprite do inimigo, longe das placas de HP
         // (em x66/y20 o +₽ nascia sobre os números do databox no mobile).
         pushFloater(
@@ -878,7 +888,7 @@ export default function App() {
               onPointerCancel={stopHold}
               onContextMenu={(e) => e.preventDefault()}
             >
-              <span ref={enemyImpactRef} className="enemy-shake">
+              <span key={`${stage.index}-${state.totalKos}-${state.totalCaptures}-${enemy.id}-${state.boss ? 'boss' : 'route'}`} ref={enemyImpactRef} className="enemy-shake enemy-enter">
                 <PokemonSprite speciesId={enemy.id} shiny={state.enemy.shiny} size={168} alt="" anchored animated className={isLevitating(enemy.id) ? 'is-levitating' : 'is-grounded'} />
                 {impact && (
                   <span
@@ -920,6 +930,7 @@ export default function App() {
                   left: `${floater.x}%`,
                   top: `${floater.y}%`,
                   '--floater-drift': `${floater.drift}px`,
+                  '--floater-color': floater.color ?? '#fff7ae',
                 } as CSSProperties}
                 aria-hidden="true"
               >
