@@ -1,5 +1,16 @@
 # Changelog
 
+## [Não lançado] — Revisão 32: Unslop item 2 + ajustes QA ledrão (PR #55)
+
+- **Equipe 3x → 2x** (#55, Renan/ledrão): removida a coluna lateral
+  "Time" do desktop; ficam dock de troca rápida + painel Equipe.
+  Ovos migraram para o painel Equipe, visíveis também no mobile.
+- **Ajustes QA do ledrão**: `alt` do sprite inimigo com o nome da
+  espécie e placa de rota sem overlap com o databox em 761–960px.
+- Publicada a partir da integração do PR #55 sobre a revisão 31,
+  rebuild com `VITE_BASE=/pokeclicker-expedition/v2/` conferido no
+  bundle. Selo do Menu: revisão 32.
+
 ## [Não lançado] — Revisão 31: palco Kanto Vivo + juice, plataformas/Mega, lote pequeno, autobola, fatia 2 (PRs #52, #51, #50, #54, #48)
 
 - **Palco Kanto Vivo + juice** (#52, construção conjunta Renan/ledrão +

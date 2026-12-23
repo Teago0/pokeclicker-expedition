@@ -910,7 +910,7 @@ export default function App() {
               onContextMenu={(e) => e.preventDefault()}
             >
               <span key={`${stage.index}-${state.totalKos}-${state.totalCaptures}-${enemy.id}-${state.boss ? 'boss' : 'route'}`} ref={enemyImpactRef} className="enemy-shake enemy-enter">
-                <PokemonSprite speciesId={enemy.id} shiny={state.enemy.shiny} size={168} alt="" anchored animated className={isLevitating(enemy.id) ? 'is-levitating' : 'is-grounded'} />
+                <PokemonSprite speciesId={enemy.id} shiny={state.enemy.shiny} size={168} alt={enemy.name} anchored animated className={isLevitating(enemy.id) ? 'is-levitating' : 'is-grounded'} />
                 {impact && (
                   <span
                     key={impact.id}

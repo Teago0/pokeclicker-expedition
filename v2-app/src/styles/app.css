@@ -6092,3 +6092,10 @@ body {
   margin: 0;
 }
 .panel .egg-mini { font-size: 12px; }
+
+/* QA ledrão rev31 (23/12): em 761–960px o databox do inimigo cobria a
+   borda esquerda da placa de rota. Como no mobile, a placa vira letreiro
+   embaixo-direita, fora do databox e legível, sem overlap. */
+@media (min-width: 761px) and (max-width: 960px) {
+  .stage-route-card { top: auto; bottom: 14px; right: 10px; width: min(56%, 224px); max-width: min(56%, 224px); }
+}
