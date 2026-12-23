@@ -136,7 +136,9 @@ describe('Fase 4.5 — alma do v1 + limpeza do v2', () => {
     act(() => vi.advanceTimersByTime(3400));
     expect(screen.queryByRole('dialog', { name: /Mega Evolução/ })).toBeNull();
     expect(container.querySelector('.partner-sprite.mega-contour-glow')).toBeTruthy();
-    expect(container.querySelector('.team-mini.is-mega-partner')?.textContent).toContain('MEGA');
+    // Unslop item 2: a coluna lateral saiu; o Mega se lê no rótulo do parceiro no palco.
+    expect(container.querySelector('.team-column')).toBeNull();
+    expect(container.querySelector('.partner-label')?.textContent).toContain('Mega Charizard X');
   });
 
   it('placa da rota mostra nome e subtítulo completos sem ellipsis', () => {

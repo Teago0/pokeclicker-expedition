@@ -6062,3 +6062,40 @@ body {
 @media (min-width: 761px) {
   .stage-notices, .stage.is-boss .stage-notices { bottom: 276px; }
 }
+/* ===== Unslop item 2 — equipe renderizada 3x (23/12/2026) =====
+   A coluna lateral "Time" (cópia read-only do painel Equipe) saiu do
+   App.tsx: no desktop o time aparecia na coluna, no dock de troca rápida
+   e no TeamPanel. Ficam dock (ação, sob o palco) + painel (gestão).
+   O grid desktop vira 2 colunas e o palco — o protagonista — absorve os
+   ~206px + gap da coluna; a largura do painel lateral não muda, então os
+   nomes inteiros do item 1 seguem cabendo. Os ovos, único dado exclusivo
+   da coluna, migraram para o TeamPanel (também visíveis no mobile, onde
+   a coluna nunca aparecia). As regras antigas .team-column/.team-mini
+   ficam como CSS morto nesta fatia mínima: estão espalhadas em camadas
+   de override e removê-las é limpeza do protótipo de palco, não daqui. */
+@media (min-width: 1081px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 372px; }
+}
+@media (min-width: 1081px) and (max-width: 1240px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 348px; }
+}
+.panel .egg-mini-list {
+  margin-top: 12px;
+  border-top: 2px dotted rgb(46 46 62 / 0.4);
+  padding-top: 8px;
+  display: grid;
+  gap: 6px;
+}
+.panel .egg-mini-list .column-title {
+  color: var(--ink);
+  font-size: 14px;
+  margin: 0;
+}
+.panel .egg-mini { font-size: 12px; }
+
+/* QA ledrão rev31 (23/12): em 761–960px o databox do inimigo cobria a
+   borda esquerda da placa de rota. Como no mobile, a placa vira letreiro
+   embaixo-direita, fora do databox e legível, sem overlap. */
+@media (min-width: 761px) and (max-width: 960px) {
+  .stage-route-card { top: auto; bottom: 14px; right: 10px; width: min(56%, 224px); max-width: min(56%, 224px); }
+}

@@ -109,6 +109,11 @@ describe('QA ao vivo rev24 — filtros, toast e textos acessíveis', () => {
     expect(screen.getByRole('button', { name: /Capturar com Poké Ball, 0 no estoque/ })).toBeTruthy();
     expect(screen.getByText(/Progresso da meta: .*\. Rota: 50 de 80 KOs/)).toBeTruthy();
     expect(screen.getByText(/Clique .*\. Time .*\. Pokédex 1 de 151\./)).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'Charmander, nível 15, parceiro' })).toBeTruthy();
+    // Unslop item 2: a coluna lateral saiu; o parceiro se anuncia no dock
+    // (botão pressionado) e no cartão do painel Equipe.
+    expect(screen.getByRole('button', { name: 'Parceiro: Charmander', pressed: true })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /Selecionar Charmander, nível 15, parceiro/ }),
+    ).toBeTruthy();
   });
 });

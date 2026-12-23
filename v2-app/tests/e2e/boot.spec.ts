@@ -28,7 +28,9 @@ test('boot, inicial, batalha, menus e persistência', async ({ page }) => {
   for (let i = 0; i < 16; i++) await attack.click();
 
   await page.getByRole('tab', { name: 'Equipe' }).click();
-  await expect(page.getByText('Charmander').first()).toBeVisible();
+  // Unslop item 2: sem a coluna lateral, o 1º "Charmander" da página é o
+  // .partner-label oculto do palco; a asserção é sobre o painel Equipe.
+  await expect(page.getByRole('tabpanel').getByText('Charmander').first()).toBeVisible();
   await page.getByRole('tab', { name: 'Mochila' }).click();
   await expect(page.getByText('Bola de captura')).toBeVisible();
   await page.getByRole('tab', { name: 'Pokédex' }).click();
