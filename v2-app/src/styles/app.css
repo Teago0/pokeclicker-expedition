@@ -5746,11 +5746,24 @@ body {
   opacity: 0.9;
 }
 
-/* --- Sprites heróis + plataformas com contato --- */
-.enemy-sprite { right: 7%; top: 23%; }
-.enemy-sprite .pokemon-sprite { width: clamp(132px, 27vw, 190px); height: clamp(132px, 27vw, 190px); }
-.partner-stand { left: 6%; bottom: 7%; }
-.partner-sprite.partner-back { width: clamp(118px, 24vw, 176px); height: clamp(118px, 24vw, 176px); }
+/* --- Sprites heróis + plataformas com contato ---
+   QA 23/12: no palco desktop (632×260) o inimigo a top 23%/190px ficava
+   ~40% atrás do databox do parceiro (só existe em boss) e a cabeça do
+   parceiro (176/184px) sob o databox do inimigo. Correção sem voltar ao
+   tamanho rev30 (inimigo 168, parceiro 156): inimigo sobe e encosta na
+   direita, parceiro um pouco menor/mais baixo/esquerda, databoxes com
+   nudge para as bordas. Residual pequeno de caixa é inevitável num
+   palco de 260px com databoxes de ~100px (como nos jogos, a placa
+   morde a ponta da plataforma, não o corpo do sprite). */
+.enemy-sprite { right: 4%; top: 19%; }
+.enemy-sprite .pokemon-sprite { width: clamp(140px, 26vw, 184px); height: clamp(140px, 26vw, 184px); }
+.stage.is-boss .enemy-sprite { right: 4%; top: 0.5%; }
+.stage.is-boss .enemy-sprite .pokemon-sprite { width: clamp(148px, 24vw, 172px); height: clamp(148px, 24vw, 172px); }
+.partner-stand { left: 3%; bottom: 3%; }
+.partner-sprite.partner-back { width: clamp(128px, 22.5vw, 166px); height: clamp(128px, 22.5vw, 166px); }
+.stage.is-boss .partner-sprite.partner-back { width: clamp(128px, 22.5vw, 166px); height: clamp(128px, 22.5vw, 166px); }
+.enemy-plate { top: 18px; left: 18px; }
+.stage.is-boss .partner-plate { right: 12px; bottom: 6px; }
 .enemy-platform, .partner-platform {
   width: 228px; height: 57px;
   filter: drop-shadow(0 10px 8px rgb(20 34 25 / 0.35));
@@ -5819,11 +5832,25 @@ body {
   .enemy-sprite .pokemon-sprite { width: clamp(118px, 37vw, 150px); height: clamp(118px, 37vw, 150px); }
   .partner-stand { left: 2%; bottom: 8%; }
   .partner-sprite.partner-back { width: clamp(112px, 34vw, 142px); height: clamp(112px, 34vw, 142px); }
+  /* Boss mobile já tinha overlap mínimo no QA; não herdar o tamanho desktop. */
+  .stage.is-boss .enemy-sprite { right: 3%; top: 10%; }
+  .stage.is-boss .enemy-sprite .pokemon-sprite { width: clamp(118px, 33vw, 132px); height: clamp(118px, 33vw, 132px); }
+  .stage.is-boss .partner-sprite.partner-back { width: clamp(112px, 34vw, 142px); height: clamp(112px, 34vw, 142px); }
   .enemy-platform { width: 176px; height: 44px; }
   .partner-platform { width: 168px; height: 42px; }
-  .stage-route-card { max-width: 40%; padding: 5px 8px 6px; }
-  .stage-route-card .stage-route { font-size: 15px; }
-  .stage-route-card .stage-subtitle { font-size: 12px; }
+  /* QA 23/12: placa mobile ficava estreita/cortada na borda direita e o
+     subtítulo sumia (display:none antigo). Placa mais larga, respiro da
+     borda, nome da rota inteiro e subtítulo em até 2 linhas a 12px. */
+  /* Topo-direita fica sob o databox do inimigo (visual mais largo que o
+     rect); a placa vira letreiro de primeiro plano embaixo-direita, área
+     livre em rota (databox do parceiro só existe em boss, onde a placa
+     some pela regra da revisão 16). */
+  .stage-route-card { top: auto; bottom: 20px; right: 10px; max-width: 46%; padding: 6px 9px 7px; }
+  .stage-route-card .stage-route { font-size: 15px; line-height: 1.2; }
+  .stage-route-card .stage-subtitle {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow: hidden; font-size: 12px; line-height: 1.25;
+  }
   .command-grid { padding: 6px; border-radius: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
