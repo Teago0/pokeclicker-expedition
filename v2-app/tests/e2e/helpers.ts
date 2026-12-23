@@ -119,14 +119,26 @@ export async function expectAnimatedMovement(img: Locator, label: string): Promi
     'true',
     { timeout: 10_000 },
   );
-  const src = await img.getAttribute('src');
-  expect(src, `${label}: src animado deveria ser blob:`).toMatch(/^blob:/);
+  // data-animated vira 'true' um instante antes do src blob (corrida
+  // conhecida do loader); espera o blob em vez de ler uma vez só.
+  await expect
+    .poll(async () => img.getAttribute('src'), {
+      message: `${label}: src animado deveria ser blob:`,
+      timeout: 10_000,
+    })
+    .toMatch(/^blob:/);
   const naturalWidth = await img.evaluate((element) => (element as HTMLImageElement).naturalWidth);
   expect(naturalWidth, `${label}: imagem animada quebrada`).toBeGreaterThan(0);
 
   let bestFraction = 0;
   for (let attempt = 0; attempt < 4 && bestFraction <= 0.005; attempt++) {
-    const box = await img.boundingBox();
+    // Na transição de faint o img desmonta por um instante (flake
+    // conhecido "sprite sem bounding box"); espera o respawn remontar.
+    let box = await img.boundingBox();
+    for (let waited = 0; !box && waited < 5000; waited += 250) {
+      await img.page().waitForTimeout(250);
+      box = await img.boundingBox();
+    }
     if (!box) throw new Error(`${label}: sprite sem bounding box`);
     const clip = {
       x: Math.max(0, box.x),

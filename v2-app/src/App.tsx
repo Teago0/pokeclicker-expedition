@@ -804,46 +804,11 @@ export default function App() {
       </header>
 
       <div className="layout">
-        <aside className="team-column" aria-label="Time">
-          <h2 className="title-font column-title">Time</h2>
-          {state.team.map((member, index) => (
-            <div key={index} className={`team-mini ${index === state.partnerIndex ? 'is-partner' : ''} ${index === state.partnerIndex && megaForm ? 'is-mega-partner' : ''}`} role="group" aria-label={`${speciesById(member.speciesId).name}, nível ${member.level}${index === state.partnerIndex ? ', parceiro' : ''}`}>
-              <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={44} alt={speciesById(member.speciesId).name} />
-              <div>
-                <strong>
-                  {member.nickname || speciesById(member.speciesId).name}
-                  {member.shiny && ' ✦'}
-                  {index === state.partnerIndex && megaForm && <span className="mega-partner-tag">MEGA</span>}
-                </strong>
-                <span>
-                  Nv {member.level}
-                  {index === state.partnerIndex && ' · parceiro'}
-                </span>
-                <span className="team-mini-types">
-                  {speciesById(member.speciesId).types.map((t) => (
-                    <TypeChip key={t} type={t} />
-                  ))}
-                </span>
-                <SegmentedBar fraction={member.xp / xpForNextLevel(member.level)} color="var(--blue)" />
-              </div>
-            </div>
-          ))}
-          {state.eggs.length > 0 && (
-            <div className="egg-mini-list">
-              <h3 className="title-font column-title">Ovos</h3>
-              {state.eggs.map((egg, i) => (
-                <div key={i} className="egg-mini">
-                  <span className="item-icon-css item-icon-egg" aria-hidden="true" />
-                  <SegmentedBar fraction={egg.stepsDone / egg.stepsNeeded} color="var(--yellow)" />
-                  <span className="tabular">
-                    {Math.floor(egg.stepsDone)}/{egg.stepsNeeded}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </aside>
-
+        {/* Unslop item 2: sem coluna lateral do time. Ela era uma cópia
+            read-only do painel Equipe (nome/nível/tipos/XP) e fazia o time
+            aparecer 3x no desktop (coluna + dock + painel). Ficam o dock
+            de troca rápida sob o palco e o TeamPanel canônico; os ovos,
+            único dado exclusivo da coluna, vivem no TeamPanel. */}
         <section className="center-column">
           {dexDetailId !== null ? (
             <DexDetailScreen

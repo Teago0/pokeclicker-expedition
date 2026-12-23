@@ -161,6 +161,25 @@ function TeamPanelView({ state }: { state: GameState }) {
           </CommandButton>
         )}
       </div>
+      {state.eggs.length > 0 && (
+        <div className="egg-mini-list">
+          <h3 className="title-font column-title">Ovos</h3>
+          {state.eggs.map((egg, i) => (
+            <div
+              key={i}
+              className="egg-mini"
+              role="group"
+              aria-label={`Ovo, ${Math.floor(egg.stepsDone)} de ${egg.stepsNeeded} passos para chocar`}
+            >
+              <span className="item-icon-css item-icon-egg" aria-hidden="true" />
+              <SegmentedBar fraction={egg.stepsDone / egg.stepsNeeded} color="var(--yellow)" />
+              <span className="tabular" aria-hidden="true">
+                {Math.floor(egg.stepsDone)}/{egg.stepsNeeded}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       {menuOpen && selectedMember && selectedSpecies && (
         <div className="party-context" role="menu" aria-label={`Ações para ${selectedMember.nickname || selectedSpecies.name}`}>
           <p className="party-context-question">O que fazer com {selectedMember.nickname || selectedSpecies.name}?</p>
