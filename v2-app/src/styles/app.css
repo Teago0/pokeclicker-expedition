@@ -5757,12 +5757,20 @@ body {
    morde a ponta da plataforma, não o corpo do sprite). */
 .enemy-sprite { right: 4%; top: 19%; }
 .enemy-sprite .pokemon-sprite { width: clamp(140px, 26vw, 184px); height: clamp(140px, 26vw, 184px); }
-.stage.is-boss .enemy-sprite { right: 4%; top: 0.5%; }
+/* QA 23/12 (ciclo 11:43): espécie baixa no box (Geodude) no boss ficava
+   quase só com o topo acima do databox do parceiro; subir o inimigo
+   boss libera o corpo sem estourar o palco (a tinta tem margem no topo
+   do box). Mobile mantém o top próprio no bloco abaixo. */
+.stage.is-boss .enemy-sprite { right: 4%; top: -4%; }
 .stage.is-boss .enemy-sprite .pokemon-sprite { width: clamp(148px, 24vw, 172px); height: clamp(148px, 24vw, 172px); }
-.partner-stand { left: 3%; bottom: 3%; }
-.partner-sprite.partner-back { width: clamp(128px, 22.5vw, 166px); height: clamp(128px, 22.5vw, 166px); }
-.stage.is-boss .partner-sprite.partner-back { width: clamp(128px, 22.5vw, 166px); height: clamp(128px, 22.5vw, 166px); }
-.enemy-plate { top: 18px; left: 18px; }
+/* QA 23/12 (ciclo 11:43): cabeça do parceiro desktop sob o databox do
+   inimigo (46,4% do rect com tag de matchup, 27,7% sem). Parceiro
+   166->150px (segue herói), stand encosta na base e o databox sobe
+   para a borda: a placa morde só a ponta da cabeça/flor. */
+.partner-stand { left: 3%; bottom: 1%; }
+.partner-sprite.partner-back { width: clamp(128px, 22.5vw, 150px); height: clamp(128px, 22.5vw, 150px); }
+.stage.is-boss .partner-sprite.partner-back { width: clamp(128px, 22.5vw, 150px); height: clamp(128px, 22.5vw, 150px); }
+.enemy-plate { top: 10px; left: 14px; }
 .stage.is-boss .partner-plate { right: 12px; bottom: 6px; }
 .enemy-platform, .partner-platform {
   width: 228px; height: 57px;
@@ -5845,10 +5853,15 @@ body {
      rect); a placa vira letreiro de primeiro plano embaixo-direita, área
      livre em rota (databox do parceiro só existe em boss, onde a placa
      some pela regra da revisão 16). */
-  .stage-route-card { top: auto; bottom: 20px; right: 10px; max-width: 46%; padding: 6px 9px 7px; }
+  /* QA 23/12 (ciclo 11:43): o subtítulo completo ("Floresta de
+     Viridian — Bosque denso cheio de insetos") precisa de 3 linhas na
+     largura da placa; com clamp 2 truncava em "Bosque denso cheio
+     d…". Placa um pouco mais larga/baixa e clamp 3 mostram o texto
+     inteiro sem encostar no parceiro nem no toast (abaixo do palco). */
+  .stage-route-card { top: auto; bottom: 14px; right: 10px; max-width: 50%; padding: 6px 9px 7px; }
   .stage-route-card .stage-route { font-size: 15px; line-height: 1.2; }
   .stage-route-card .stage-subtitle {
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
     overflow: hidden; font-size: 12px; line-height: 1.25;
   }
   .command-grid { padding: 6px; border-radius: 14px; }
