@@ -7,7 +7,7 @@ import { prestigeAvailable, prestigeReward } from './core/prestige';
 import { canActivateMega, megaActive, partnerMegaStone, synchronyActive } from './core/talents';
 import { isLevitating } from './data/levitation';
 import type { GameEvent, GameState } from './core/types';
-import { itemById } from './data/items';
+import { BALL_IDS, itemById } from './data/items';
 import { IMPROVEMENTS } from './data/improvements';
 import { STARTER_IDS, speciesById, typeMatchup } from './data/pokemon';
 import { stageByIndex } from './data/routes';
@@ -205,6 +205,15 @@ export default function App() {
     acquireUiPause('pokedex-detail');
     return () => releaseUiPause('pokedex-detail');
   }, [dexDetailId, acquireUiPause, releaseUiPause]);
+
+  // Progresso/talentos também é leitura: sem pausa, o timer de chefe
+  // corria (e a auto-captura gastava bola) enquanto o jogador lia a
+  // árvore. Mesmo mecanismo da Pokédex; sair da aba retoma a batalha.
+  useEffect(() => {
+    if (tab !== 'progresso') return;
+    acquireUiPause('progresso');
+    return () => releaseUiPause('progresso');
+  }, [tab, acquireUiPause, releaseUiPause]);
 
   // “Sem bolas” avisa uma vez por período sem estoque. Repor bola comum
   // rearma o aviso; fechar o toast não faz ele voltar no próximo KO.
@@ -654,6 +663,18 @@ export default function App() {
   const rouletteFree = rouletteUnlocked && rouletteFreeReady(state, now);
   const rouletteCooldownSec = Math.max(0, Math.ceil((state.roulette.freeReadyAt - now) / 1000));
   const rebirthReady = prestigeAvailable(state);
+  // Bola que o lançamento manual realmente usa (mesma regra do engine):
+  // selecionada com estoque; Master só se selecionada de propósito;
+  // senão fallback para a primeira bola comum em estoque. O botão
+  // Capturar mostra ESSA bola — antes dizia "sem bolas" com a
+  // selecionada zerada mesmo havendo Great/Ultra no estoque.
+  const effectiveBall =
+    state.selectedBall === 'master-ball' && (state.inventory['master-ball'] ?? 0) > 0
+      ? 'master-ball'
+      : state.selectedBall !== 'master-ball' && (state.inventory[state.selectedBall] ?? 0) > 0
+        ? state.selectedBall
+        : BALL_IDS.find((id) => id !== 'master-ball' && (state.inventory[id] ?? 0) > 0) ?? null;
+  const captureBall = effectiveBall ?? state.selectedBall;
   const megaStone = partnerMegaStone(state);
   const megaForm = megaActive(state, now);
   const syncOn = synchronyActive(state, now);
@@ -1091,21 +1112,23 @@ export default function App() {
               </CommandButton>
             )}
             <CommandButton
-              aria-label={`Capturar com ${itemById(state.selectedBall).name}, ${state.inventory[state.selectedBall] ?? 0} no estoque`}
+              aria-label={`Capturar com ${itemById(captureBall).name}, ${state.inventory[captureBall] ?? 0} no estoque${effectiveBall && effectiveBall !== state.selectedBall ? ` (${itemById(state.selectedBall).name} zerada, usando fallback)` : ''}`}
               onClick={onThrowBall}
-              className={`command-capture ${(state.inventory[state.selectedBall] ?? 0) === 0 ? 'is-empty' : ''}`}
-              aria-disabled={(state.inventory[state.selectedBall] ?? 0) === 0}
+              className={`command-capture ${effectiveBall ? '' : 'is-empty'}`}
+              aria-disabled={!effectiveBall}
             >
               <span className="command-with-icon">
-                <ItemIcon itemId={state.selectedBall} size={24} />
-                Capturar · {itemById(state.selectedBall).name} ×{state.inventory[state.selectedBall] ?? 0}
+                <ItemIcon itemId={captureBall} size={24} />
+                Capturar · {itemById(captureBall).name} ×{state.inventory[captureBall] ?? 0}
               </span>
               <span className="command-sub">
                 {state.boss
                   ? 'chefe não é capturável'
-                  : (state.inventory[state.selectedBall] ?? 0) === 0
-                    ? 'sem bolas — compre na Mochila'
-                    : 'lançar a bola agora'}
+                  : !effectiveBall
+                    ? 'sem bolas comuns — compre na Mochila'
+                    : effectiveBall !== state.selectedBall
+                      ? `${itemById(state.selectedBall).name} zerada — fallback`
+                      : 'lançar a bola agora'}
               </span>
             </CommandButton>
             {megaStone ? (
@@ -1148,6 +1171,11 @@ export default function App() {
                 Próxima etapa: {stageByIndex(state.stage + 1).name} →
               </CommandButton>
             )}
+          {stage.kind === 'champion' && !state.boss && state.clearedStages.includes(stage.index) && (
+            <CommandButton className="next-stage-button" onClick={() => selectTab('progresso')}>
+              Liga vencida! Progresso: talentos e Rebirth →
+            </CommandButton>
+          )}
           <p className="dps-line tabular">
             <span className="sr-only">
               {`Clique ${formatDecimal(damageNow)}. ${teamAutoDamageUnlocked(state) ? `Time ${formatDecimal(dpsNow)} DPS` : 'Time sem dano automático'}. Pokédex ${state.dexCaught.filter((id) => id <= 151).length} de 151.`}
