@@ -5630,3 +5630,25 @@ body {
   .stage.is-boss .enemy-platform { width: 148px; height: 38px; }
   .stage.is-boss .partner-platform { width: 144px; height: 37px; }
 }
+
+/* ===== Texto do botão Mega legível (23/12/2026) =====
+   Print do Thiago: "Mega Evoluir! / Mega Charizard X pronta" quase
+   invisível. Causa: o estado is-ready herdou texto creme (#fffbe6)
+   da rodada em que o fundo do botão era roxo vivo; a rodada Gen III
+   trocou o fundo dos comandos para creme e o texto do Mega para
+   violeta, mas is-ready (especificidade maior) manteve o creme —
+   texto creme sobre fundo creme. Correção só na cor do texto, como
+   pedido: violeta bem escuro no pronto/ativo, sub legível, e o
+   desabilitado sem cair no cinza lavado dos demais comandos. */
+.command-grid .command-mega.is-ready,
+.command-grid .command-mega.is-active {
+  color: #4c1d95;
+}
+.command-grid .command-mega.is-ready .command-sub,
+.command-grid .command-mega.is-active .command-sub {
+  color: #5b21b6;
+  opacity: 0.92;
+}
+.command-grid .command-mega:disabled {
+  color: #6d28d9;
+}
