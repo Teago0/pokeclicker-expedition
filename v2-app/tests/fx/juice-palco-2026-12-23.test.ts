@@ -23,6 +23,13 @@ describe('juice do palco (fase 1)', () => {
     expect(app).toContain('TYPE_COLORS[speciesById(partnerNow.speciesId).types[0]]');
   });
 
+  it('placa de rota mobile quebra o título em vez de vazar do palco', () => {
+    const fix = css.slice(css.indexOf('placa de madeira cortada no mobile'));
+    expect(fix).toContain('width: min(56%, 224px)');
+    expect(fix).toContain('.stage-route-card .stage-route');
+    expect(fix).toContain('white-space: normal');
+  });
+
   it('reduced-motion desliga as animações novas', () => {
     const juice = css.slice(css.indexOf('Protótipo fase 1 — juice/apresentação'));
     expect(juice).toContain('@media (prefers-reduced-motion: reduce)');

@@ -5925,3 +5925,27 @@ body {
   .command-button { transition: none; }
   .command-button:active { transform: none; }
 }
+
+/* Print do Thiago (23/12): placa de madeira cortada no mobile. A regra
+   mobile antiga mantinha o título em nowrap, então ele vazava dos dois
+   lados da placa e da borda do palco. Título quebra em até 2 linhas,
+   placa um pouco mais larga e com respiro da borda direita. */
+@media (max-width: 760px) {
+  .stage-route-card {
+    right: 12px; bottom: 22px;
+    width: min(56%, 224px); max-width: min(56%, 224px);
+    box-sizing: border-box;
+  }
+  .stage-route-card .stage-route {
+    white-space: normal; overflow-wrap: break-word;
+    font-size: 14px; line-height: 1.18;
+  }
+  .stage-route-card .stage-subtitle {
+    white-space: normal; overflow-wrap: break-word;
+  }
+}
+@media (max-width: 360px) {
+  .stage-route-card { width: 58%; max-width: 58%; right: 10px; }
+  .stage-route-card .stage-route { font-size: 13px; }
+  .stage-route-card .stage-subtitle { -webkit-line-clamp: 3; }
+}
