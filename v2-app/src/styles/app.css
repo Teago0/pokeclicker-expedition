@@ -5607,3 +5607,24 @@ body {
 .team-list {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* Autobola (2026-12-23): config junto do Capturar, caixa creme Gen III. */
+.autobola { margin-top: 8px; }
+.autobola-toggle {
+  width: 100%; min-height: 40px; padding: 8px 12px; cursor: pointer;
+  font: inherit; font-size: 13.5px; color: #2b2118; text-align: center;
+  background: #fffbe6; border: 3px double #2b2118; border-radius: 8px;
+}
+.autobola-panel {
+  margin-top: 6px; padding: 10px; background: #fffbe6; color: #2b2118;
+  border: 3px double #2b2118; border-radius: 8px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.autobola-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.autobola-row button {
+  flex: 1 1 auto; min-height: 40px; padding: 8px 10px; cursor: pointer;
+  font: inherit; font-size: 13.5px; font-weight: 600; color: #2b2118;
+  background: #f3ead2; border: 2px solid #2b2118; border-radius: 6px;
+}
+.autobola-row button.is-on { background: #2a75bb; color: #fffbe6; }
+.autobola-hint { margin: 0; font-size: 12.5px; line-height: 1.35; }

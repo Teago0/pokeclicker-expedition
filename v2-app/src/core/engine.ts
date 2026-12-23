@@ -30,6 +30,7 @@ import {
   SCHEMA_VERSION,
   type BuffsState,
   type GameEvent,
+  type AutoCaptureConfig,
   type GameState,
   type MemberState,
 } from './types';
@@ -72,6 +73,7 @@ export function newGame(now: number): GameState {
     boss: null,
     inventory: { 'poke-ball': BALANCE.capture.startingBalls },
     selectedBall: 'poke-ball',
+    autoCapture: { mode: 'always', shiny: true, newSpecies: true, rare: false, rareTier: 'very-rare' },
     dexSeen: [],
     dexCaught: [],
     dexShiny: [],
@@ -441,6 +443,33 @@ function gainMoney(state: GameState, amount: number, now: number): GameState {
   };
 }
 
+/** Raridade alta pela régua do jogo: lendário ou chance base baixa. */
+export function isRareSpecies(speciesId: number, tier: AutoCaptureConfig['rareTier']): boolean {
+  const species = speciesById(speciesId);
+  if (species.legendary) return true;
+  if (tier === 'legendary') return false;
+  return species.captureChance <= (tier === 'rare' ? 0.08 : 0.05);
+}
+
+/**
+ * Motivo para a Pokébola automática sair neste selvagem, ou null para
+ * guardar a bola. Regras combinam em OU; sempre/nunca são atalhos.
+ */
+export function autoCaptureReason(state: GameState): string | null {
+  const config = state.autoCapture;
+  if (!config || config.mode === 'always') return 'sempre';
+  if (config.mode === 'never') return null;
+  const reasons: string[] = [];
+  if (config.shiny && state.enemy.shiny) reasons.push('shiny!');
+  if (config.newSpecies && !state.dexCaught.includes(state.enemy.speciesId)) {
+    reasons.push('espécie nova');
+  }
+  if (config.rare && isRareSpecies(state.enemy.speciesId, config.rareTier)) {
+    reasons.push(speciesById(state.enemy.speciesId).legendary ? 'lendário!' : 'raridade alta');
+  }
+  return reasons.length > 0 ? reasons.join(' + ') : null;
+}
+
 /** Tenta capturar o selvagem derrotado com a bola escolhida (consome a bola). */
 function attemptCapture(
   state: GameState,
@@ -448,6 +477,10 @@ function attemptCapture(
   events: GameEvent[],
   manual = false,
 ): GameState {
+  // Config da autobola: fora das regras, o KO não gasta bola nenhuma.
+  // Lançamento manual (Capturar) ignora a config — decisão do jogador.
+  const autoReason = manual ? undefined : autoCaptureReason(state);
+  if (!manual && !autoReason) return state;
   // Auditoria 16/12: a captura AUTOMÁTICA (KO) nunca gasta Master Ball —
   // nem como fallback, nem se ela estiver selecionada. Master só sai no
   // lançamento manual (Capturar/tecla C) com ela selecionada de propósito.
@@ -463,6 +496,7 @@ function attemptCapture(
     events.push({ type: 'captureSkipped', masterOnly: (state.inventory['master-ball'] ?? 0) > 0 });
     return state;
   }
+  const fallbackBall = ball !== state.selectedBall ? ball : undefined;
   const count = state.inventory[ball] ?? 0;
   const species = speciesById(state.enemy.speciesId);
   const multiplier = BALANCE.balls[ball].multiplier;
@@ -509,6 +543,7 @@ function attemptCapture(
     events.push({
       type: 'captureAttempt', speciesId: species.id, ball, success: false,
       shiny: state.enemy.shiny, isNew: false, toBox: false,
+      autoReason: !autoReason || autoReason === 'sempre' ? undefined : autoReason, fallbackBall,
     });
     return next;
   }
@@ -523,6 +558,7 @@ function attemptCapture(
   events.push({
     type: 'captureAttempt', speciesId: species.id, ball, success: true,
     shiny: state.enemy.shiny, isNew: added.isNew, toBox: added.toBox,
+    autoReason: !autoReason || autoReason === 'sempre' ? undefined : autoReason, fallbackBall,
   });
   return next;
 }

@@ -1,7 +1,7 @@
 import { BALANCE, enemyHp, moneyReward, xpReward } from '../config/balance';
 import { speciesById } from '../data/pokemon';
 import { stageByIndex } from '../data/routes';
-import { addCapturedMember, advanceEggs, applyBuff, gainTeamXp, spawnEnemy, teamDps } from './engine';
+import { addCapturedMember, advanceEggs, applyBuff, gainTeamXp, isRareSpecies, spawnEnemy, teamDps } from './engine';
 import { hasTalent, keystoneActive } from './talents';
 import type { Rng } from './rng';
 import type { GameEvent, GameState } from './types';
@@ -100,6 +100,17 @@ export function applyOffline(
   let ballsUsed = 0;
   const offlineBallOrder = ['poke-ball', 'great-ball', 'ultra-ball'] as const;
   for (let i = 0; i < rolls && captures.length < BALANCE.offline.maxCaptures; i++) {
+    // Autobola offline segue a config: nunca = nenhuma; regras = só
+    // espécie nova/raridade (shiny offline só se revela no sucesso).
+    const config = next.autoCapture;
+    if (config?.mode === 'never') break;
+    const speciesId = stage.spawnIds[Math.floor(rng.next() * stage.spawnIds.length)];
+    if (config?.mode === 'rules') {
+      const wants =
+        (config.newSpecies && !next.dexCaught.includes(speciesId)) ||
+        (config.rare && isRareSpecies(speciesId, config.rareTier));
+      if (!wants) continue;
+    }
     // Offline usa o estoque de verdade: cada tentativa consome 1 bola,
     // na selecionada quando houver, senão na comum mais barata disponível.
     // Master Ball é coleção/segurança do jogador e nunca sai sozinha.
@@ -114,7 +125,6 @@ export function applyOffline(
       inventory: { ...next.inventory, [ball]: (next.inventory[ball] ?? 0) - 1 },
     };
     ballsUsed += 1;
-    const speciesId = stage.spawnIds[Math.floor(rng.next() * stage.spawnIds.length)];
     const species = speciesById(speciesId);
     const chance = Math.min(
       BALANCE.capture.maxChance,
