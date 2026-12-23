@@ -154,6 +154,22 @@ export function activeBuff(state: GameState, kind: 'damage' | 'money' | 'xp' | '
   return kind === 'damage' ? Math.min(mult, BALANCE.groups.buffCap) : mult;
 }
 
+/**
+ * Multiplicador do grupo Tipo (fatia 2, tipos suavizados): super ×1,6,
+ * fraco ×0,6, neutro ×1 — sempre dentro do clamp [0,3–2,4] do balance,
+ * preparando o terreno para tipo duplo/imunidade um dia.
+ */
+export function typeMultiplier(matchup: 'super' | 'neutral' | 'weak'): number {
+  const raw =
+    matchup === 'super'
+      ? BALANCE.click.superEffectiveMultiplier
+      : matchup === 'weak'
+        ? BALANCE.click.notVeryEffectiveMultiplier
+        : 1;
+  const [min, max] = BALANCE.groups.typeCap;
+  return Math.min(max, Math.max(min, raw));
+}
+
 /** Aplica/estende um buff: repetidos somam duração, vale o maior multiplicador. */
 export function applyBuff(
   state: GameState,
@@ -736,12 +752,7 @@ export function clickDamageNow(state: GameState, now: number): { damage: number;
   const enemySpecies = speciesById(state.enemy.speciesId);
   const mega = megaActive(state, now);
   const matchup = typeMatchup(mega ? mega.megaTypes : partnerSpecies.types, enemySpecies.types);
-  const typeMult =
-    matchup === 'super'
-      ? BALANCE.click.superEffectiveMultiplier
-      : matchup === 'weak'
-        ? BALANCE.click.notVeryEffectiveMultiplier
-        : 1;
+  const typeMult = typeMultiplier(matchup);
   const damage =
     clickDamage(state.clickUpgradeLevel, p.level, partnerSpecies.power) *
     typeMult *
@@ -879,12 +890,7 @@ export function teamDps(state: GameState, now: number): number {
     const species = speciesById(member.speciesId);
     const isMegaPartner = mega !== null && index === state.partnerIndex;
     const matchup = typeMatchup(isMegaPartner ? mega.megaTypes : species.types, enemySpecies.types);
-    const typeMult =
-      matchup === 'super'
-        ? BALANCE.click.superEffectiveMultiplier
-        : matchup === 'weak'
-          ? BALANCE.click.notVeryEffectiveMultiplier
-          : 1;
+    const typeMult = typeMultiplier(matchup);
     return (
       sum +
       memberDps(species.power, member.level, member.shiny) *
