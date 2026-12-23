@@ -213,6 +213,18 @@ export function sanitize(state: Partial<GameState>, now: number): GameState {
   if (!['poke-ball', 'great-ball', 'ultra-ball', 'master-ball'].includes(merged.selectedBall)) {
     merged.selectedBall = 'poke-ball';
   }
+  // Autobola: save antigo sem o campo mantém o comportamento de sempre.
+  const autoCapture = merged.autoCapture as Partial<GameState['autoCapture']> | undefined;
+  merged.autoCapture = {
+    mode: autoCapture?.mode === 'rules' || autoCapture?.mode === 'never' ? autoCapture.mode : 'always',
+    shiny: autoCapture?.shiny !== false,
+    newSpecies: autoCapture?.newSpecies !== false,
+    rare: autoCapture?.rare === true,
+    rareTier:
+      autoCapture?.rareTier === 'rare' || autoCapture?.rareTier === 'legendary'
+        ? autoCapture.rareTier
+        : 'very-rare',
+  };
   const enemyValid = !!merged.enemy &&
     Number.isInteger(merged.enemy.speciesId) &&
     merged.enemy.speciesId >= 1 && merged.enemy.speciesId <= 212 &&

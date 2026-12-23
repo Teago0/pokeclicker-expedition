@@ -209,7 +209,7 @@ describe('Marco 3.1 — soft-lock da Mega e failsafe de overlays', () => {
     const capture = screen.getByRole('button', { name: /Capturar/ });
     expect(capture.className).toContain('is-empty');
     expect(capture.getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByText(/sem bolas — compre na Mochila/)).toBeTruthy();
+    expect(screen.getByText(/sem bolas comuns — compre na Mochila/)).toBeTruthy();
     fireEvent.click(capture);
     expect(useGameStore.getState().toast).toMatch(/Sem Pokébolas|sem bolas/i);
 

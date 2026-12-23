@@ -60,6 +60,20 @@ export interface EggState {
   stepsNeeded: number;
 }
 
+/** Captura automática no KO: atalhos sempre/nunca ou regras combináveis (OU). */
+export interface AutoCaptureConfig {
+  mode: 'always' | 'rules' | 'never';
+  shiny: boolean;
+  newSpecies: boolean;
+  rare: boolean;
+  /** Corte de raridade: rara (chance ≤8%), muito rara (≤5%) ou só lendário. */
+  rareTier: 'rare' | 'very-rare' | 'legendary';
+}
+
+export const DEFAULT_AUTO_CAPTURE: AutoCaptureConfig = {
+  mode: 'always', shiny: true, newSpecies: true, rare: false, rareTier: 'very-rare',
+};
+
 export interface GameState {
   schemaVersion: number;
   /** false até o jogador escolher o inicial. */
@@ -88,6 +102,8 @@ export interface GameState {
   boss: BossBattle | null;
   inventory: Record<string, number>;
   selectedBall: BallId;
+  /** Config da Pokébola automática (ausente em save antigo = sempre). */
+  autoCapture: AutoCaptureConfig;
   /** Pokédex — coleção sagrada, nunca reseta no Rebirth. */
   dexSeen: number[];
   dexCaught: number[];
@@ -177,6 +193,10 @@ export type GameEvent =
       shiny: boolean;
       isNew: boolean;
       toBox: boolean;
+      /** Motivo do lançamento automático ("shiny!", "espécie nova"…). */
+      autoReason?: string;
+      /** Bola escolhida zerada: caiu para esta comum (avisar, nunca calado). */
+      fallbackBall?: string;
     }
   | { type: 'stageCleared'; stage: number; eventText?: string }
   | { type: 'stageAdvanced'; stage: number }

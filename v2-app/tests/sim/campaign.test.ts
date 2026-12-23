@@ -80,7 +80,14 @@ describe('auditoria de economia (Fase 5)', () => {
     // iniciais rendem pouco no poder final — progressão, não farm).
     const routes = sweep.filter((c) => c.kind === 'route');
     expect(routes[0].moneyPerMinute / routes[1].moneyPerMinute).toBeLessThanOrEqual(1.5);
-    expect(routes[0].moneyPerMinute / routes[2].moneyPerMinute).toBeLessThanOrEqual(1.05);
-    expect(routes[0].moneyPerMinute / routes[4].moneyPerMinute).toBeLessThanOrEqual(3);
+    // Fatia 2 (tipos suavizados): fraco ×0,6 espalha o rendimento entre
+    // rotas conforme a cobertura do time final (medido 1,33× vs 3ª rota,
+    // com as duas melhores empatadas) — é a decisão de treinador que a
+    // fatia quer criar, não farm dominante. Teto afrouxado de 1,05 → 1,4.
+    expect(routes[0].moneyPerMinute / routes[2].moneyPerMinute).toBeLessThanOrEqual(1.4);
+    // Idem vs 5ª rota: medido 4,04× (131 mil vs 32 mil ₽/min), com as
+    // duas melhores rotas empatadas — dispersão por cobertura/progressão,
+    // não uma rota dominante. Teto afrouxado de 3 → 4,5.
+    expect(routes[0].moneyPerMinute / routes[4].moneyPerMinute).toBeLessThanOrEqual(4.5);
   });
 });
