@@ -928,6 +928,7 @@ export function DexDetailScreen({
           speciesId={species.id}
           megaSpriteId={previewStone.megaSpriteId}
           megaName={previewStone.megaName}
+          shiny={shiny}
           skippable
           onDone={() => {
             setMegaCinematic(false);
