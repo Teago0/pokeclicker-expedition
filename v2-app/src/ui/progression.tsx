@@ -23,12 +23,14 @@ export function MegaCinematic({
   speciesId,
   megaSpriteId,
   megaName,
+  shiny,
   skippable,
   onDone,
 }: {
   speciesId: number;
   megaSpriteId: number;
   megaName: string;
+  shiny: boolean;
   skippable: boolean;
   onDone: () => void;
 }) {
@@ -44,7 +46,7 @@ export function MegaCinematic({
     >
       <div className="mega-stage" aria-hidden="true">
       <div className="mega-charge">
-        <PokemonSprite speciesId={speciesId} size={210} className="mega-charge-sprite" alt="" animated />
+        <PokemonSprite speciesId={speciesId} shiny={shiny} size={210} className="mega-charge-sprite" alt="" animated />
         <span className="mega-sparks">
           {Array.from({ length: 10 }, (_, i) => (
             <span key={i} className={`mega-spark spark-${i}`} />
@@ -102,7 +104,7 @@ export function MegaCinematic({
       </div>
       <div className="mega-flash" aria-hidden="true" />
       <div className="mega-reveal" aria-hidden="true">
-        <PokemonSprite speciesId={megaSpriteId} size={236} className="mega-contour-glow" alt="" anchored animated />
+        <PokemonSprite speciesId={megaSpriteId} shiny={shiny} size={236} className="mega-contour-glow" alt="" anchored animated />
         <span className="mega-reveal-stars">
           {Array.from({ length: 8 }, (_, i) => (
             <span key={i} className={`mega-star star-${i}`}>✦</span>
