@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App';
 import { RollingMoney } from '../../src/ui/rollingMoney';
@@ -50,6 +50,8 @@ describe('pacote de beleza — HUD e som opcional', () => {
     expect(document.querySelectorAll('.rolling-digit')).toHaveLength(5);
 
     rerender(<RollingMoney value={12346} />);
+    // Throttle visual ~10/s (rev35): valor novo entra após a janela.
+    act(() => { vi.advanceTimersByTime(150); });
     expect(screen.getByLabelText('Dinheiro: ₽ 12.346')).toBeTruthy();
     const columns = document.querySelectorAll<HTMLElement>('.rolling-digit-column');
     expect(columns[columns.length - 1].style.transform).toBe('translateY(-6em)');

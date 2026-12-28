@@ -86,7 +86,7 @@ describe('micro-rodada visual', () => {
     expect(container.querySelector('.partner-plate')).toBeNull();
   });
 
-  it('celebração de evolução vive no shell, fora da arena e dos comandos', () => {
+  it('evolução tier 4 é cena no palco com diálogo, fora dos comandos', () => {
     seed({ stage: 3, boss: null });
     const { container } = render(<App />);
     act(() =>
@@ -94,16 +94,20 @@ describe('micro-rodada visual', () => {
         events: [{ seq: 9101, event: { type: 'evolved', fromId: 13, toId: 14 } }],
       }),
     );
-    const stack = container.querySelector('.game-shell > .stage-notices .celebration-stack');
-    expect(stack).not.toBeNull();
-    expect(stack?.textContent).toContain('Weedle evoluiu para Kakuna!');
+    const scene = container.querySelector('.stage .evolution-scene');
+    expect(scene).not.toBeNull();
+    expect(scene?.textContent).toContain('está evoluindo!');
+    // Clique acelera pra revelação com diálogo clássico.
+    act(() => { (scene as HTMLElement).click(); });
+    expect(container.querySelector('.evolution-dialogue')?.textContent)
+      .toContain('Weedle evoluiu para Kakuna!');
     // Nunca dentro/perto do grid de comandos (Atacar/Capturar/Mega).
-    expect(container.querySelector('.command-grid .celebration-stack')).toBeNull();
+    expect(container.querySelector('.command-grid .evolution-scene')).toBeNull();
     expect(container.querySelector('.command-grid .toast')).toBeNull();
     expect(screen.getAllByRole('button', { name: /Atacar/ }).length).toBeGreaterThan(0);
     // Some sozinha (failsafe de 6s) e no máximo 2 simultâneas (slice no push).
     act(() => vi.advanceTimersByTime(6100));
-    expect(container.querySelector('.celebration-stack')).toBeNull();
+    expect(container.querySelector('.evolution-scene')).toBeNull();
     const css = readFileSync('src/styles/app.css', 'utf8');
     const micro = css.slice(css.indexOf('Micro-rodada visual'));
     expect(micro).toMatch(/\.stage-notices \{[^}]*position: absolute; left: 14px; top: 124px;/);
