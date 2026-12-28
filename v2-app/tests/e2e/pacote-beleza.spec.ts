@@ -61,13 +61,13 @@ test('pacote de beleza: GIF continua animado e reduced-motion desliga o flash', 
   await expectNoHorizontalOverflow(page);
 });
 
-test('UI fangame: party overlay, equipe verde com apelido e Pokédex paginada', async ({ page }) => {
+test('UI fangame: sem dock sob o palco, equipe verde com apelido e Pokédex paginada', async ({ page }) => {
   const failures = trackNetworkFailures(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedFixture(page, 'save-rev21-meio.json');
   await page.goto('./');
   await dismissOfflineReport(page);
-  await expect(page.locator('.party-overlay button').first()).toBeVisible();
+  await expect(page.locator('.party-overlay')).toHaveCount(0);
   await expect(page.locator('.enemy-type-chips .type-chip').first()).toBeVisible();
   await page.screenshot({ path: 'test-results/ui-fangame-desktop.png' });
 

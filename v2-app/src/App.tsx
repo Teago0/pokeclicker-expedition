@@ -139,7 +139,6 @@ export default function App() {
   const throwBall = useGameStore((s) => s.throwBall);
   const setAutoCapture = useGameStore((s) => s.setAutoCapture);
   const [autoCaptureOpen, setAutoCaptureOpen] = useState(false);
-  const setPartner = useGameStore((s) => s.setPartner);
   const applyItem = useGameStore((s) => s.useItem);
   const dismissOffline = useGameStore((s) => s.dismissOffline);
   const acceptLegacy = useGameStore((s) => s.acceptLegacy);
@@ -810,8 +809,9 @@ export default function App() {
       <div className="layout">
         {/* Unslop item 2: sem coluna lateral do time. Ela era uma cópia
             read-only do painel Equipe (nome/nível/tipos/XP) e fazia o time
-            aparecer 3x no desktop (coluna + dock + painel). Ficam o dock
-            de troca rápida sob o palco e o TeamPanel canônico; os ovos,
+            aparecer 3x no desktop (coluna + dock + painel). Rev34: o dock
+            sob o palco também saiu (apertava a gameplay — feedback do Thiago);
+            fica só o TeamPanel canônico à direita, com botão Parceiro; os ovos,
             único dado exclusivo da coluna, vivem no TeamPanel. */}
         <section className="center-column">
           {dexDetailId !== null ? (
@@ -993,29 +993,6 @@ export default function App() {
               </div>
             )}
           </section>
-            {state.team.length > 0 && (
-              <nav className="party-overlay" aria-label="Time rápido">
-                {state.team.map((member, index) => {
-                  const fainted = Boolean(state.boss) && index === state.partnerIndex && (state.boss?.partnerHp ?? 1) <= 0;
-                  return (
-                    <button
-                      key={`${member.speciesId}-${index}`}
-                      type="button"
-                      className={`${index === state.partnerIndex ? 'is-active' : ''} ${fainted ? 'is-fainted' : ''}`}
-                      onClick={() => setPartner(index)}
-                      title={`${member.nickname || speciesById(member.speciesId).name} · Nv ${member.level}`}
-                      aria-label={`Parceiro: ${member.nickname || speciesById(member.speciesId).name}`}
-                      aria-pressed={index === state.partnerIndex}
-                    >
-                      <span className="party-overlay-ball" aria-hidden="true" />
-                      <PokemonSprite speciesId={member.speciesId} shiny={member.shiny} size={38} alt="" />
-                      <span className="party-overlay-name">{member.nickname || speciesById(member.speciesId).name}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-            )}
-
           <div className="goal-strip">
             <DialogueBox>
               <strong>Próxima Meta:</strong>{' '}

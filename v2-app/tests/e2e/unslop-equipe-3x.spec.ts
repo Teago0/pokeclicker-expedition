@@ -40,12 +40,10 @@ for (const viewport of [
       await page.screenshot({ path: `${shotDir}/${shotPrefix}-${viewport.name}.png` });
     }
 
-    // A coluna lateral read-only saiu; sobram dock (ação) + painel (gestão).
+    // Coluna lateral e dock sob o palco saíram (rev34); sobra só o painel.
     await expect(page.locator('.team-column')).toHaveCount(0);
-    await expect(page.locator('.party-overlay')).toHaveCount(1);
-    // A fixture ganha captura offline, então a contagem é relativa:
-    // dock e painel mostram o mesmo time, uma vez cada.
-    const dockCount = await page.locator('.party-overlay button').count();
+    await expect(page.locator('.party-overlay')).toHaveCount(0);
+    const dockCount = await page.locator('.member-card:not(.is-empty-slot)').count();
     expect(dockCount).toBeGreaterThanOrEqual(3);
 
     if (viewport.name === 'desktop') {
@@ -56,12 +54,9 @@ for (const viewport of [
       if ((await eggLists.count()) > 0) {
         await expect(eggLists.first()).toContainText('Ovos');
       }
-      // Troca rápida pelo dock continua funcionando.
-      await page.locator('.party-overlay button').nth(1).click();
-      await expect(page.locator('.party-overlay button').nth(1)).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
+      // Troca de parceiro pelo painel Equipe (botão Parceiro).
+      await page.getByRole('button', { name: /Tornar .* o parceiro/ }).first().click();
+      await expect(page.locator('.member-card.is-partner .partner-tag')).toBeVisible();
     } else {
       // Mobile: batalha sem scroll horizontal e ovos acessíveis na Equipe.
       await page.locator('.bottom-nav button[data-label="Equipe"]').click();
