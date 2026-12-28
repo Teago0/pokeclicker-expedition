@@ -187,7 +187,7 @@ export default function App() {
   const [captureFx, setCaptureFx] = useState<{ id: number; speciesId: number; ball: string; success: boolean; shiny: boolean; revealed: boolean } | null>(null);
   const noBallsToastShown = useRef(false);
   const [celebrations, setCelebrations] = useState<Celebration[]>([]);
-  const [megaScene, setMegaScene] = useState<{ speciesId: number; megaSpriteId: number; megaName: string } | null>(null);
+  const [megaScene, setMegaScene] = useState<{ speciesId: number; megaSpriteId: number; megaName: string; shiny: boolean } | null>(null);
   const [goalSeal, setGoalSeal] = useState<{ id: number; text: string; reward: number } | null>(null);
   const [rebirthConfirm, setRebirthConfirm] = useState(false);
   const [rebirthScene, setRebirthScene] = useState<{ pmGained: number; runNumber: number } | null>(null);
@@ -484,11 +484,15 @@ export default function App() {
         hold.stop();
         // Marco 3.1: Menu/ADM aberto cede prioridade à cinemática.
         selectTab('batalha');
-        const stone = partnerMegaStone(useGameStore.getState().state);
+        const currentState = useGameStore.getState().state;
+        const stone = partnerMegaStone(currentState);
         setMegaScene({
           speciesId: event.speciesId,
           megaSpriteId: stone?.megaSpriteId ?? event.speciesId,
           megaName: event.megaName,
+          // O evento megaActivated não carrega shiny; a fonte é o
+          // parceiro que ativou (mesmo campo do sprite de costas).
+          shiny: partner(currentState)?.shiny ?? false,
         });
       }
       if (event.type === 'megaStoneObtained') {
@@ -1432,6 +1436,7 @@ export default function App() {
           speciesId={megaScene.speciesId}
           megaSpriteId={megaScene.megaSpriteId}
           megaName={megaScene.megaName}
+          shiny={megaScene.shiny}
           skippable={state.seenMegaAnimation}
           onDone={() => {
             markAnimationSeen('mega');
