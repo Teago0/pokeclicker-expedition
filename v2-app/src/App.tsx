@@ -186,7 +186,6 @@ export default function App() {
   const [captureFx, setCaptureFx] = useState<{ id: number; speciesId: number; ball: string; success: boolean; shiny: boolean; revealed: boolean } | null>(null);
   const noBallsToastShown = useRef(false);
   const [celebrations, setCelebrations] = useState<Celebration[]>([]);
-  const [evolutionFx, setEvolutionFx] = useState<{ id: number; fromId: number; toId: number; phase: 'alternando' | 'revelado'; showNew: boolean } | null>(null);
   const [megaScene, setMegaScene] = useState<{ speciesId: number; megaSpriteId: number; megaName: string; shiny: boolean } | null>(null);
   const [goalSeal, setGoalSeal] = useState<{ id: number; text: string; reward: number } | null>(null);
   const [rebirthConfirm, setRebirthConfirm] = useState(false);
@@ -429,12 +428,11 @@ export default function App() {
           particlesRef.current.fountain(canvas.clientWidth * 0.5, canvas.clientHeight * 0.62, '#e9d5ff', 17);
           particlesRef.current.fountain(canvas.clientWidth * 0.5, canvas.clientHeight * 0.62, '#ffcb05', 11);
         }
-        setEvolutionFx({
-          id: ++floaterId.current,
+        pushCelebration({
+          title: 'Evolução!',
+          detail: `${speciesById(event.fromId).name} evoluiu para ${speciesById(event.toId).name}!`,
+          speciesId: event.toId,
           fromId: event.fromId,
-          toId: event.toId,
-          phase: prefersReducedMotion() ? 'revelado' : 'alternando',
-          showNew: prefersReducedMotion(),
         });
       }
       if (event.type === 'bossWon') {
@@ -573,31 +571,6 @@ export default function App() {
   // Marco 3.1: failsafe dos overlays não-bloqueantes (captura e
   // celebrações/eventos de Mega Stone) — deadline duro + Esc.
   useOverlayFailsafe(captureFx?.id ?? null, 2400, () => setCaptureFx(null));
-  useOverlayFailsafe(evolutionFx?.id ?? null, 6000, () => setEvolutionFx(null));
-  useEffect(() => {
-    if (!evolutionFx || evolutionFx.phase !== 'alternando') return;
-    let delay = 420;
-    let timer: ReturnType<typeof setTimeout>;
-    const startedAt = Date.now();
-    const tick = () => {
-      if (Date.now() - startedAt > 2600) {
-        setEvolutionFx((fx) => (fx?.id === evolutionFx.id ? { ...fx, phase: 'revelado', showNew: true } : fx));
-        return;
-      }
-      setEvolutionFx((fx) => (fx?.id === evolutionFx.id ? { ...fx, showNew: !fx.showNew } : fx));
-      delay = Math.max(90, delay * 0.78);
-      timer = setTimeout(tick, delay);
-    };
-    timer = setTimeout(tick, delay);
-    return () => clearTimeout(timer);
-    // Só a entrada na cena agenda a alternância; showNew não reagenda.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [evolutionFx?.id, evolutionFx?.phase]);
-  useEffect(() => {
-    if (!evolutionFx || evolutionFx.phase !== 'revelado') return;
-    const timer = setTimeout(() => setEvolutionFx(null), 2200);
-    return () => clearTimeout(timer);
-  }, [evolutionFx?.id, evolutionFx?.phase]);
   useOverlayFailsafe(
     celebrations.length > 0 ? celebrations[celebrations.length - 1].id : null,
     6000,
@@ -988,7 +961,7 @@ export default function App() {
               >
                 {floater.text}
                 {floater.superEffective && floater.kind === 'damage' && (
-                  <span className="floating-tag">SUPER!</span>
+                  <span className="floating-tag">SUPER EFETIVO!</span>
                 )}
                 {floater.crit && floater.kind === 'damage' && (
                   <span className="floating-tag is-crit-tag">CRÍTICO!</span>
@@ -996,11 +969,7 @@ export default function App() {
               </span>
             ))}
             {captureFx && (
-              <div
-                className="capture-fx"
-                aria-hidden="true"
-                onClick={() => setCaptureFx((fx) => (fx && !fx.revealed ? { ...fx, revealed: true } : fx))}
-              >
+              <div className="capture-fx" aria-hidden="true">
                 <PokemonSprite speciesId={captureFx.speciesId} shiny={captureFx.shiny} size={120} animated />
                 <span className={`capture-ball ${captureFx.success ? 'is-success' : 'is-fail'}`}>
                   <ItemIcon itemId={captureFx.ball} size={44} />
@@ -1013,33 +982,6 @@ export default function App() {
                 </span>
                 )}
               </div>
-            )}
-            {evolutionFx && (
-              <button
-                type="button"
-                className="evolution-scene"
-                aria-label={`${speciesById(evolutionFx.fromId).name} evoluiu para ${speciesById(evolutionFx.toId).name}!`}
-                onClick={() => setEvolutionFx((fx) => (fx && fx.phase === 'alternando'
-                  ? { ...fx, phase: 'revelado', showNew: true }
-                  : null))}
-              >
-                <span className="evolution-stage">
-                  <span className="evolution-sprite" aria-hidden="true">
-                    <PokemonSprite
-                      speciesId={evolutionFx.showNew ? evolutionFx.toId : evolutionFx.fromId}
-                      size={168}
-                      animated={evolutionFx.phase === 'revelado'}
-                      className={evolutionFx.phase === 'alternando' ? 'is-silhouette-white' : ''}
-                    />
-                  </span>
-                  <span className="dialogue-box evolution-dialogue">
-                    {evolutionFx.phase === 'alternando'
-                      ? `O quê? ${speciesById(evolutionFx.fromId).name} está evoluindo!`
-                      : `Parabéns! ${speciesById(evolutionFx.fromId).name} evoluiu para ${speciesById(evolutionFx.toId).name}!`}
-                    <span className="cursor-blink" aria-hidden="true">▼</span>
-                  </span>
-                </span>
-              </button>
             )}
             {buffChips.length > 0 && (
               <div className="buff-row" aria-label="Buffs ativos">
