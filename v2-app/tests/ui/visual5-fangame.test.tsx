@@ -50,14 +50,14 @@ describe('rodada visual 5 — fan game', () => {
     const css = readFileSync('src/styles/app.css', 'utf8');
     expect(css).toMatch(/\.hp-plate\.databox \{[^}]*transform: none;/s);
   });
-  it('abas angulares com ícone sprite e degrau de canto da bíblia (rev35)', () => {
+  it('abas com ícone sprite e sem clip-path em nenhuma camada de CSS', () => {
     seed({});
     const { container } = render(<App />);
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((t) => t.textContent)).toEqual(['Equipe', 'Mochila', 'Pokédex', 'Jornada', 'Menu']);
     expect(container.querySelectorAll('.angular-tab .tab-icon').length).toBe(5);
     const css = readFileSync('src/styles/app.css', 'utf8') + readFileSync('src/styles/tokens.css', 'utf8');
-    expect(css).toMatch(/\.angular-tab \{[^}]*clip-path: polygon\(8px 0/s);
+    expect(css).not.toMatch(/\.angular-tab \{[^}]*clip-path/);
     expect(css).toMatch(/\.tabs \{ grid-template-columns: none; \}/);
     expect(css).toMatch(/\.bottom-nav \{[^}]*grid-auto-columns: minmax\(0, 1fr\)/s);
   });

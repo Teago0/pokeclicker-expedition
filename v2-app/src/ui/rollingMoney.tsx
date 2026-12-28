@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import { formatMoney } from './format';
 
 /**
@@ -7,18 +6,7 @@ import { formatMoney } from './format';
  * de tela. Separadores pt-BR ficam estáveis; só algarismos animam.
  */
 export function RollingMoney({ value }: { value: number }) {
-  // Throttle visual (~10/s): em idle rápido o dígito não vira ruído.
-  const [shown, setShown] = useState(value);
-  const lastShownAt = useRef(0);
-  useEffect(() => {
-    const wait = Math.max(0, 100 - (Date.now() - lastShownAt.current));
-    const timer = setTimeout(() => {
-      lastShownAt.current = Date.now();
-      setShown(value);
-    }, wait);
-    return () => clearTimeout(timer);
-  }, [value]);
-  const formatted = formatMoney(shown);
+  const formatted = formatMoney(value);
   const chars = [...formatted];
   return (
     <span className="rolling-money" role="img" aria-label={`Dinheiro: ₽ ${formatted}`}>

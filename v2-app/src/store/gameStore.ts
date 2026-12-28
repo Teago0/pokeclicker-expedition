@@ -66,7 +66,7 @@ function loadSettings(): Settings {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<Settings>;
       return {
-        muted: parsed.muted ?? true,
+        muted: parsed.muted ?? false,
         volume: parsed.volume ?? 0.7,
         tutorialSeen: parsed.tutorialSeen ?? false,
         zzfxEnabled: parsed.zzfxEnabled ?? false,
@@ -75,7 +75,7 @@ function loadSettings(): Settings {
   } catch {
     /* settings corrompidas voltam ao padrão */
   }
-  return { muted: true, volume: 0.7, tutorialSeen: false, zzfxEnabled: false };
+  return { muted: false, volume: 0.7, tutorialSeen: false, zzfxEnabled: false };
 }
 
 interface GameStore {

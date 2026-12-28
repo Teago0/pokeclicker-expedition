@@ -117,52 +117,28 @@ function animate(
   element.animate(keyframes, { fill: 'none', ...options });
 }
 
-/**
- * Impacto por tier da matriz de juice (rev35):
- * - tier 0 clique: squash ~8% + recuo 4px, ≤250ms, sem shake;
- * - tier 1 super: shake curto 2px, flash só no sprite (CSS ≤120ms);
- * - tier 2 crítico: hit-stop visual 60ms (congela o sprite, não a
- *   UI) + shake 4px. Reduced-motion: nada se move.
- */
 export function animateEnemyImpact(
   element: HTMLElement | null,
   input: { crit: boolean; superEffective: boolean; reducedMotion: boolean },
 ): void {
-  if (input.crit) {
-    animate(
-      element,
-      [
-        { transform: 'translate3d(4px, 0, 0) scale(1.08, 0.92)', offset: 0 },
-        { transform: 'translate3d(4px, 0, 0) scale(1.08, 0.92)', offset: 0.12 },
-        { transform: 'translate3d(-4px, 0, 0) scale(0.96, 1.04)', offset: 0.35 },
-        { transform: 'translate3d(2px, 0, 0) scale(1.02, 0.98)', offset: 0.6 },
-        { transform: 'translate3d(0, 0, 0) scale(1, 1)', offset: 1 },
-      ],
-      { duration: 500, easing: 'steps(6, end)' },
-      input.reducedMotion,
-    );
-    return;
-  }
-  if (input.superEffective) {
-    animate(
-      element,
-      [
-        { transform: 'translate3d(4px, -2px, 0) scale(1.06, 0.94)', offset: 0 },
-        { transform: 'translate3d(-2px, 0, 0) scale(0.98, 1.02)', offset: 0.4 },
-        { transform: 'translate3d(0, 0, 0) scale(1, 1)', offset: 1 },
-      ],
-      { duration: 320, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' },
-      input.reducedMotion,
-    );
-    return;
-  }
+  const power = input.crit ? 1.18 : input.superEffective ? 1.08 : 1;
   animate(
     element,
     [
-      { transform: 'translate3d(4px, 0, 0) scale(1.04, 0.92)', offset: 0 },
-      { transform: 'translate3d(0, 0, 0) scale(1, 1)', offset: 1 },
+      { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
+      {
+        transform: `translate3d(${3.5 * power}px, ${-1.5 * power}px, 0) scale(${1 + 0.022 * power}, ${1 - 0.03 * power})`,
+        opacity: 0.94,
+        offset: 0.32,
+      },
+      {
+        transform: `translate3d(${-2.5 * power}px, 0.5px, 0) scale(${1 - 0.014 * power}, ${1 + 0.018 * power})`,
+        opacity: 1,
+        offset: 0.62,
+      },
+      { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
     ],
-    { duration: 220, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' },
+    { duration: input.crit ? 170 : 135, easing: 'cubic-bezier(0.2, 1.35, 0.35, 1)' },
     input.reducedMotion,
   );
 }
@@ -171,11 +147,12 @@ export function animatePartnerLunge(element: HTMLElement | null, reducedMotion: 
   animate(
     element,
     [
-      { transform: 'translate3d(0, 0, 0) scale(1, 1)' },
-      { transform: 'translate3d(6px, -2px, 0) scale(1.02, 0.98)', offset: 0.4 },
-      { transform: 'translate3d(0, 0, 0) scale(1, 1)' },
+      { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
+      { transform: 'translate3d(8px, -3px, 0) scale(1.018, 0.982)', opacity: 1, offset: 0.38 },
+      { transform: 'translate3d(-1.5px, 0.5px, 0) scale(0.994, 1.008)', opacity: 1, offset: 0.72 },
+      { transform: 'translate3d(0, 0, 0) scale(1, 1)', opacity: 1 },
     ],
-    { duration: 200, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' },
+    { duration: 180, easing: 'cubic-bezier(0.2, 1.3, 0.4, 1)' },
     reducedMotion,
   );
 }
