@@ -68,22 +68,20 @@ afterEach(() => {
 });
 
 describe('Unslop item 2 — equipe sem renderização triplicada', () => {
-  it('sem coluna lateral; dock e painel mostram o time uma vez cada', () => {
+  it('sem coluna lateral nem dock sob o palco; time só no painel Equipe', () => {
     seed({});
     const { container } = render(<App />);
 
     expect(container.querySelector('.team-column')).toBeNull();
     expect(container.querySelectorAll('.team-mini')).toHaveLength(0);
-
-    const dock = container.querySelectorAll('.party-overlay button');
-    expect(dock).toHaveLength(3);
-    expect(screen.getByRole('navigation', { name: 'Time rápido' })).toBeTruthy();
+    // Rev34: dock de troca rápida sob o palco removido (apertava a gameplay).
+    expect(container.querySelector('.party-overlay')).toBeNull();
 
     const cards = container.querySelectorAll('.member-card:not(.is-empty-slot)');
     expect(cards).toHaveLength(3);
-    // Nomes inteiros (item 1) seguem no painel e no dock.
     expect(cards[0].textContent).toContain('Charizard');
-    expect(dock[0].textContent).toContain('Charizard');
+    // Troca de parceiro segue pelo botão Parceiro do painel.
+    expect(screen.getAllByRole('button', { name: /Tornar .* o parceiro/ }).length).toBeGreaterThan(0);
   });
 
   it('ovos migraram da coluna para o painel Equipe com progresso acessível', () => {

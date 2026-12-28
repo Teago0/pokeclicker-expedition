@@ -5315,39 +5315,6 @@ body {
 .command-grid .command-flee { background: linear-gradient(180deg, #55b6f2, #2478c8 55%, #174ea6); }
 .command-grid .command-item { background: linear-gradient(180deg, #ffe08a, #f59e0b 60%, #b45309); color: #2e2e3e; text-shadow: none; }
 .command-grid .command-button:active:not(:disabled) { transform: translateY(3px) scale(0.995); }
-/* Party rápida: dock integrado ao painel (sem faixa flutuante nem sprite vazando) */
-.party-overlay {
-  position: relative; z-index: 4; display: flex; justify-content: center; gap: 6px; width: 100%;
-  margin: 0; padding: 6px; border-radius: 14px;
-  background: #26384a; border: 3px solid var(--ink);
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.14);
-}
-.party-overlay button {
-  position: relative; flex: 1 1 0; min-width: 0; max-width: 128px;
-  display: grid; grid-template-rows: 46px auto; justify-items: center; align-items: center; gap: 2px;
-  padding: 5px 2px 4px; border: 2px solid rgb(255 255 255 / 0.18); border-radius: 10px;
-  background: #314a63; color: #eaf4ff; font-size: 12px; font-weight: 800; line-height: 1.1;
-  cursor: pointer; transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
-}
-.party-overlay button:hover { background: #3b5875; transform: translateY(-1px); }
-.party-overlay button:focus-visible { outline: 3px solid #f97316; outline-offset: 1px; }
-.party-overlay-ball, .party-overlay button .pokemon-sprite { grid-row: 1; grid-column: 1; }
-.party-overlay-ball {
-  width: 46px; height: 46px; border-radius: 50%;
-  background: linear-gradient(180deg, #f6c9bd 0 42%, #d8cfc0 42% 50%, #fff6d8 50% 100%);
-  border: 2px solid var(--ink); box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.65);
-}
-.party-overlay button .pokemon-sprite { position: relative; z-index: 1; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35)); }
-.party-overlay-name {
-  grid-row: 2; width: 100%; padding-inline: 2px;
-  overflow-wrap: anywhere; text-align: center;
-}
-.party-overlay button.is-active {
-  background: #ffcb05; color: var(--ink); border-color: #e3350d;
-  box-shadow: 0 2px 0 #e3350d;
-}
-.party-overlay button.is-fainted .pokemon-sprite { filter: grayscale(1); opacity: 0.55; }
-
 /* Menu lateral escuro + hotkeys */
 .tabs { background: #26384a; border: 3px solid var(--ink); border-bottom: 0; border-radius: 12px 12px 0 0; padding: 6px; gap: 5px; }
 .angular-tab { color: #eaf4ff; background: #314a63; border: 2px solid rgb(255 255 255 / 0.55); border-radius: 8px; }
@@ -5440,11 +5407,6 @@ body {
   .partner-sprite.partner-back { width: clamp(96px, 30vw, 128px); height: clamp(96px, 30vw, 128px); }
   .partner-label { font-size: 12px; padding: 1px 7px; }
   .enemy-plate, .partner-plate { max-width: 52%; }
-  .party-overlay { gap: 4px; padding: 4px; border-radius: 12px; }
-  .party-overlay button { grid-template-rows: 40px; padding: 3px 1px; }
-  .party-overlay-ball { width: 40px; height: 40px; }
-  .party-overlay button .pokemon-sprite { width: 34px; height: 34px; }
-  .party-overlay-name { display: none; }
   .command-grid { gap: 7px; }
   .command-grid .command-button { min-height: 52px; padding: 8px 10px 8px 24px; font-size: 15px; }
   .team-list { grid-template-columns: 1fr; }
@@ -5464,9 +5426,6 @@ body {
   .command-grid .command-button { min-height: 50px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .party-overlay button.is-active { animation: none; }
-  .party-overlay button { transition: none; }
-  .party-overlay button:hover { transform: none; }
 }
 
 /* Correções do QA visual da rodada Gen III */
@@ -6065,7 +6024,7 @@ body {
 /* ===== Unslop item 2 — equipe renderizada 3x (23/12/2026) =====
    A coluna lateral "Time" (cópia read-only do painel Equipe) saiu do
    App.tsx: no desktop o time aparecia na coluna, no dock de troca rápida
-   e no TeamPanel. Ficam dock (ação, sob o palco) + painel (gestão).
+   e no TeamPanel. Rev34: dock sob o palco também removido (apertava a gameplay); fica só o painel.
    O grid desktop vira 2 colunas e o palco — o protagonista — absorve os
    ~206px + gap da coluna; a largura do painel lateral não muda, então os
    nomes inteiros do item 1 seguem cabendo. Os ovos, único dado exclusivo
@@ -6098,4 +6057,29 @@ body {
    embaixo-direita, fora do databox e legível, sem overlap. */
 @media (min-width: 761px) and (max-width: 960px) {
   .stage-route-card { top: auto; bottom: 14px; right: 10px; width: min(56%, 224px); max-width: min(56%, 224px); }
+}
+
+/* Rev34: gameplay cabe na janela sem rolagem/corte (feedback do Thiago:
+   config da Autobola fora da dobra). Em alturas menores, compacta os
+   blocos abaixo do palco e baixa o piso do palco; painel lateral já
+   rola internamente. */
+@media (max-height: 900px) and (min-width: 761px) {
+  .center-column { gap: 8px; }
+  .goal-strip .dialogue-box { padding: 7px 13px 8px; font-size: 14.5px; }
+  .goal-strip .segmented-bar { margin-top: 5px; height: 9px; }
+  .meter-strip { padding: 7px 12px; gap: 4px; }
+  .command-grid { gap: 8px; }
+  .command-grid .command-button { min-height: 50px; padding-block: 7px; }
+  .autobola { margin-top: 0; }
+  .autobola-toggle { padding-block: 7px; }
+}
+@media (max-height: 820px) and (min-width: 761px) {
+  .center-column > .stage { min-height: 224px; }
+  .meter-hint { display: none; }
+  .command-grid .command-button { min-height: 46px; }
+}
+/* Rev34: painel da Autobola abre pra cima (sobre os comandos), senão as
+   configs nascem abaixo da dobra e exigem rolagem pra ver. */
+@media (min-width: 761px) {
+  .autobola-panel { top: auto; bottom: calc(100% + 6px); }
 }
